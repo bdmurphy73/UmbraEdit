@@ -54,6 +54,10 @@ fi
 
 BUILD_DIR=$(mktemp -d "$TEMP_BASE/UmbraEdit-build-XXXXXX")
 REQ_DIR=$(mktemp -d "$TEMP_BASE/UmbraEdit-req-XXXXXX")
+# The scratch folder holds the copies of the bundle that are used to check
+# that it can be moved. It must be kept out of the build folder, because
+# the content of the build folder is copied into the disk image.
+SCRATCH_DIR=$(mktemp -d "$TEMP_BASE/UmbraEdit-scratch-XXXXXX")
 
 cleanup () {
     if [ -d "$BUILD_DIR" ]; then
@@ -61,6 +65,9 @@ cleanup () {
     fi
     if [ -d "$REQ_DIR" ]; then
         rm -rf "$REQ_DIR"
+    fi
+    if [ -d "$SCRATCH_DIR" ]; then
+        rm -rf "$SCRATCH_DIR"
     fi
 }
 trap cleanup EXIT
@@ -236,7 +243,7 @@ codesign --verify --deep --strict "$APP_DIR" || die "The application bundle sign
 # The application must start from any folder, and not only from the folder
 # it was built in. The bundle is moved to a new folder and started there.
 echo "Testing the bundle from a relocated copy ..."
-RELOC_DIR="$BUILD_DIR/relocated"
+RELOC_DIR="$SCRATCH_DIR/relocated"
 mkdir -p "$RELOC_DIR"
 mv "$APP_DIR" "$RELOC_DIR/UmbraEdit.app"
 if ! "$RELOC_DIR/UmbraEdit.app/Contents/MacOS/UmbraEdit" --version; then
@@ -348,7 +355,7 @@ rm -f "$RLS_DIR"/rw.*."$DMG_NAME"
 # This is the check that catches a bundle that only works on the machine
 # that built it.
 echo "Verifying the disk image ..."
-VERIFY_DIR="$BUILD_DIR/verify"
+VERIFY_DIR="$SCRATCH_DIR/verify"
 mkdir -p "$VERIFY_DIR"
 if ! hdiutil attach -nobrowse -readonly -mountpoint "$VERIFY_DIR" "$DMG_PATH" > /dev/null 2>&1; then
     die "Could not mount the disk image"

@@ -5,6 +5,31 @@ Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
 UmbraEdit is based on novelWrite 2026.02 by Veronica Berglyd Olsen (novelWriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0026 [2026-12-01] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* Fixed the macOS application bundle, which could not be started at all on a computer other than
+  the one that built it. The bundle shipped a Python framework build from python.org, and that
+  build links against the fixed path `/Library/Frameworks/Python.framework`. The path exists on the
+  build machine, so the bundle passed the checks there, but on any other computer the application
+  stopped with "Library not loaded". The bundle now ships the relocatable Python runtime that is
+  managed by `uv`, and the build refuses to package a bundle that depends on files outside it.
+  The application bundle is also given an ad-hoc signature, so that macOS on Apple Silicon no
+  longer rejects it as damaged.
+  By B.D. Murphy.
+
+* The disk images are now checked after they are packaged. The application in the image must not
+  depend on anything outside the image, and it must start from the mounted image. A disk image that
+  fails either check is not published.
+  By B.D. Murphy.
+
 ## Version 2026.11.0025 [2026-11-30] (Development)
 
 ### Release Notes

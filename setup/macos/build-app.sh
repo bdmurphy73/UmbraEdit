@@ -218,6 +218,34 @@ print('UmbraEdit', umbraedit.__version__)
 print('PyQt6', PYQT_VERSION_STR, 'Qt', QT_VERSION_STR)
 " || die "The bundled application could not be loaded"
 
+# Verify that the bundle does not depend on anything that only exists on
+# the machine that builds it. A library reference with an absolute path
+# outside the bundle resolves on the build machine and nowhere else, which
+# makes the application fail to start on every other computer.
+echo "Verifying that the bundle is relocatable ..."
+python3 "$SCRIPT_DIR/bundle_tools.py" verify --app "$APP_DIR" \
+    || die "The application bundle depends on files outside the bundle"
+
+# Sign the bundle with an ad-hoc signature. The bundle is not signed with a
+# developer certificate, but macOS on Apple Silicon rejects an unsigned
+# bundle as damaged. An ad-hoc signature makes the application run.
+echo "Signing the bundle ..."
+codesign --force --deep --sign - "$APP_DIR" || die "Could not sign the application bundle"
+codesign --verify --deep --strict "$APP_DIR" || die "The application bundle signature is not valid"
+
+# The application must start from any folder, and not only from the folder
+# it was built in. The bundle is moved to a new folder and started there.
+echo "Testing the bundle from a relocated copy ..."
+RELOC_DIR="$BUILD_DIR/relocated"
+mkdir -p "$RELOC_DIR"
+mv "$APP_DIR" "$RELOC_DIR/UmbraEdit.app"
+if ! "$RELOC_DIR/UmbraEdit.app/Contents/MacOS/UmbraEdit" --version; then
+    echo "The start-up log says:" >&2
+    cat "$HOME/Library/Logs/UmbraEdit/error.log" >&2 2> /dev/null || true
+    die "The application did not start from a relocated copy"
+fi
+mv "$RELOC_DIR/UmbraEdit.app" "$APP_DIR"
+
 # --- Create DMG -------------------------------------------------------------------------------- #
 
 echo ""
@@ -314,6 +342,26 @@ fi
 rm -f "$RLS_DIR"/rw.*."$DMG_NAME"
 
 [ -f "$DMG_PATH" ] || die "The disk image was not created"
+
+# Verify the packaged disk image. The application in the image must not
+# depend on anything outside the image, and it must start from the image.
+# This is the check that catches a bundle that only works on the machine
+# that built it.
+echo "Verifying the disk image ..."
+VERIFY_DIR="$BUILD_DIR/verify"
+mkdir -p "$VERIFY_DIR"
+if ! hdiutil attach -nobrowse -readonly -mountpoint "$VERIFY_DIR" "$DMG_PATH" > /dev/null 2>&1; then
+    die "Could not mount the disk image"
+fi
+if ! python3 "$SCRIPT_DIR/bundle_tools.py" verify --app "$VERIFY_DIR/UmbraEdit.app"; then
+    hdiutil detach "$VERIFY_DIR" > /dev/null 2>&1 || true
+    die "The application in the disk image depends on files outside the image"
+fi
+if ! "$VERIFY_DIR/UmbraEdit.app/Contents/MacOS/UmbraEdit" --version; then
+    hdiutil detach "$VERIFY_DIR" > /dev/null 2>&1 || true
+    die "The application in the disk image did not start"
+fi
+hdiutil detach "$VERIFY_DIR" > /dev/null 2>&1 || true
 
 pushd "$RLS_DIR" || die "Could not enter $RLS_DIR"
 shasum -a 256 "umbraedit-${VERSION}-${ARCH}.dmg" | tee "umbraedit-${VERSION}-${ARCH}.dmg.sha256"

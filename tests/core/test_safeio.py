@@ -2445,3 +2445,176 @@ def testSafeIO_RemoveEmptyDirectoryRemainsBoundToOpenedParent(
     assert replaced is True
     assert not (movedParent / "owned").exists()
     assert parent.is_dir()
+
+
+def _unsupportedRename(
+    source: Path,
+    target: Path,
+    *,
+    sourceDirFd: Optional[int] = None,
+    targetDirFd: Optional[int] = None,
+) -> bool:
+    """Simulate a file system without an atomic no-replace rename."""
+    raise OSError(errno.ENOTSUP, "Atomic no-replace rename is not supported")
+
+
+def _unsupportedLink(
+    source: Path,
+    target: Path,
+    *,
+    src_dir_fd: Optional[int] = None,
+    dst_dir_fd: Optional[int] = None,
+    follow_symlinks: bool = True,
+) -> None:
+    """Simulate a file system without hard links."""
+    raise OSError(errno.ENOTSUP, "Hard links are not supported")
+
+
+@pytest.mark.core
+@pytest.mark.skipif(os.name == "nt", reason="POSIX reserved publication test")
+def testSafeIO_PublishFallsBackToReservedTarget(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """Test that a share without no-replace rename still publishes."""
+    source = tmp_path / "stage"
+    target = tmp_path / "published"
+    source.write_text("validated", encoding="utf-8")
+    expectedIdentity = safeio.fileIdentity(os.lstat(source), source)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(safeio, "renameNoReplaceBetween", _unsupportedRename)
+        mp.setattr(safeio.os, "link", _unsupportedLink)
+        safeio.publishRegularFileNoReplace(source, target, expectedIdentity)
+
+    assert target.read_text(encoding="utf-8") == "validated"
+    assert not source.exists()
+
+
+@pytest.mark.core
+@pytest.mark.skipif(os.name == "nt", reason="POSIX reserved publication test")
+def testSafeIO_ReservedPublicationKeepsExistingTarget(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """Test that a reserved publication never replaces an existing target."""
+    source = tmp_path / "stage"
+    target = tmp_path / "published"
+    source.write_text("validated", encoding="utf-8")
+    target.write_text("existing", encoding="utf-8")
+    expectedIdentity = safeio.fileIdentity(os.lstat(source), source)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(safeio, "renameNoReplaceBetween", _unsupportedRename)
+        mp.setattr(safeio.os, "link", _unsupportedLink)
+        with pytest.raises(FileExistsError):
+            safeio.publishRegularFileNoReplace(source, target, expectedIdentity)
+
+    assert target.read_text(encoding="utf-8") == "existing"
+    assert source.read_text(encoding="utf-8") == "validated"
+
+
+@pytest.mark.core
+@pytest.mark.skipif(os.name == "nt", reason="POSIX reserved publication test")
+def testSafeIO_ReservedPublicationRemovesFailedClaim(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """Test that a failed reserved publication leaves no placeholder."""
+    source = tmp_path / "stage"
+    target = tmp_path / "published"
+    source.write_text("validated", encoding="utf-8")
+    expectedIdentity = safeio.fileIdentity(os.lstat(source), source)
+
+    def failReplace(sourcePath: Path, targetPath: Path) -> None:
+        raise OSError(errno.EACCES, "The staged file could not be published")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(safeio, "renameNoReplaceBetween", _unsupportedRename)
+        mp.setattr(safeio.os, "link", _unsupportedLink)
+        mp.setattr(safeio.os, "replace", failReplace)
+        with pytest.raises(OSError):
+            safeio.publishRegularFileNoReplace(source, target, expectedIdentity)
+
+    assert not target.exists()
+    assert source.read_text(encoding="utf-8") == "validated"
+
+
+@pytest.mark.core
+@pytest.mark.skipif(os.name == "nt", reason="POSIX reserved publication test")
+def testSafeIO_PublishStagedFileFallsBackToReservedTarget(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """Test that the staged publisher falls back to a reserved target."""
+    source = tmp_path / "stage"
+    target = tmp_path / "published"
+    source.write_text("validated", encoding="utf-8")
+    expectedIdentity = safeio.fileIdentity(os.lstat(source), source)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(safeio, "renameNoReplaceBetween", _unsupportedRename)
+        safeio.publishStagedFileNoReplace(source, target, expectedIdentity)
+
+    assert target.read_text(encoding="utf-8") == "validated"
+    assert not source.exists()
+
+
+@pytest.mark.core
+@pytest.mark.skipif(os.name == "nt", reason="POSIX reserved publication test")
+def testSafeIO_PublishStagedFileKeepsExistingTarget(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """Test that the staged publisher never replaces an existing target."""
+    source = tmp_path / "stage"
+    target = tmp_path / "published"
+    source.write_text("validated", encoding="utf-8")
+    target.write_text("existing", encoding="utf-8")
+    expectedIdentity = safeio.fileIdentity(os.lstat(source), source)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(safeio, "renameNoReplaceBetween", _unsupportedRename)
+        with pytest.raises(FileExistsError):
+            safeio.publishStagedFileNoReplace(source, target, expectedIdentity)
+
+    assert target.read_text(encoding="utf-8") == "existing"
+    assert source.read_text(encoding="utf-8") == "validated"
+
+
+@pytest.mark.core
+@pytest.mark.skipif(os.name == "nt", reason="POSIX staged file cleanup test")
+def testSafeIO_StagedFileRemovalUsesIdentityCheck(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """Test that a staging file is removed by its exact identity."""
+    staged = tmp_path / ".umbraedit-backup-stage.tmp"
+    staged.write_text("staged", encoding="utf-8")
+    stagedIdentity = safeio.fileIdentity(os.lstat(staged), staged)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(safeio, "renameNoReplaceBetween", _unsupportedRename)
+        assert safeio.removeOwnedStagedFile(staged, stagedIdentity) is True
+
+    assert not staged.exists()
+
+
+@pytest.mark.core
+@pytest.mark.skipif(os.name == "nt", reason="POSIX staged file cleanup test")
+def testSafeIO_StagedFileRemovalKeepsReplacement(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """Test that a replaced staging file is never removed."""
+    staged = tmp_path / ".umbraedit-backup-stage.tmp"
+    staged.write_text("staged", encoding="utf-8")
+    stagedIdentity = safeio.fileIdentity(os.lstat(staged), staged)
+    staged.unlink()
+    staged.write_text("replacement", encoding="utf-8")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(safeio, "renameNoReplaceBetween", _unsupportedRename)
+        assert safeio.removeOwnedStagedFile(staged, stagedIdentity) is False
+
+    assert staged.read_text(encoding="utf-8") == "replacement"

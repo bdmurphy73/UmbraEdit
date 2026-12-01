@@ -59,6 +59,7 @@ from umbraedit.core.safeio import (
     supportsDirectoryDescriptors,
     unlinkEntryIfSameFile,
     unlinkIfSameFile,
+    writeFileAtomic,
 )
 
 if TYPE_CHECKING:
@@ -281,6 +282,85 @@ def readProjectImageByPath(project: NWProject, relativePath: str) -> ProjectImag
         assetIdentity=context.assetIdentity,
     )
     return _readValidatedProjectImage(project, image, context)
+
+
+def replaceProjectImage(
+    project: NWProject,
+    image: ProjectImage,
+    source: Union[Path, str],
+) -> ProjectImage:
+    """Replace the contents of a project image with a new image file.
+
+    The image keeps its project-relative path, so every reference to it
+    remains valid. The new file must contain a valid JPEG or PNG image
+    with the same format as the file it replaces. The existing file is
+    only replaced when it is still the exact object that was captured by
+    the listing, so a concurrently replaced image is never overwritten.
+    """
+    if not isinstance(image, ProjectImage):
+        raise TypeError("image must be a ProjectImage instance")
+
+    context = _projectImageContext(project, allowMissing=False)
+    assert context is not None
+    imagePath = _validateProjectImageRecord(image, context)
+
+    sourcePath = Path(source)
+    try:
+        sourceStat = os.lstat(sourcePath)
+    except OSError as exc:
+        raise ImageImportError(ImageImportReason.NOT_FOUND, f"Image file not found: {sourcePath}") from exc
+    if stat.S_ISLNK(sourceStat.st_mode) or getattr(sourceStat, "st_file_attributes", 0) & 0x400:
+        raise ImageImportError(ImageImportReason.INVALID_IMAGE, "The image data is invalid")
+    if not stat.S_ISREG(sourceStat.st_mode):
+        raise ImageImportError(ImageImportReason.NOT_FOUND, f"Image file not found: {sourcePath}")
+
+    expectedFormat = IMAGE_FORMATS.get(imagePath.suffix.lower())
+    if expectedFormat is None:
+        raise ImageImportError(
+            ImageImportReason.UNSUPPORTED_TYPE,
+            f"Unsupported image file type: {imagePath.suffix or '<none>'}",
+        )
+
+    actualFormat = _validateImage(sourcePath)
+    if actualFormat != expectedFormat:
+        raise ImageImportError(
+            ImageImportReason.FORMAT_MISMATCH,
+            f"Image format '{actualFormat}' does not match '{imagePath.suffix}'",
+        )
+
+    try:
+        data = sourcePath.read_bytes()
+    except OSError as exc:
+        raise ImageImportError(
+            ImageImportReason.WRITE_FAILED,
+            f"Could not read the replacement image: {exc}",
+        ) from exc
+
+    try:
+        newIdentity = writeFileAtomic(
+            imagePath,
+            data,
+            expectedParent=context.assetIdentity,
+            expectedTarget=image.identity,
+            replaceExisting=True,
+            quarantineParent=context.projectPath,
+            expectedQuarantineParent=context.rootIdentity,
+        )
+    except OSError as exc:
+        raise ImageImportError(
+            ImageImportReason.WRITE_FAILED,
+            f"Could not replace the project image: {exc}",
+        ) from exc
+
+    logger.info("Replaced project image '%s'", image.relativePath)
+    return ProjectImage(
+        path=imagePath,
+        relativePath=image.relativePath,
+        identity=newIdentity,
+        rootIdentity=context.rootIdentity,
+        assetsIdentity=context.assetsIdentity,
+        assetIdentity=context.assetIdentity,
+    )
 
 
 def removeProjectImage(project: NWProject, image: ProjectImage) -> bool:

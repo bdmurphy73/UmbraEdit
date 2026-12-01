@@ -66,6 +66,12 @@ _LINUX_STATX_BTIME = 0x00000800
 _LINUX_AT_EMPTY_PATH = 0x00001000
 _LINUX_MAX_HANDLE_SIZE = 128
 
+# Error numbers that indicate that a file system does not implement the
+# requested primitive. They are handled by falling back to an alternative
+# publication path instead of failing the operation outright. SMB shares
+# report ENOTSUP for hard links and for atomic no-replace renames.
+_UNSUPPORTED_ERRNOS = (errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP)
+
 # Linux renameat2() syscall numbers. The libc wrapper is not available on
 # glibc versions older than 2.28, so the raw syscall is used as a fallback.
 _LINUX_RENAMEAT2_SYSCALL = {
@@ -3628,6 +3634,212 @@ def writeFileAtomic(
             os.close(parentFd)
 
 
+def removeOwnedStagedFile(
+    path: Path,
+    expectedIdentity: FileIdentity,
+    *,
+    dirFd: Optional[int] = None,
+) -> bool:
+    """Remove an application-owned staging file.
+
+    The entry is a temporary file created by the application with a
+    random name. Its identity is verified before it is removed, so a
+    concurrent replacement is never removed in its place. The quarantine
+    mechanism is not used here because it requires an atomic no-replace
+    rename, which is unavailable on network shares, and because a
+    retained temporary file has no value.
+    """
+    try:
+        pathStat = _entryStat(path, dirFd)
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    if not stat.S_ISREG(pathStat.st_mode):
+        return False
+    if not _entryIdentityMatches(expectedIdentity, path, dirFd, pathStat):
+        return False
+    try:
+        if dirFd is not None and os.unlink in os.supports_dir_fd:
+            os.unlink(path.name, dir_fd=dirFd)
+        else:
+            os.unlink(path)
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def _removeReservedTarget(target: Path, reservationIdentity: FileIdentity) -> None:
+    """Remove an own reservation after a failed publication.
+
+    The reservation is the empty file that was created to claim the
+    target name. Removing it keeps a failed attempt from leaving an
+    empty placeholder behind that would block later attempts. The entry
+    is only removed when it is still the reserved file, so a concurrent
+    replacement is never removed.
+    """
+    removeOwnedStagedFile(target, reservationIdentity)
+
+
+def publishRegularFileNoReplaceByReservation(
+    source: Path,
+    target: Path,
+    expectedSourceIdentity: FileIdentity,
+    *,
+    expectedSourceParent: Optional[FileIdentity] = None,
+    expectedTargetParent: Optional[FileIdentity] = None,
+    targetDirFd: Optional[int] = None,
+) -> FileIdentity:
+    """Publish a staged regular file by reserving the target name.
+
+    Some file systems, notably SMB shares, provide neither hard links nor
+    an atomic no-replace rename. The target name is instead claimed with
+    an exclusive create, which fails when the target already exists, and
+    the claim is then replaced by the staged file. The staged file is
+    consumed by a successful publication.
+
+    The claim is removed again when the publication fails so that a
+    failed attempt does not leave an empty placeholder behind that would
+    block later attempts.
+    """
+    if os.name == "nt":
+        raise OSError(errno.ENOTSUP, "Reserved publication is not supported on Windows")
+
+    _verifyParent(source, expectedSourceParent)
+    sourceStat = os.lstat(source)
+    if not stat.S_ISREG(sourceStat.st_mode) or not _identityMatchesObject(
+        expectedSourceIdentity,
+        sourceStat,
+        source,
+    ):
+        raise OSError(errno.EINVAL, "The staged file changed before it could be published", str(source))
+
+    targetParentStat = os.lstat(target.parent)
+    if not stat.S_ISDIR(targetParentStat.st_mode):
+        raise OSError(errno.ENOTDIR, "The target parent is not a directory", str(target.parent))
+    targetParentIdentity = fileIdentity(targetParentStat, target.parent)
+    if expectedTargetParent is not None and targetParentIdentity != expectedTargetParent:
+        raise OSError(errno.EINVAL, "The target parent changed while it was being used", str(target.parent))
+
+    reservationIdentity: Optional[FileIdentity] = None
+    published = False
+    try:
+        try:
+            if targetDirFd is not None and os.open in os.supports_dir_fd:
+                reservationFd = openExclusiveFile(Path(target.name), targetDirFd, mode=0o600)
+            else:
+                reservationFd = openExclusiveFile(target, mode=0o600)
+        except FileExistsError as exc:
+            raise FileExistsError(errno.EEXIST, "The target already exists", str(target)) from exc
+
+        try:
+            reservationStat = os.fstat(reservationFd)
+            if not stat.S_ISREG(reservationStat.st_mode):
+                raise OSError(errno.EINVAL, "The reserved target is not a regular file", str(target))
+            reservationIdentity = fileIdentity(reservationStat, target, fileDescriptor=reservationFd)
+        finally:
+            os.close(reservationFd)
+
+        # The claim must still be the entry that was created before it is
+        # replaced by the staged file.
+        reservationStat = os.lstat(target)
+        if not stat.S_ISREG(reservationStat.st_mode) or not _identityMatchesObject(
+            reservationIdentity,
+            reservationStat,
+            target,
+        ):
+            raise OSError(errno.ESTALE, "The reserved target changed before it could be published", str(target))
+
+        currentParentStat = os.lstat(target.parent)
+        if not _identityMatchesObject(targetParentIdentity, currentParentStat, target.parent):
+            raise OSError(errno.EINVAL, "The target parent changed while it was being used", str(target.parent))
+
+        os.replace(source, target)
+        published = True
+
+        publishedStat = os.lstat(target)
+        if not stat.S_ISREG(publishedStat.st_mode) or not _identityMatchesObject(
+            expectedSourceIdentity,
+            publishedStat,
+            target,
+        ):
+            raise OSError(errno.EINVAL, "The published file does not match the staged file", str(target))
+
+        currentParentStat = os.lstat(target.parent)
+        if not _identityMatchesObject(targetParentIdentity, currentParentStat, target.parent):
+            raise OSError(errno.EINVAL, "The target parent changed while it was being used", str(target.parent))
+
+        return expectedSourceIdentity
+    finally:
+        if not published and reservationIdentity is not None:
+            _removeReservedTarget(target, reservationIdentity)
+
+
+def publishStagedFileNoReplace(
+    source: Path,
+    target: Path,
+    expectedSourceIdentity: FileIdentity,
+    *,
+    sourceDirFd: Optional[int] = None,
+    targetDirFd: Optional[int] = None,
+    expectedSourceParent: Optional[FileIdentity] = None,
+    expectedTargetParent: Optional[FileIdentity] = None,
+) -> FileIdentity:
+    """Publish a staged regular file to a target name without replacing it.
+
+    The staged file is published with an atomic no-replace rename. A file
+    system that does not support that operation, notably an SMB share,
+    falls back to an exclusive reservation of the target name followed by
+    an atomic replacement of the reservation. The staged file is consumed
+    by a successful publication.
+    """
+    sourceEntry = Path(source.name) if sourceDirFd is not None else source
+    targetEntry = Path(target.name) if targetDirFd is not None else target
+
+    try:
+        sourceStat = _entryStat(sourceEntry, sourceDirFd)
+    except FileNotFoundError as exc:
+        raise OSError(errno.ENOENT, "The source file does not exist", str(source)) from exc
+    if not stat.S_ISREG(sourceStat.st_mode):
+        raise OSError(errno.ESTALE, "The source is not a regular file", str(source))
+    if not _entryIdentityMatches(expectedSourceIdentity, sourceEntry, sourceDirFd, sourceStat):
+        raise OSError(errno.ESTALE, "The source file changed before it could be published", str(source))
+
+    try:
+        published = renameNoReplaceBetween(
+            sourceEntry,
+            targetEntry,
+            sourceDirFd=sourceDirFd,
+            targetDirFd=targetDirFd,
+        )
+    except OSError as exc:
+        if getattr(exc, "errno", None) not in _UNSUPPORTED_ERRNOS:
+            raise
+        logger.info("Atomic no-replace rename is unavailable; reserving the target name instead")
+        return publishRegularFileNoReplaceByReservation(
+            source,
+            target,
+            expectedSourceIdentity,
+            expectedSourceParent=expectedSourceParent,
+            expectedTargetParent=expectedTargetParent,
+            targetDirFd=targetDirFd,
+        )
+    if not published:
+        raise FileExistsError(errno.EEXIST, "The target already exists", str(target))
+
+    publishedStat = _entryStat(targetEntry, targetDirFd)
+    if not stat.S_ISREG(publishedStat.st_mode) or not _entryIdentityMatches(
+        expectedSourceIdentity,
+        targetEntry,
+        targetDirFd,
+        publishedStat,
+    ):
+        raise OSError(errno.EINVAL, "The published file does not match the staged file", str(target))
+    return expectedSourceIdentity
+
+
 def publishRegularFileNoReplace(
     source: Path,
     target: Path,
@@ -3640,7 +3852,9 @@ def publishRegularFileNoReplace(
 
     The source is quarantined and identity-checked before a hard link is
     created. If hard links are unavailable, an identity-checked atomic
-    no-replace rename is used instead. The staged source is consumed by a
+    no-replace rename is used instead. A file system that supports
+    neither primitive, such as an SMB share, falls back to an exclusive
+    reservation of the target name. The staged source is consumed by a
     successful publication.
     """
     _verifyParent(source, expectedSourceParent)
@@ -3701,13 +3915,29 @@ def publishRegularFileNoReplace(
                 errno.EPERM,
             ):
                 raise
-            published = renameNoReplaceIfSameFile(
-                source,
-                target,
-                expectedSourceIdentity,
-                sourceDirFd=sourceFd,
-                targetDirFd=targetFd,
-            )
+            try:
+                published = renameNoReplaceIfSameFile(
+                    source,
+                    target,
+                    expectedSourceIdentity,
+                    sourceDirFd=sourceFd,
+                    targetDirFd=targetFd,
+                )
+            except OSError as renameError:
+                if getattr(renameError, "errno", None) not in _UNSUPPORTED_ERRNOS:
+                    raise
+                # A file system that supports neither hard links nor an
+                # atomic no-replace rename, such as an SMB share, cannot
+                # publish the staged file with the primitives above. The
+                # target name is claimed with an exclusive create instead.
+                return publishRegularFileNoReplaceByReservation(
+                    source,
+                    target,
+                    expectedSourceIdentity,
+                    expectedSourceParent=expectedSourceParent,
+                    expectedTargetParent=expectedTargetParent,
+                    targetDirFd=targetFd,
+                )
         if not published:
             raise FileExistsError(errno.EEXIST, "The target already exists", str(target))
 

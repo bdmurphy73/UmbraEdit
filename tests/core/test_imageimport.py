@@ -50,6 +50,7 @@ from umbraedit.core.imageimport import (
     readProjectImageByPath,
     removeImportedProjectImage,
     removeProjectImage,
+    replaceProjectImage,
     safeImageStem,
     verifyImportedProjectImage,
 )
@@ -238,6 +239,87 @@ def testProjectImages_ReadRejectsExtensionContentMismatch(
         readProjectImageByPath(project, f"assets/img/{fileName}")
 
     assert exc.value.reason == ImageImportReason.FORMAT_MISMATCH
+
+
+@pytest.mark.core
+def testProjectImages_ReplaceKeepsPathAndUpdatesContent(tmp_path: Path):
+    """Test that replacing an image keeps its path and updates its content."""
+    project, assetDir = _createProjectImageStorage(tmp_path)
+    assetDir.mkdir(parents=True)
+    imagePath = assetDir / "cover.png"
+    _writeImage(imagePath, size=(4, 4))
+    listed = listProjectImages(project)
+    assert len(listed) == 1
+
+    replacement = tmp_path / "replacement.png"
+    _writeImage(replacement, size=(12, 8))
+
+    replaced = replaceProjectImage(project, listed[0], replacement)
+
+    assert replaced.relativePath == "assets/img/cover.png"
+    assert replaced.path == imagePath
+    assert imagePath.is_file()
+    with PIL.Image.open(imagePath) as image:
+        assert image.size == (12, 8)
+    assert [image.relativePath for image in listProjectImages(project)] == [
+        "assets/img/cover.png",
+    ]
+
+
+@pytest.mark.core
+def testProjectImages_ReplaceRejectsMismatchedFormat(tmp_path: Path):
+    """Test that a replacement with a different format is rejected."""
+    project, assetDir = _createProjectImageStorage(tmp_path)
+    assetDir.mkdir(parents=True)
+    imagePath = assetDir / "cover.png"
+    _writeImage(imagePath)
+    original = imagePath.read_bytes()
+    listed = listProjectImages(project)
+
+    replacement = tmp_path / "replacement.jpg"
+    _writeImage(replacement, "JPEG")
+
+    with pytest.raises(ImageImportError) as exc:
+        replaceProjectImage(project, listed[0], replacement)
+
+    assert exc.value.reason == ImageImportReason.FORMAT_MISMATCH
+    assert imagePath.read_bytes() == original
+
+
+@pytest.mark.core
+def testProjectImages_ReplacePreservesRacedReplacement(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """Test that a replacement raced into the target path is preserved."""
+    project, assetDir = _createProjectImageStorage(tmp_path)
+    assetDir.mkdir(parents=True)
+    imagePath = assetDir / "cover.png"
+    _writeImage(imagePath)
+    original = imagePath.read_bytes()
+    listed = listProjectImages(project)
+
+    replacement = tmp_path / "replacement.png"
+    _writeImage(replacement, size=(10, 10))
+
+    realWriteFileAtomic = imageimport.writeFileAtomic
+    raceTriggered = False
+
+    def replaceBeforeWrite(target: Path, data: bytes, **kwargs):
+        nonlocal raceTriggered
+        raceTriggered = True
+        target.unlink()
+        target.write_bytes(b"foreign image")
+        return realWriteFileAtomic(target, data, **kwargs)
+
+    with monkeypatch.context() as mp:
+        mp.setattr("umbraedit.core.imageimport.writeFileAtomic", replaceBeforeWrite)
+        with pytest.raises(ImageImportError) as exc:
+            replaceProjectImage(project, listed[0], replacement)
+
+    assert raceTriggered is True
+    assert exc.value.reason == ImageImportReason.WRITE_FAILED
+    assert imagePath.read_bytes() == b"foreign image"
 
 
 @pytest.mark.core

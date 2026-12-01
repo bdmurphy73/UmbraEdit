@@ -615,6 +615,138 @@ def testImageAssets_AddAndSelect(
 
 
 @pytest.mark.gui
+def testImageAssets_ContextMenuStructure(
+    nwGUI: GuiMain,
+    projPath: Path,
+    mockRnd: MockRnd,
+):
+    """Test that the image context menu offers the expected actions."""
+    buildTestProject(NWProject(), projPath)
+    assert nwGUI.openProject(projPath) is True
+
+    manager = nwGUI.imageAssets
+    menu = manager._imageMenu
+    labels = [action.text() for action in menu.actions() if action.text()]
+    assert labels == ["View", "Replace", "Position", "Size", "Delete"]
+
+    positionMenu = manager.actPosition.menu()
+    assert positionMenu is not None
+    assert [action.text() for action in positionMenu.actions()] == ["Left", "Center", "Right"]
+    assert [action.data() for action in positionMenu.actions()] == ["left", "center", "right"]
+
+
+@pytest.mark.gui
+def testImageAssets_ContextMenuViewShowsPreview(
+    monkeypatch: pytest.MonkeyPatch,
+    nwGUI: GuiMain,
+    projPath: Path,
+    fncPath: Path,
+    mockRnd: MockRnd,
+):
+    """Test that View opens a preview of the selected image."""
+    buildTestProject(NWProject(), projPath)
+    assert nwGUI.openProject(projPath) is True
+
+    source = fncPath / "landscape.png"
+    _writeImage(source, size=(40, 20))
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: (str(source), ""))
+
+    manager = nwGUI.imageAssets
+    manager.addButton.click()
+    assert manager.imageList.count() == 1
+
+    shown: list[object] = []
+
+    class _FakeDialog:
+        """Stand-in for the image preview dialog."""
+
+        def __init__(self, image, preview, parent=None):
+            shown.append((image, preview))
+
+        def exec(self):
+            return 0
+
+    monkeypatch.setattr("umbraedit.gui.imageassets._ImagePreviewDialog", _FakeDialog)
+    manager.actView.trigger()
+
+    assert len(shown) == 1
+    image, preview = shown[0]
+    assert image.relativePath == "assets/img/landscape.png"
+    assert preview.width() == 40
+    assert preview.height() == 20
+
+
+@pytest.mark.gui
+def testImageAssets_ContextMenuReplaceUpdatesImage(
+    monkeypatch: pytest.MonkeyPatch,
+    nwGUI: GuiMain,
+    projPath: Path,
+    fncPath: Path,
+    mockRnd: MockRnd,
+):
+    """Test that Replace swaps the image file while keeping its path."""
+    buildTestProject(NWProject(), projPath)
+    assert nwGUI.openProject(projPath) is True
+
+    source = fncPath / "landscape.png"
+    _writeImage(source, size=(40, 20))
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: (str(source), ""))
+
+    manager = nwGUI.imageAssets
+    manager.addButton.click()
+    assert manager.imageList.count() == 1
+    assert manager.imageList.item(0) is not None
+    assert manager.imageList.item(0).text() == "landscape.png"
+
+    replacement = fncPath / "replacement.png"
+    _writeImage(replacement, size=(12, 8))
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: (str(replacement), ""))
+    manager.actReplace.trigger()
+
+    target = projPath / "assets" / "img" / "landscape.png"
+    assert target.is_file()
+    with PIL.Image.open(target) as image:
+        assert image.size == (12, 8)
+    assert manager.imageList.count() == 1
+    assert manager.imageList.item(0) is not None
+    assert manager.imageList.item(0).text() == "landscape.png"
+
+
+@pytest.mark.gui
+def testImageAssets_ContextMenuPositionAndSize(
+    nwGUI: GuiMain,
+    projPath: Path,
+    fncPath: Path,
+    mockRnd: MockRnd,
+):
+    """Test that Position stores the alignment and Size focuses the controls."""
+    buildTestProject(NWProject(), projPath)
+    assert nwGUI.openProject(projPath) is True
+
+    source = fncPath / "landscape.png"
+    _writeImage(source, size=(40, 20))
+
+    manager = nwGUI.imageAssets
+    manager.imageList.clear()
+    manager.refreshAssets()
+
+    # Add an image directly to the project folder so the test does not
+    # depend on the file dialog.
+    target = projPath / "assets" / "img" / "landscape.png"
+    _writeImage(target, size=(40, 20))
+    manager.refreshAssets()
+    assert manager.imageList.count() == 1
+    assert manager.currentImage is not None
+
+    manager.actPosition.menu().actions()[2].trigger()
+    assert manager.positionCombo.currentData() == "right"
+    assert manager._positions[manager.currentImage.identity] == "right"
+
+    manager.actSize.trigger()
+    assert manager.widthSpin.isEnabled() is True
+
+
+@pytest.mark.gui
 def testImageInsert_CancelWithoutDocumentDoesNotOpenOne(
     monkeypatch: pytest.MonkeyPatch,
     nwGUI: GuiMain,

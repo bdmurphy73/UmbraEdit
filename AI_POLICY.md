@@ -1,13 +1,14 @@
 # AI Policy
 
-This is the AI policy of UmbraEdit and associated projects.
+This is the AI policy of UmbraEdit and associated projects, as written by B.D. Murphy
 
 ### Philosophy
-I'm not a top level programmer, but I have ideas for programs and projects. I focus on what will help me and AI will help me realize these programs.
+I'm not a top programmer, but I have ideas for programs and projects. I will focus on what will help me, and then use AI to help me realize these programs.
 
-I act as the product manager and use AI to build do basic testing. The project needs to meet my needs and I will test it.
+I act as the product manager and use AI to build the product and do basic testing. The project needs to meet my needs and I will test it as the final acceptance tester.
 
-UmbraEdit is focused on creating, editing and publishing book in ePub, print and audio formats. I write the books, not AI, then I want to use AI to do the rest of the work.
+UmbraEdit is focused on creating, editing and publishing book in ePub, print and audio formats. 
+## I write the books, not AI, then I want to use AI to do the rest of the work.
 
 AI is a tool. Just like a compiler is a tool. It isn't going away.
 
@@ -24,10 +25,9 @@ The ideas:
 
 ### Code Contributions
 
-Code contributions start with an idea that is expressed in a specification or markdown file. If I take your spec and use a different AI at a different time the implementations will probably be different. Just like I won't tell you how to write and comment you code I won't be anal  and nitpick the way AI creates the code.  The AI should follow the CODING_STANDARD.md
+Code contributions start with an idea that is expressed in a specification or markdown file. If I take your spec and use a different AI at a different time the implementations will probably be different. Just like I won't tell you how to write and comment your code I won't be anal  and nitpick the way AI creates the code.  The AI should follow the CODING_STANDARD.md
 
-The original work is still there. Things are changed when needed for the new functionality. I'm also trying to support all the languages originally supported, but I don't know how well the translations will turn out. We consider code to be creative work, and we have a strong preference for feature contributions designed by actual
-humans over the average and mediocre output of agentic and generative AI.
+The original work is still there. Things are changed when needed for the new functionality. I'm also trying to support all the languages originally supported, but I don't know how well the translations will turn out. People are creative in different ways and contribute where they can. I contribute with ideas and let AI do the coding. Others don't want AI doing the coding. They can fork the project and do it there way.  AI was trained on all the mediocre code on the internet, so it's normal output is just mediocre. I understand that. I specify what I want and just like most programs we all use today, the mediocre programming makes it work.
 
 ### Design Work
 
@@ -39,7 +39,7 @@ Translations should be identified by the contributor, human or AI. The humans ge
 
 ### Application Features
 
-There are and will not be tools to generate stores. Features will be added to help the author in writing, not write the story.
+There are and will not be tools to generate parts of the story. Features will be added to help the author in writing and production, not write the story. I put my story ideas into a book. I don't like the story ideas and the way the AI writes the story. I'm picky about this part. I want to tell my story, with my characters. From my head to the book.
 
 ### Discussions and Comments
 

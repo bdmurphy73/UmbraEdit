@@ -5,6 +5,36 @@ Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
 UmbraEdit is based on novelWrite 2026.02 by Veronica Berglyd Olsen (novelWriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0025 [2026-11-30] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* Fixed project backups to network volumes. The backup archive is now published with an exclusive
+  reservation of the target name followed by an atomic replacement when the file system does not
+  support an atomic no-replace rename. SMB shares, which report that the operation is not
+  supported, previously failed with "Could not write backup archive". An existing archive is still
+  never replaced, and a failed attempt no longer leaves a staging file behind on the share.
+  By B.D. Murphy.
+
+* Restored the thumbnail icons in the **Image Assets** manager. The icons were lost when the image
+  list was extended, which left the manager unable to display the project images.
+  By B.D. Murphy.
+
+**Features**
+
+* The **Image Assets** manager now has a context menu for every image. Right-clicking an image
+  offers **View**, **Replace**, **Position**, **Size** and **Delete**. **View** opens a preview of
+  the image so it can be checked before it is used, **Replace** swaps the image file while keeping
+  its project path so that all references to it stay valid, and **Position** sets the page
+  placement to **Left**, **Center** or **Right**.
+  By B.D. Murphy.
+
 ## Version 2026.11.0024 [2026-11-27] (Development)
 
 ### Release Notes

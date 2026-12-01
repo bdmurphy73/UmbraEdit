@@ -22,6 +22,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 from __future__ import annotations
 
+import errno
 import json
 import logging
 import os
@@ -543,7 +544,7 @@ def testProjectStorage_ZipIt(
     # Fail to create archive, and fail to clean up the private staging file
     with monkeypatch.context() as mp:
         mp.setattr("umbraedit.core.storage._addFileToZip", causeOSError)
-        mp.setattr("umbraedit.core.storage.unlinkEntryIfSameFile", causeOSError)
+        mp.setattr("umbraedit.core.storage.removeOwnedStagedFile", causeOSError)
         assert storage.zipIt(zipFile, 1000.0) is False
         assert not zipFile.exists()
         stagedFiles = list(tstPaths.tmpDir.glob(".umbraedit-backup-*.tmp"))
@@ -652,6 +653,68 @@ def testProjectStorage_ZipRejectsReplacedParent(
         quarantine = originalParent / ".umbraedit-quarantine"
         assert quarantine.is_dir()
         assert list(quarantine.iterdir())
+
+
+@pytest.mark.core
+@pytest.mark.skipif(os.name == "nt", reason="POSIX network share publication test")
+def testProjectStorage_ZipItOnNetworkShare(
+    monkeypatch: pytest.MonkeyPatch,
+    mockGUI: MockGuiMain,
+    fncPath: Path,
+    mockRnd: MockRnd,
+):
+    """Test that a backup is published on a share without no-replace rename."""
+    project = NWProject()
+    mockRnd.reset()
+    buildTestProject(project, fncPath)
+
+    backupDir = fncPath / "backups"
+    backupDir.mkdir()
+    target = backupDir / "project.zip"
+
+    def unsupportedRename(*args: Any, **kwargs: Any) -> bool:
+        raise OSError(errno.ENOTSUP, "Atomic no-replace rename is not supported")
+
+    with monkeypatch.context() as mp:
+        mp.setattr("umbraedit.core.safeio.renameNoReplaceBetween", unsupportedRename)
+        assert project.storage.zipIt(target, 1000.0) is True
+
+    assert target.is_file()
+    with ZipFile(target, mode="r") as archive:
+        names = archive.namelist()
+        assert nwFiles.MANIFEST_FILE in names
+        assert nwFiles.PROJ_FILE in names
+        assert f"content/{C.hTitlePage}.md" in names
+    assert list(backupDir.glob(".umbraedit-backup-*.tmp")) == []
+
+
+@pytest.mark.core
+@pytest.mark.skipif(os.name == "nt", reason="POSIX network share publication test")
+def testProjectStorage_ZipItOnNetworkShareKeepsExistingTarget(
+    monkeypatch: pytest.MonkeyPatch,
+    mockGUI: MockGuiMain,
+    fncPath: Path,
+    mockRnd: MockRnd,
+):
+    """Test that a network share backup never replaces an existing archive."""
+    project = NWProject()
+    mockRnd.reset()
+    buildTestProject(project, fncPath)
+
+    backupDir = fncPath / "backups"
+    backupDir.mkdir()
+    target = backupDir / "project.zip"
+    target.write_bytes(b"existing archive")
+
+    def unsupportedRename(*args: Any, **kwargs: Any) -> bool:
+        raise OSError(errno.ENOTSUP, "Atomic no-replace rename is not supported")
+
+    with monkeypatch.context() as mp:
+        mp.setattr("umbraedit.core.safeio.renameNoReplaceBetween", unsupportedRename)
+        assert project.storage.zipIt(target, 1000.0) is False
+
+    assert target.read_bytes() == b"existing archive"
+    assert list(backupDir.glob(".umbraedit-backup-*.tmp")) == []
 
 
 @pytest.mark.core

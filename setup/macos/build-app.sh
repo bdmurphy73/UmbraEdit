@@ -87,6 +87,27 @@ die () {
     exit 1
 }
 
+# Run a command with a time limit. The command is killed if it has not
+# completed within the given number of seconds.
+run_with_timeout () {
+    local seconds="$1"
+    shift
+    "$@" &
+    local pid=$!
+    local waited=0
+    while kill -0 "$pid" 2> /dev/null; do
+        if [ "$waited" -ge "$seconds" ]; then
+            echo "WARNING: Timed out after ${seconds}s: $*" >&2
+            kill -9 "$pid" 2> /dev/null || true
+            wait "$pid" 2> /dev/null || true
+            return 124
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    wait "$pid"
+}
+
 # --- Locate Python ---------------------------------------------------------------------------- #
 
 # Find a managed Python interpreter that can be bundled with the app.
@@ -95,6 +116,13 @@ die () {
 # derives the identity of a running application from the path of the
 # executable that was launched, so an interpreter inside, for instance,
 # Xcode's Python.app would make UmbraEdit register itself as "Python".
+#
+# The interpreter must also be relocatable, meaning that it must not depend
+# on any library outside the runtime itself. A Python framework build from
+# python.org links against the fixed path
+# /Library/Frameworks/Python.framework, which only exists on the machine
+# where it was installed. Such a build starts on the build machine and
+# fails on every other computer.
 find_python () {
     local version="$1"
     local path=""
@@ -103,13 +131,22 @@ find_python () {
         echo "$path"
         return 0
     fi
-    echo "Downloading Python $version ..." >&2
-    uv python install "$version" >/dev/null 2>&1 || return 1
-    path="$(python3 "$SCRIPT_DIR/bundle_tools.py" find-python --version "$version" 2>/dev/null || true)"
-    if [ -n "$path" ]; then
-        echo "$path"
-        return 0
-    fi
+    return 1
+}
+
+# Download the managed Python runtime. The download is given a time limit
+# and is repeated a few times, so that a stalled connection cannot hold up
+# the build for hours.
+install_python () {
+    local version="$1"
+    for attempt in 1 2 3; do
+        echo "Downloading Python $version (attempt $attempt) ..."
+        if run_with_timeout 600 uv python install "$version"; then
+            return 0
+        fi
+        echo "WARNING: The Python download did not complete." >&2
+        sleep 15
+    done
     return 1
 }
 
@@ -117,7 +154,10 @@ command -v uv >/dev/null 2>&1 || die "uv is required to build the bundle. See ht
 command -v python3 >/dev/null 2>&1 || die "python3 is required to build the bundle."
 
 echo "Locating Python $PYTHON_VERSION ..."
-PYTHON_BIN="$(find_python "$PYTHON_VERSION")" || die "Could not find a usable Python $PYTHON_VERSION"
+if ! PYTHON_BIN="$(find_python "$PYTHON_VERSION")"; then
+    install_python "$PYTHON_VERSION" || die "Could not download Python $PYTHON_VERSION"
+    PYTHON_BIN="$(find_python "$PYTHON_VERSION")" || die "Could not find a usable Python $PYTHON_VERSION"
+fi
 PYTHON_ROOT="$(dirname "$(dirname "$PYTHON_BIN")")"
 PY_TAG="$("$PYTHON_BIN" -c 'import sys; print("python%d.%d" % sys.version_info[:2])')"
 
@@ -280,27 +320,6 @@ DMG_ARGS=(
     --hide-extension UmbraEdit.app
     --app-drop-link 600 185
 )
-
-# Run a command with a time limit. The command is killed if it has not
-# completed within the given number of seconds.
-run_with_timeout () {
-    local seconds="$1"
-    shift
-    "$@" &
-    local pid=$!
-    local waited=0
-    while kill -0 "$pid" 2> /dev/null; do
-        if [ "$waited" -ge "$seconds" ]; then
-            echo "WARNING: Timed out after ${seconds}s: $*" >&2
-            kill -9 "$pid" 2> /dev/null || true
-            wait "$pid" 2> /dev/null || true
-            return 124
-        fi
-        sleep 1
-        waited=$((waited + 1))
-    done
-    wait "$pid"
-}
 
 # Unmount any disk image left behind by a failed packaging attempt. The
 # image is not usable when it is still mounted, and a stale mount also

@@ -7,6 +7,7 @@ jobs:
   buildMac-AMD64:
     name: Build on MACOS AMD64
     runs-on: macos-15-intel
+    timeout-minutes: 45
     permissions:
       contents: read
     env:
@@ -18,6 +19,24 @@ jobs:
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
+        with:
+          # The bundle ships a relocatable Python runtime, and not the
+          # Python that is installed on the machine. The runtime is
+          # downloaded here, so that a download failure is reported
+          # before the build starts.
+          python-version: "3.12"
+
+      - name: Locate the Python runtime
+        id: python-dir
+        run: echo "dir=$(uv python dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache the Python runtime
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.python-dir.outputs.dir }}
+          key: umbraedit-python-${{ runner.os }}-${{ runner.arch }}-3.12
+          restore-keys: |
+            umbraedit-python-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Download Artifacts
         uses: actions/download-artifact@v4

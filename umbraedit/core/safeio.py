@@ -1004,6 +1004,41 @@ def _entryIdentityMatches(
     )
 
 
+def publishedContentMatches(path: Path, data: bytes, dirFd: Optional[int] = None) -> bool:
+    """Return whether a published file holds exactly the given content.
+
+    This is the fallback check for platforms where a published file does not
+    keep the identity of the staged file it was created from. The content is
+    read back from the published path and compared with the staged bytes, so
+    a foreign file is still refused.
+    """
+    fileDesc: Optional[int] = None
+    try:
+        if dirFd is not None and os.open in os.supports_dir_fd:
+            fileDesc = os.open(path.name, os.O_RDONLY, dir_fd=dirFd)
+        else:
+            fileDesc = os.open(path, os.O_RDONLY)
+        with os.fdopen(fileDesc, "rb") as inFile:
+            fileDesc = None
+            return inFile.read() == data
+    except OSError:
+        return False
+    finally:
+        if fileDesc is not None:
+            with contextlib.suppress(OSError):
+                os.close(fileDesc)
+
+
+def identityMayChangeOnPublish() -> bool:
+    """Return whether publishing a file may change its identity.
+
+    Windows keeps the identity of the destination entry when a rename
+    replaces it, so the identity of the staged file cannot be used to verify
+    the published file there. The published content is verified instead.
+    """
+    return os.name == "nt"
+
+
 def _windowsKernel32() -> Any:
     """Return the Windows kernel32 DLL without importing it on POSIX."""
     return cast("Any", ctypes).WinDLL("kernel32", use_last_error=True)
@@ -3577,17 +3612,39 @@ def writeFileAtomic(
                 target,
                 tempIdentity,
             ) from exc
+
+        currentIdentity = _entryIdentity(target, parentFd, currentStat)
+        publishedIdentity = tempIdentity
         if not stat.S_ISREG(currentStat.st_mode) or not _entryIdentityMatches(
             tempIdentity,
             target,
             parentFd,
             currentStat,
         ):
-            raise PublishedFileError(
-                "The published file does not match the staged file",
+            # Windows does not always keep the identity of the staged file
+            # when it is published. The content is verified instead, so that a
+            # correct publication is not rejected on such a platform, while a
+            # foreign file is still refused.
+            if not identityMayChangeOnPublish() or not publishedContentMatches(target, data, parentFd):
+                logger.error(
+                    "The published file does not match the staged file: '%s' staged=%r published=%r",
+                    target,
+                    tempIdentity,
+                    currentIdentity,
+                )
+                raise PublishedFileError(
+                    "The published file does not match the staged file",
+                    target,
+                    currentIdentity,
+                )
+            logger.warning(
+                "The published file does not keep the identity of the staged file: '%s' "
+                "staged=%r published=%r",
                 target,
                 tempIdentity,
+                currentIdentity,
             )
+            publishedIdentity = currentIdentity
         try:
             currentParentStat = os.lstat(target.parent)
         except OSError as exc:
@@ -3616,7 +3673,7 @@ def writeFileAtomic(
                 logger.warning("The previous file is preserved at '%s': %s", quarantinePath, exc)
             quarantinePath = None
             quarantineName = None
-        return tempIdentity
+        return publishedIdentity
     finally:
         if fileDesc is not None:
             with contextlib.suppress(OSError):

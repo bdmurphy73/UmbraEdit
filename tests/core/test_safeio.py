@@ -1959,6 +1959,92 @@ def testSafeIO_WriteFileAtomicRetainsPublishedIdentityOnValidationFailure(
 
 
 @pytest.mark.core
+def testSafeIO_AtomicWriteAcceptsPublishedIdentityChange(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """Test that a platform identity change is caught by the content check."""
+    target = tmp_path / "document.md"
+    target.write_text("old", encoding="utf-8")
+    expectedIdentity = safeio.fileIdentity(os.lstat(target), target)
+    realEntryIdentityMatches = safeio._entryIdentityMatches
+
+    def changedMatches(
+        expected: safeio.FileIdentity,
+        path: Path,
+        dirFd: Optional[int],
+        pathStat: os.stat_result,
+    ) -> bool:
+        if path == target and expected != expectedIdentity:
+            # Simulate a platform that keeps the identity of the replaced file
+            return False
+        return realEntryIdentityMatches(expected, path, dirFd, pathStat)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(safeio, "identityMayChangeOnPublish", lambda: True)
+        mp.setattr(safeio, "_entryIdentityMatches", changedMatches)
+        published = safeio.writeFileAtomic(
+            target,
+            b"new",
+            expectedTarget=expectedIdentity,
+            replaceExisting=True,
+        )
+
+    assert target.read_bytes() == b"new"
+    assert published == safeio.fileIdentity(os.lstat(target), target)
+    assert published != expectedIdentity
+
+
+@pytest.mark.core
+def testSafeIO_AtomicWriteRejectsForeignPublishedFile(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """Test that a foreign published file is refused on identity change."""
+    target = tmp_path / "document.md"
+    target.write_text("old", encoding="utf-8")
+    expectedIdentity = safeio.fileIdentity(os.lstat(target), target)
+    realEntryIdentityMatches = safeio._entryIdentityMatches
+
+    def changedMatches(
+        expected: safeio.FileIdentity,
+        path: Path,
+        dirFd: Optional[int],
+        pathStat: os.stat_result,
+    ) -> bool:
+        if path == target and expected != expectedIdentity:
+            return False
+        return realEntryIdentityMatches(expected, path, dirFd, pathStat)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(safeio, "identityMayChangeOnPublish", lambda: True)
+        mp.setattr(safeio, "_entryIdentityMatches", changedMatches)
+        mp.setattr(safeio, "publishedContentMatches", lambda *a, **k: False)
+        with pytest.raises(safeio.PublishedFileError):
+            safeio.writeFileAtomic(
+                target,
+                b"new",
+                expectedTarget=expectedIdentity,
+                replaceExisting=True,
+            )
+
+    # The publication itself completed, so the new content is in place, but
+    # the failed verification is still reported to the caller.
+    assert target.read_bytes() == b"new"
+
+
+@pytest.mark.core
+def testSafeIO_PublishedContentMatchesChecksContent(tmp_path: Path):
+    """Test that the published content check compares the exact bytes."""
+    target = tmp_path / "document.md"
+    target.write_bytes(b"published")
+
+    assert safeio.publishedContentMatches(target, b"published") is True
+    assert safeio.publishedContentMatches(target, b"other") is False
+    assert safeio.publishedContentMatches(tmp_path / "missing.md", b"published") is False
+
+
+@pytest.mark.core
 @pytest.mark.skipif(os.name == "nt", reason="POSIX quarantine race test")
 def testSafeIO_UnlinkRacePreservesReplacement(
     monkeypatch: pytest.MonkeyPatch,

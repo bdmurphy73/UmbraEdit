@@ -3613,7 +3613,6 @@ def writeFileAtomic(
                 tempIdentity,
             ) from exc
 
-        currentIdentity = _entryIdentity(target, parentFd, currentStat)
         publishedIdentity = tempIdentity
         if not stat.S_ISREG(currentStat.st_mode) or not _entryIdentityMatches(
             tempIdentity,
@@ -3621,6 +3620,7 @@ def writeFileAtomic(
             parentFd,
             currentStat,
         ):
+            currentIdentity = _entryIdentity(target, parentFd, currentStat)
             # Windows does not always keep the identity of the staged file
             # when it is published. The content is verified instead, so that a
             # correct publication is not rejected on such a platform, while a

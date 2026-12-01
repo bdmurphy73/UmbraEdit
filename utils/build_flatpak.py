@@ -29,6 +29,7 @@ import json
 import shutil
 import subprocess
 import sys
+import time
 import urllib.request
 
 from pathlib import Path
@@ -259,18 +260,34 @@ def flatpak(args: argparse.Namespace) -> None:
     bundleFile = bldDir / f"umbraedit-{pkgVers}-linux.flatpak"
 
     try:
-        subprocess.run(
-            [
-                "flatpak-builder",
-                "--user",
-                f"--repo={outDir}/repo",
-                "--install-deps-from=flathub",
-                "--force-clean",
-                outDir,
-                manifestPath,
-            ],
-            check=True,
-        )
+        buildAttempts = 3
+        for attempt in range(1, buildAttempts + 1):
+            try:
+                subprocess.run(
+                    [
+                        "flatpak-builder",
+                        "--user",
+                        f"--repo={outDir}/repo",
+                        "--install-deps-from=flathub",
+                        "--force-clean",
+                        outDir,
+                        manifestPath,
+                    ],
+                    check=True,
+                )
+                break
+            except subprocess.CalledProcessError as exc:
+                # The build downloads its sources from the network, and a
+                # failed download cannot be retried by flatpak-builder itself.
+                # The whole build is therefore repeated a few times before it
+                # is reported as a failure.
+                if attempt >= buildAttempts:
+                    raise
+                log("")
+                log(f"[wr]The Flatpak build failed on attempt {attempt} of {buildAttempts}: {exc}[e]")
+                log("[b]Retrying the build ...[e]")
+                log("")
+                time.sleep(15)
         subprocess.run(
             [
                 "flatpak",

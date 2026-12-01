@@ -28,13 +28,13 @@ from zipfile import ZipFile
 import PIL.Image
 import pytest
 
-from PyQt6.QtGui import QAction, QTextCursor
+from PyQt6.QtGui import QAction, QImage, QTextCursor
 from PyQt6.QtWidgets import QFileDialog, QInputDialog
 from pytestqt.qtbot import QtBot
 
 from umbraedit import CONFIG, SHARED
 from umbraedit.constants import nwKeyWords
-from umbraedit.core.imageimport import ImageImportError, ImageImportReason, importProjectImage
+from umbraedit.core.imageimport import ImageImportError, ImageImportReason, ProjectImage, importProjectImage
 from umbraedit.core.imagemeta import MAX_IMAGE_DIMENSION
 from umbraedit.core.project import NWProject
 from umbraedit.guimain import GuiMain
@@ -655,12 +655,12 @@ def testImageAssets_ContextMenuViewShowsPreview(
     manager.addButton.click()
     assert manager.imageList.count() == 1
 
-    shown: list[object] = []
+    shown: list[tuple[ProjectImage, QImage]] = []
 
     class _FakeDialog:
         """Stand-in for the image preview dialog."""
 
-        def __init__(self, image, preview, parent=None):
+        def __init__(self, image: ProjectImage, preview: QImage, parent=None):
             shown.append((image, preview))
 
         def exec(self):
@@ -695,8 +695,9 @@ def testImageAssets_ContextMenuReplaceUpdatesImage(
     manager = nwGUI.imageAssets
     manager.addButton.click()
     assert manager.imageList.count() == 1
-    assert manager.imageList.item(0) is not None
-    assert manager.imageList.item(0).text() == "landscape.png"
+    listItem = manager.imageList.item(0)
+    assert listItem is not None
+    assert listItem.text() == "landscape.png"
 
     replacement = fncPath / "replacement.png"
     _writeImage(replacement, size=(12, 8))
@@ -708,8 +709,9 @@ def testImageAssets_ContextMenuReplaceUpdatesImage(
     with PIL.Image.open(target) as image:
         assert image.size == (12, 8)
     assert manager.imageList.count() == 1
-    assert manager.imageList.item(0) is not None
-    assert manager.imageList.item(0).text() == "landscape.png"
+    listItem = manager.imageList.item(0)
+    assert listItem is not None
+    assert listItem.text() == "landscape.png"
 
 
 @pytest.mark.gui
@@ -736,11 +738,14 @@ def testImageAssets_ContextMenuPositionAndSize(
     _writeImage(target, size=(40, 20))
     manager.refreshAssets()
     assert manager.imageList.count() == 1
-    assert manager.currentImage is not None
+    current = manager.currentImage
+    assert current is not None
 
-    manager.actPosition.menu().actions()[2].trigger()
+    positionMenu = manager.actPosition.menu()
+    assert positionMenu is not None
+    positionMenu.actions()[2].trigger()
     assert manager.positionCombo.currentData() == "right"
-    assert manager._positions[manager.currentImage.identity] == "right"
+    assert manager._positions[current.identity] == "right"
 
     manager.actSize.trigger()
     assert manager.widthSpin.isEnabled() is True

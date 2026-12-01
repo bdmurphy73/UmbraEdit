@@ -3638,8 +3638,7 @@ def writeFileAtomic(
                     currentIdentity,
                 )
             logger.warning(
-                "The published file does not keep the identity of the staged file: '%s' "
-                "staged=%r published=%r",
+                "The published file does not keep the identity of the staged file: '%s' staged=%r published=%r",
                 target,
                 tempIdentity,
                 currentIdentity,

@@ -26,6 +26,17 @@ Development release following the 2026.11 release cycle.
   list was extended, which left the manager unable to display the project images.
   By B.D. Murphy.
 
+* Fixed replacing an image on Windows. Windows does not always keep the identity of the staged
+  file when it is published, so the replacement was rejected with "The published file does not
+  match the staged file". The published file is now verified by its content on such a platform,
+  while a foreign file is still refused.
+  By B.D. Murphy.
+
+* The Flatpak build is now repeated when a source download fails inside the build sandbox. Such a
+  download cannot be retried by `flatpak-builder` itself, and a single failed download aborted
+  the whole build.
+  By B.D. Murphy.
+
 **Features**
 
 * The **Image Assets** manager now has a context menu for every image. Right-clicking an image

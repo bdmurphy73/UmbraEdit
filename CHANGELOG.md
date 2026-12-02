@@ -5,6 +5,29 @@ Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0033 [2026-12-02] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* The new attribution audit listed the dead references it looks for, and was therefore flagged by
+  itself. The audit no longer searches itself.
+  By B.D. Murphy.
+
+* The attribution audit needs the upstream commit the project was branched from, which is not part
+  of a plain checkout. The test that runs the audit is now skipped when the commit is not available,
+  instead of failing.
+  By B.D. Murphy.
+
+* The upstream sources use syntax that Python 3.9 cannot read. The attribution audit now reports
+  this, instead of comparing the files against nothing.
+  By B.D. Murphy.
+
 ## Version 2026.11.0032 [2026-12-02] (Development)
 
 ### Release Notes

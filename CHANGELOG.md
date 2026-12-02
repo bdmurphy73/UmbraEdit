@@ -5,7 +5,100 @@ Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
 UmbraEdit is based on novelWrite 2026.02 by Veronica Berglyd Olsen (novelWriter.io)
 and is licenced under the same GPL v3.0 license.
 
-## Version 2026.11.0006 [2026-11-21] (Development)
+## Version 2026.11.0026 [2026-12-01] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* Fixed the macOS application bundle, which could not be started at all on a computer other than
+  the one that built it. The bundle shipped a Python framework build from python.org, and that
+  build links against the fixed path `/Library/Frameworks/Python.framework`. The path exists on the
+  build machine, so the bundle passed the checks there, but on any other computer the application
+  stopped with "Library not loaded". The bundle now ships the relocatable Python runtime that is
+  managed by `uv`, and the build refuses to package a bundle that depends on files outside it.
+  The application bundle is also given an ad-hoc signature, so that macOS on Apple Silicon no
+  longer rejects it as damaged.
+  By B.D. Murphy.
+
+* The disk images are now checked after they are packaged. The application in the image must not
+  depend on anything outside the image, and it must start from the mounted image. A disk image that
+  fails either check is not published.
+  By B.D. Murphy.
+
+## Version 2026.11.0025 [2026-11-30] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* Fixed project backups to network volumes. The backup archive is now published with an exclusive
+  reservation of the target name followed by an atomic replacement when the file system does not
+  support an atomic no-replace rename. SMB shares, which report that the operation is not
+  supported, previously failed with "Could not write backup archive". An existing archive is still
+  never replaced, and a failed attempt no longer leaves a staging file behind on the share.
+  By B.D. Murphy.
+
+* Restored the thumbnail icons in the **Image Assets** manager. The icons were lost when the image
+  list was extended, which left the manager unable to display the project images.
+  By B.D. Murphy.
+
+* Fixed replacing an image on Windows. Windows does not always keep the identity of the staged
+  file when it is published, so the replacement was rejected with "The published file does not
+  match the staged file". The published file is now verified by its content on such a platform,
+  while a foreign file is still refused.
+  By B.D. Murphy.
+
+* The Flatpak build is now repeated when a source download fails inside the build sandbox. Such a
+  download cannot be retried by `flatpak-builder` itself, and a single failed download aborted
+  the whole build.
+  By B.D. Murphy.
+
+**Features**
+
+* The **Image Assets** manager now has a context menu for every image. Right-clicking an image
+  offers **View**, **Replace**, **Position**, **Size** and **Delete**. **View** opens a preview of
+  the image so it can be checked before it is used, **Replace** swaps the image file while keeping
+  its project path so that all references to it stay valid, and **Position** sets the page
+  placement to **Left**, **Center** or **Right**.
+  By B.D. Murphy.
+
+## Version 2026.11.0024 [2026-11-27] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* Removed the launcher executable from the upstream project the sources were forked from. The file
+  was carried in the repository as `setup/windows/novelWriter.exe`, and was included in the Linux
+  source tarball. The Windows launcher is built from source instead, and the Windows package is now
+  checked before it is packed, so that a missing launcher, or a file carrying the upstream product
+  name, fails the build.
+  By B.D. Murphy.
+
+* The brand audit now also covers file names, binary metadata and binary hashes, so that a file or
+  a copied upstream binary carrying the old product name cannot be added to the project unnoticed.
+  The audit runs as a gate in the release workflow and in CI.
+  By B.D. Murphy.
+
+* The Windows setup program now refers to the application icon by the same name it is installed
+  under, and the installed files are listed on the build runner so that the package contents are
+  verified before a release is published.
+  By B.D. Murphy.
+
+## Version 2026.11.0023 [2026-11-26] (Development)
 
 ### Release Notes
 
@@ -14,6 +107,18 @@ Development release following the 2026.11 release cycle.
 ### Detailed Changelog
 
 **Features**
+
+* Added a project **Image Assets** manager, available from the **View** menu. It lists every JPEG
+  or PNG image stored in the project's `assets/img` folder, with a thumbnail and the file name for
+  each image. The panel provides **Add**, **Delete** and **Select** actions, linked **Width** and
+  **Height** controls that preserve the source image's aspect ratio, and a **Position** control
+  for **Left**, **Center** and **Right** page placement. **Select** inserts the image metadata at
+  the exact cursor position, and an image referenced by a document cannot be deleted.
+  By B.D. Murphy.
+
+* Added a **Formatted view** button to the editor header, between **Focus Mode** and **Close**. It
+  opens the current document with the current formatting settings in the document viewer.
+  By B.D. Murphy.
 
 * Added **Insert > Images > Cover** and **Insert > Images > Icon** commands. They import a
   JPEG or PNG image into the project's `assets/img` folder and insert an `@Cover:` or `@icon:`
@@ -59,6 +164,26 @@ Development release following the 2026.11 release cycle.
   to a new location with an optional new name. All document files, metadata, project images,
   and the project XML are copied to the new location, and the new project is added to the
   recent projects list as a separate entry. By B.D. Murphy.
+
+**Code Maintenance**
+
+* Fixed the release workflow. A version tag now publishes the complete set of release artifacts:
+  the Linux source tarball, Debian packages, an AppImage, a Flatpak bundle, the PyPI packages,
+  the macOS disk images and the Windows installer. The workflow verifies that the tag matches the
+  application version before it starts building, and no longer relies on the deprecated release
+  asset upload action. By B.D. Murphy.
+
+* Fixed the asset build workflow failing on current Ubuntu runner images because it requested the
+  Qt 5 package name for the Linguist tools. By B.D. Murphy.
+
+* Fixed the Windows installer build failing because the Inno Setup compiler was not installed on
+  the runner, and made the optional code signing step conditional on the signing service being
+  configured. By B.D. Murphy.
+
+* Fixed the Linux package builds. The AppImage build now includes the short description file
+  that the build backend expects, the Flatpak build installs the packages that need a Rust
+  toolchain from a prebuilt wheel, and the Debian package build no longer runs the test suite,
+  which requires the complete source tree. By B.D. Murphy.
 
 ---
 

@@ -79,6 +79,30 @@ PYTHON_MODULES = (
     "turtledemo",
 )
 
+# The magic numbers that identify a Mach-O file. A bundle contains a lot of
+# files, so the file type is detected from the content rather than from the
+# file name.
+MACHO_MAGICS = (
+    b"\xfe\xed\xfa\xce",  # 32-bit, big endian
+    b"\xfe\xed\xfa\xcf",  # 64-bit, big endian
+    b"\xce\xfa\xed\xfe",  # 32-bit, little endian
+    b"\xcf\xfa\xed\xfe",  # 64-bit, little endian
+    b"\xca\xfe\xba\xbe",  # Universal binary
+)
+
+# The load commands that make a Mach-O file depend on a dynamic library.
+DYLIB_COMMANDS = (
+    "LC_LOAD_DYLIB",
+    "LC_LOAD_WEAK_DYLIB",
+    "LC_REEXPORT_DYLIB",
+    "LC_LOAD_UPWARD_DYLIB",
+    "LC_LAZY_LOAD_DYLIB",
+)
+
+# The prefixes of a library reference that are resolved by the dynamic loader
+# relative to the file that holds the reference.
+RELATIVE_PREFIXES = ("@loader_path/", "@executable_path/", "@rpath/")
+
 
 def remove(path: Path) -> None:
     """Remove a file, a symlink or a directory tree."""
@@ -108,6 +132,174 @@ def linked_libraries(path: Path) -> list[str]:
         if name:
             libraries.append(name)
     return libraries
+
+
+def isMachO(path: Path) -> bool:
+    """Return whether a file is a Mach-O binary."""
+    try:
+        with path.open("rb") as inFile:
+            return inFile.read(4) in MACHO_MAGICS
+    except OSError:
+        return False
+
+
+def machOFiles(root: Path) -> list[Path]:
+    """Return all Mach-O files in a folder tree."""
+    result: list[Path] = []
+    for path in sorted(root.rglob("*")):
+        if path.is_symlink() or not path.is_file():
+            continue
+        if isMachO(path):
+            result.append(path)
+    return result
+
+
+def loadInfo(path: Path) -> tuple[list[str], list[str]]:
+    """Return the library references and the run paths of a Mach-O file.
+
+    The references are the dynamic libraries the file depends on, and the
+    run paths are the search paths used to resolve an ``@rpath`` reference.
+    """
+    try:
+        result = subprocess.run(["otool", "-l", str(path)], capture_output=True, text=True, check=False)
+    except OSError:
+        return [], []
+
+    dependencies: list[str] = []
+    rpaths: list[str] = []
+    mode = ""
+    for line in result.stdout.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("cmd "):
+            command = stripped[4:].strip()
+            if command in DYLIB_COMMANDS:
+                mode = "dependency"
+            elif command == "LC_RPATH":
+                mode = "rpath"
+            else:
+                mode = ""
+            continue
+        if not mode:
+            continue
+        if mode == "rpath" and stripped.startswith("path "):
+            value = stripped[5:].split(" (offset")[0].strip()
+            if value and value not in rpaths:
+                rpaths.append(value)
+            mode = ""
+        elif mode == "dependency" and stripped.startswith("name "):
+            value = stripped[5:].split(" (offset")[0].strip()
+            if value and value not in dependencies:
+                dependencies.append(value)
+            mode = ""
+
+    return dependencies, rpaths
+
+
+def isSystemLibrary(reference: str) -> bool:
+    """Return whether a library reference points at a system library."""
+    return reference.startswith(("/System/", "/usr/lib/"))
+
+
+def expandRunPath(runPath: str, source: Path, executableDir: Path) -> Optional[Path]:
+    """Expand a run path into an absolute folder path."""
+    if runPath.startswith("@loader_path/"):
+        return source.parent / runPath[len("@loader_path/") :]
+    if runPath.startswith("@executable_path/"):
+        return executableDir / runPath[len("@executable_path/") :]
+    if runPath.startswith("/"):
+        return Path(runPath)
+    return None
+
+
+def resolveReference(
+    reference: str,
+    source: Path,
+    rpaths: list[str],
+    executableDir: Path,
+    bundleRoot: Path,
+) -> tuple[bool, str]:
+    """Resolve a library reference and report whether it can be loaded.
+
+    The second value of the result is a message describing the problem when
+    the reference cannot be resolved.
+    """
+    if reference.startswith("@loader_path/"):
+        target = source.parent / reference[len("@loader_path/") :]
+        if target.exists():
+            return True, ""
+        return False, f"unresolved reference {reference}"
+
+    if reference.startswith("@executable_path/"):
+        target = executableDir / reference[len("@executable_path/") :]
+        if target.exists():
+            return True, ""
+        return False, f"unresolved reference {reference}"
+
+    if reference.startswith("@rpath/"):
+        leaf = reference[len("@rpath/") :]
+        for runPath in rpaths:
+            folder = expandRunPath(runPath, source, executableDir)
+            if folder is None:
+                continue
+            if (folder / leaf).exists():
+                return True, ""
+        return False, f"unresolved reference {reference}"
+
+    if reference.startswith("/"):
+        if isSystemLibrary(reference):
+            return True, ""
+        # A library that is not a system library must be shipped in the
+        # bundle. An absolute path would only resolve on the machine that
+        # built the bundle, so it is never acceptable.
+        if (bundleRoot / reference.lstrip("/")).exists():
+            return True, ""
+        return False, f"absolute reference {reference} is not shipped in the bundle"
+
+    # A plain file name is looked up in the default search paths of the
+    # dynamic loader. It cannot be verified here.
+    return True, ""
+
+
+def relocationProblems(root: Path, bundleRoot: Optional[Path] = None) -> list[str]:
+    """Return the problems that would stop a folder tree from being moved.
+
+    A library reference that points at an absolute path outside the bundle
+    only resolves on the machine that built it. Such a reference is the
+    reason an application bundle can start on the build machine and fail on
+    every other machine.
+    """
+    problems: list[str] = []
+    base = bundleRoot if bundleRoot is not None else root
+    for file in machOFiles(root):
+        dependencies, _ = loadInfo(file)
+        for reference in dependencies:
+            if not reference.startswith("/") or isSystemLibrary(reference):
+                continue
+            if (base / reference.lstrip("/")).exists():
+                continue
+            problems.append(f"{file.relative_to(base)}: {reference}")
+
+    return problems
+
+
+def verifyBundle(appPath: Path) -> list[str]:
+    """Return the relocatability problems of an application bundle."""
+    problems: list[str] = []
+    executableDir = appPath / "Contents/MacOS"
+    pythonDir = appPath / "Contents/Resources/python/bin"
+    for candidate in sorted(pythonDir.glob("python3.*")):
+        if candidate.is_file() and not candidate.is_symlink():
+            executableDir = candidate.parent
+            break
+
+    for file in machOFiles(appPath):
+        dependencies, rpaths = loadInfo(file)
+        for reference in dependencies:
+            resolved, message = resolveReference(reference, file, rpaths, executableDir, appPath)
+            if not resolved:
+                problems.append(f"{file.relative_to(appPath)}: {message}")
+
+    return problems
 
 
 def resolve_rpath(library: str, qt_lib: Path) -> Optional[Path]:
@@ -222,6 +414,32 @@ def clean_bytecode(folder: Path) -> None:
                 remove(item)
 
 
+def removeUnusedLibPython(root: Path) -> None:
+    """Remove the shared libpython when nothing links against it.
+
+    The standalone runtime ships a shared libpython so that C extensions
+    can be built against it. The interpreter itself links the library
+    statically, so the file is not needed at runtime. It is also the only
+    file in the runtime that refers to an absolute path from the machine
+    where the runtime was built, which makes it a hazard for a bundle that
+    is moved to another computer.
+    """
+    candidates = sorted((root / "lib").glob("libpython*.dylib"))
+    if not candidates:
+        return
+
+    referenced: set[str] = set()
+    for file in machOFiles(root):
+        dependencies, _ = loadInfo(file)
+        for dependency in dependencies:
+            referenced.add(Path(dependency).name)
+
+    for candidate in candidates:
+        if candidate.name not in referenced:
+            print(f"Removing unused library: {candidate.name}")
+            remove(candidate)
+
+
 def trim_python(root: Path) -> None:
     """Remove the parts of a standalone Python runtime that aren't needed."""
     remove(root / "include")
@@ -243,6 +461,13 @@ def trim_python(root: Path) -> None:
             remove(folder / name)
         clean_bytecode(folder)
 
+    # The Tk bindings cannot be used without the Tcl/Tk libraries
+    for folder in sorted((root / "lib").glob("python3.*/lib-dynload")):
+        for item in sorted(folder.glob("_tkinter*.so")):
+            remove(item)
+
+    removeUnusedLibPython(root)
+
 
 def trim_site(site: Path) -> None:
     """Remove the parts of the installed packages that aren't needed."""
@@ -253,6 +478,25 @@ def trim_site(site: Path) -> None:
             remove(item / record)
 
 
+def managedPythonRoot() -> Optional[Path]:
+    """Return the folder where uv keeps the Python runtimes it manages.
+
+    Only the runtimes in this folder can be bundled with the application.
+    A Python that is installed elsewhere on the system is either part of
+    another application bundle, or it is a framework build that links
+    against a fixed path in ``/Library/Frameworks``. Such a build works on
+    the machine that built the bundle, and fails on every other machine.
+    """
+    try:
+        result = subprocess.run(["uv", "python", "dir"], capture_output=True, text=True, check=False)
+    except OSError:
+        return None
+    if result.returncode != 0 or not result.stdout.strip():
+        return None
+    root = Path(result.stdout.strip()).resolve()
+    return root if root.is_dir() else None
+
+
 def find_python(version: str) -> Optional[Path]:
     """Find a managed Python interpreter that can be bundled with the app.
 
@@ -261,6 +505,12 @@ def find_python(version: str) -> Optional[Path]:
     path of the executable that was launched, so an interpreter inside, for
     instance, Xcode's Python.app would make UmbraEdit register itself as
     "Python" in the menu bar and the Dock.
+
+    The interpreter must also be relocatable, meaning that it must not
+    depend on any library that lives outside the runtime itself. A Python
+    framework build from python.org links against the fixed path
+    ``/Library/Frameworks/Python.framework``, which only exists on the
+    machine where it was installed.
     """
     result = subprocess.run(
         ["uv", "python", "list", "--only-installed", "--output-format", "json"],
@@ -275,6 +525,8 @@ def find_python(version: str) -> Optional[Path]:
         entries = json.loads(result.stdout)
     except json.JSONDecodeError:
         return None
+
+    managedRoot = managedPythonRoot()
 
     candidates: list[tuple[bool, Path]] = []
     for entry in entries:
@@ -299,6 +551,10 @@ def find_python(version: str) -> Optional[Path]:
         root = resolved.parent.parent
         if not (root / "lib").is_dir():
             continue
+        if managedRoot is not None and not resolved.is_relative_to(managedRoot):
+            continue
+        if relocationProblems(root):
+            continue
         return resolved
 
     return None
@@ -316,6 +572,9 @@ def main() -> int:
     cmdTrim.add_argument("--python", required=True, help="Path to the bundled Python runtime")
     cmdTrim.add_argument("--site", required=True, help="Path to the bundled site-packages folder")
 
+    cmdVerify = sub.add_parser("verify", help="Verify that the bundle can be moved")
+    cmdVerify.add_argument("--app", required=True, help="Path to the application bundle")
+
     args = parser.parse_args()
 
     if args.command == "find-python":
@@ -323,6 +582,17 @@ def main() -> int:
         if path is None:
             return 1
         print(path)
+        return 0
+
+    if args.command == "verify":
+        appPath = Path(args.app)
+        problems = verifyBundle(appPath)
+        if problems:
+            print(f"Bundle verification FAILED for {appPath}:")
+            for problem in problems:
+                print(f"  {problem}")
+            return 1
+        print(f"Bundle verification PASSED: {appPath} does not depend on the build machine.")
         return 0
 
     root = Path(args.python)

@@ -70,7 +70,7 @@ TEST_DEPENDS = [
 
 DEB_CONTROL = f"""
 Source: umbraedit
-Maintainer: Veronica Berglyd Olsen <code@vkbo.net>
+Maintainer: B.D. Murphy <bdmurphy73@gmail.com>
 Section: text
 Priority: optional
 Build-Depends:
@@ -217,7 +217,7 @@ def makeDebianPackage(
         (
             f"umbraedit ({pkgVers}) {target.codename}; urgency=low\n\n"
             f"  * Update to version {pkgVers}\n\n"
-            f" -- Veronica Berglyd Olsen <code@vkbo.net>  {pkgDate}\n"
+            f" -- B.D. Murphy <bdmurphy73@gmail.com>  {pkgDate}\n"
         ),
     )
     log("[cg]Wrote:[e]  debian/changelog")

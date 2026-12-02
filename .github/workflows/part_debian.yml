@@ -36,7 +36,7 @@ jobs:
     steps:
       - name: Install Checkout Prerequisites
         run: |
-          set -euo pipefail
+          set -eu
           # The package mirrors occasionally fail to serve a download, so
           # the installation is repeated a few times.
           apt-get update -o Acquire::Retries=3
@@ -63,7 +63,7 @@ jobs:
 
       - name: Install Native Packages
         run: |
-          set -euo pipefail
+          set -eu
           # The package mirrors occasionally fail to serve a download, so
           # the installation is repeated a few times.
           for attempt in 1 2 3; do

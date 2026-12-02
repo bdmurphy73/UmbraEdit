@@ -93,7 +93,7 @@ jobs:
     steps:
       - name: Install Runtime Dependencies
         run: |
-          set -euo pipefail
+          set -eu
           # The package mirrors occasionally fail to serve a download, so
           # the installation is repeated a few times.
           if command -v apt-get >/dev/null 2>&1; then

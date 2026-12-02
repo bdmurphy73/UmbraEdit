@@ -358,21 +358,33 @@ jobs:
       contents: read
     steps:
       - name: Install System Packages
-        timeout-minutes: 5
+        timeout-minutes: 20
         run: |
-          dnf -y update
-          dnf -y install \
-            git \
-            python3-enchant \
-            python3-pip \
-            python3-pyqt6 \
-            python3-pytest \
-            python3-pytest-qt \
-            python3-pytest-timeout \
-            enchant2 \
-            hunspell-en-US \
-            qt6-linguist \
-            qt6-qtimageformats
+          set -eu
+          # The package mirrors occasionally fail to serve a download, so
+          # the installation is repeated a few times.
+          for attempt in 1 2 3; do
+            if dnf -y install \
+              git \
+              python3-enchant \
+              python3-pip \
+              python3-pyqt6 \
+              python3-pytest \
+              python3-pytest-qt \
+              python3-pytest-timeout \
+              enchant2 \
+              hunspell-en-US \
+              qt6-linguist \
+              qt6-qtimageformats; then
+              break
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              echo "::error::Could not install the system packages"
+              exit 1
+            fi
+            echo "::warning::The package installation failed, retrying"
+            sleep 30
+          done
 
       - name: Checkout Source
         uses: actions/checkout@v4

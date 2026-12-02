@@ -5,6 +5,23 @@ Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0035 [2026-12-02] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* The macOS jobs of the continuous integration workflows were cancelled before they were given a
+  runner. The public macOS runner pool holds about three jobs at a time, and the workflows asked it
+  for six at the same moment. The jobs are now spread over the Apple Silicon and the Intel runner
+  images, so that neither pool is asked for more than it can run. The macOS test suite now also
+  runs on Intel.
+  By B.D. Murphy.
+
 ## Version 2026.11.0034 [2026-12-02] (Development)
 
 ### Release Notes

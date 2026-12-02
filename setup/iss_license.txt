@@ -30,7 +30,7 @@ License: GPL v3 <https://www.gnu.org/licenses/gpl-3.0.html>
 
 Enchant
 Copyright: Dom Lachowicz
-Website: <https://abiword.github.io/enchant/>
+Website: <https://rrthomas.github.io/enchant/>
 License: LGPL v2.1 <https://www.gnu.org/licenses/lgpl-2.1.html>
 
 PyEnchant

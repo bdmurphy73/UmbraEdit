@@ -2,7 +2,7 @@
 
 Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
-UmbraEdit is based on novelWrite 2026.02 by Veronica Berglyd Olsen (novelWriter.io)
+UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io)
 and is licenced under the same GPL v3.0 license.
 
 ## Version 2026.11.0029 [2026-12-01] (Development)
@@ -272,7 +272,7 @@ Development release following the 2026.11 release cycle.
 toolchain. This release marks the rename from novelWriter to UmbraEdit, with all project assets,
 splash screen, icons, and documentation updated to the Umbra brand.
 
-UmbraEdit is based on novelWrite 2026.02 by Veronica Berglyd Olsen (novelWriter.io)
+UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io)
 and is licenced under the same GPL v3.0 license.
 
 **Key changes in this release:**
@@ -4383,8 +4383,8 @@ affects the way your manuscript looks like when exported via the Build Novel Pro
 details are also described below.
 
 From this release on, Debian packages will be provided for Mint, Ubuntu and Debian users. A new
-[PPA](https://launchpad.net/~vkbo/+archive/ubuntu/umbraedit) has also been created. This allows
-users to install and update UmbraEdit automatically on these Linux distros.
+[PPA for novelWriter](https://launchpad.net/~vkbo/+archive/ubuntu/novelwriter) has also been created.
+This allows users to install and update novelWriter automatically on these Linux distros.
 
 #### Novel Document Layouts
 
@@ -4411,7 +4411,7 @@ inserted. As before, page breaks are automatically inserted in front of all part
 titles.
 
 You will find these changes described in more detail in the documentation in the
-"[Format 1.3 Changes](https://umbraedit.readthedocs.io/en/latest/usage_projectformat.html#a-prjfmt-1-3)"
+"[Format 1.3 Changes](https://umbratools.com/edit/docs)"
 section.
 
 #### GUI Changes
@@ -6374,7 +6374,7 @@ planned by GitHub. See their [notes](https://github.com/github/renaming) for mor
 **Documentation**
 
 * The full documentation for UmbraEdit, available at
-  [umbraedit.readthedocs.io](https://umbraedit.readthedocs.io/) has been rewritten. It was
+  [the UmbraEdit documentation](https://umbratools.com/edit/docs) has been rewritten. It was
   drifting out of sync with the development of the code. In addition, many improvements have been
   made to the reStructuredText formatting of the documentation source by providing better
   cross-reference linking and highlighting. The main repository README file has been updated to

@@ -17,7 +17,7 @@ ICONPATH="$(dirname "$IMGPATH")/UmbraEdit.png"
 
 if [ ! -e "$ICONPATH" ]; then
   echo "Downloading icon"
-  wget https://raw.githubusercontent.com/saga-soft/UmbraEdit/main/setup/data/hicolor/256x256/apps/umbraedit.png -O "$ICONPATH"
+  wget https://raw.githubusercontent.com/bdmurphy73/UmbraEdit/main/setup/data/hicolor/256x256/apps/umbraedit.png -O "$ICONPATH"
 fi
 
 cat > $HOME/.local/share/applications/UmbraEdit.desktop <<EOF

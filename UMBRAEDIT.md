@@ -16,7 +16,7 @@ This document is a structural scan of the **UmbraEdit** codebase. It is intended
 | **Project name** | UmbraEdit |
 | **Origin** | Renamed/rebased from [novelWriter](https://github.com/vkbo/novelWriter) (vkbo / saga-soft) |
 | **Inherited version** | 26.3b1 (novelWriter v26 series; see `umbraedit/__init__.py`) |
-| **Base version** | Based on novelWrite 2026.02 by Veronica Berglyd Olsen (novelWriter.io), GPL v3.0 |
+| **Base version** | Based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io), GPL v3.0 |
 | **Language** | Python 3.11+ |
 | **UI framework** | Qt6 via PyQt6 |
 | **Platforms** | Linux, Windows, macOS |

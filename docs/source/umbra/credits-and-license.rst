@@ -6,8 +6,8 @@ Credits and License
 UmbraEdit
 =========
 
-UmbraEdit is based on novelWrite 2026.02 by Veronica Berglyd Olsen
-(novelWriter.io).
+UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen
+(novelwriter.io).
 
 **License:** GPL-3.0-or-later
 

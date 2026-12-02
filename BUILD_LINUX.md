@@ -142,5 +142,5 @@ Current development version: **2026.11.0006**
 
 GPL-3.0-or-later AND Apache-2.0 AND ISC AND MIT
 
-UmbraEdit is based on novelWrite 2026.02 by Veronica Berglyd Olsen
-(novelWriter.io), licenced under the same GPL v3.0 license.
+UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen
+(novelwriter.io), licenced under the same GPL v3.0 license.

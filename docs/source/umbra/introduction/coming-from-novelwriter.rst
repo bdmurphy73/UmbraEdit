@@ -50,7 +50,7 @@ The project opens with all your text and notes intact.
 Credits
 =======
 
-UmbraEdit is based on novelWrite 2026.02 by Veronica Berglyd Olsen
-(novelWriter.io) and is licensed under the same GPL v3.0 license.
+UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen
+(novelwriter.io) and is licensed under the same GPL v3.0 license.
 
 See :doc:`/umbra/credits-and-license` for full credits.

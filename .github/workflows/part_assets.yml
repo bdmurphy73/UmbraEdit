@@ -11,18 +11,36 @@ jobs:
       contents: read
     steps:
       - name: Checkout Source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install System Packages
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            fonts-freefont-otf \
-            qttools6-dev-tools \
-            latexmk \
-            texlive \
-            texlive-latex-extra \
-            texlive-xetex
+          set -euo pipefail
+          # The Qt 6 Linguist tools are in qt6-l10n-tools. The old
+          # qttools6-dev-tools package is no longer available on the
+          # current Ubuntu runner images.
+          #
+          # The package mirrors occasionally fail to serve a download. The
+          # installation is repeated a few times so that a transient network
+          # error does not abort the whole release.
+          sudo apt-get update -o Acquire::Retries=3
+          for attempt in 1 2 3; do
+            if sudo apt-get install -y -o Acquire::Retries=3 \
+              fonts-freefont-otf \
+              qt6-l10n-tools \
+              latexmk \
+              texlive \
+              texlive-latex-extra \
+              texlive-xetex; then
+              break
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              echo "::error::Could not install the system packages"
+              exit 1
+            fi
+            echo "::warning::The package installation failed, retrying"
+            sleep 30
+          done
 
       - name: Install UV and Python
         uses: astral-sh/setup-uv@v5

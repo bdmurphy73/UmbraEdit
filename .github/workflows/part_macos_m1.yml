@@ -7,6 +7,7 @@ jobs:
   buildMac-M1:
     name: Build on MacOS AARCH64
     runs-on: macos-latest
+    timeout-minutes: 45
     permissions:
       contents: read
     env:
@@ -14,10 +15,28 @@ jobs:
       PACKAGE_ARCH: arm64
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
+        with:
+          # The bundle ships a relocatable Python runtime, and not the
+          # Python that is installed on the machine. The runtime is
+          # downloaded here, so that a download failure is reported
+          # before the build starts.
+          python-version: "3.12"
+
+      - name: Locate the Python runtime
+        id: python-dir
+        run: echo "dir=$(uv python dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache the Python runtime
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.python-dir.outputs.dir }}
+          key: umbraedit-python-${{ runner.os }}-${{ runner.arch }}-3.12
+          restore-keys: |
+            umbraedit-python-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Download Artifacts
         uses: actions/download-artifact@v4
@@ -36,6 +55,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: UmbraEdit-${{ steps.build.outputs.BUILD_VERSION }}-MacOS-${{ steps.build.outputs.DMG_ARCH }}-DMG
-          path: dist_macos/*.dmg*
+          path: dist_macos/umbraedit-*.dmg*
           if-no-files-found: error
           retention-days: 14

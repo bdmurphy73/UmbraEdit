@@ -64,8 +64,9 @@ from umbraedit.core.safeio import (
     openExclusiveFile,
     openRegularFile,
     publishRegularFileNoReplace,
+    publishStagedFileNoReplace,
     removeEmptyDirectoryIfOwned,
-    renameNoReplaceBetween,
+    removeOwnedStagedFile,
     renameNoReplaceIfSameFile,
     scanRegularFiles,
     supportsDirectoryDescriptors,
@@ -898,13 +899,15 @@ class ProjectStorage:
                 )
                 if not stat.S_ISREG(currentStageStat.st_mode) or currentStageIdentity != stageIdentity:
                     raise OSError("The staged archive changed before it could be published")
-                if not renameNoReplaceBetween(
-                    Path(stageName),
-                    Path(targetPath.name),
+                publishStagedFileNoReplace(
+                    stagePath,
+                    targetPath,
+                    stageIdentity,
                     sourceDirFd=targetParentFd,
                     targetDirFd=targetParentFd,
-                ):
-                    raise FileExistsError(errno.EEXIST, "The archive target already exists", str(targetPath))
+                    expectedSourceParent=targetParentIdentity,
+                    expectedTargetParent=targetParentIdentity,
+                )
                 publishedStat = os.stat(
                     targetPath.name,
                     dir_fd=targetParentFd,
@@ -944,13 +947,13 @@ class ProjectStorage:
             if stagePath is not None and stageIdentity is not None:
                 with suppress(OSError):
                     if targetParentFd is not None:
-                        unlinkEntryIfSameFile(
+                        removeOwnedStagedFile(
                             Path(stagePath.name),
                             stageIdentity,
                             dirFd=targetParentFd,
                         )
                     else:
-                        unlinkEntryIfSameFile(stagePath, stageIdentity)
+                        removeOwnedStagedFile(stagePath, stageIdentity)
             return False
         finally:
             if targetParentFd is not None:

@@ -22,6 +22,10 @@ Development release following the 2026.11 release cycle.
   runs on Intel.
   By B.D. Murphy.
 
+* The workflow checks now also check that no runner pool is asked for more jobs than it can run, so
+  that the jobs cannot be piled onto the same image again.
+  By B.D. Murphy.
+
 ## Version 2026.11.0034 [2026-12-02] (Development)
 
 ### Release Notes

@@ -32,7 +32,19 @@ import pytest
 # The whole test module is skipped when it is missing.
 pytest.importorskip("yaml", reason="The PyYAML package is required for these tests")
 
-from utils.check_workflows import checkFile, main  # noqa: E402
+from utils.check_workflows import (  # noqa: E402
+    checkFile,
+    checkRunnerPools,
+    main,
+    matrixCombinations,
+    runnerLabels,
+)
+
+
+def _writeWorkflow(path: Path, lines: list[str]) -> Path:
+    """Write a workflow file and return its path."""
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
 
 
 @pytest.mark.base
@@ -97,3 +109,151 @@ def testWorkflow_mainEntryPoint(monkeypatch: pytest.MonkeyPatch, capsys):
     monkeypatch.setattr(sys, "argv", ["check_workflows.py"])
     assert main(None) == 0
     assert "no problems found" in capsys.readouterr().out
+
+
+@pytest.mark.base
+def testWorkflow_matrixCombinations():
+    """Test that a matrix is expanded into its combinations."""
+    combos = matrixCombinations({
+        "os": ["ubuntu-latest", "macos-latest"],
+        "python-version": ["3.9", "3.12"],
+    })
+    assert combos == [
+        {"os": "ubuntu-latest", "python-version": "3.9"},
+        {"os": "ubuntu-latest", "python-version": "3.12"},
+        {"os": "macos-latest", "python-version": "3.9"},
+        {"os": "macos-latest", "python-version": "3.12"},
+    ]
+
+
+@pytest.mark.base
+def testWorkflow_matrixCombinationsExclude():
+    """Test that an excluded combination is removed."""
+    combos = matrixCombinations({
+        "os": ["ubuntu-latest", "macos-latest"],
+        "python-version": ["3.9", "3.12"],
+        "exclude": [{"os": "macos-latest", "python-version": "3.12"}],
+    })
+    assert {"os": "macos-latest", "python-version": "3.12"} not in combos
+    assert len(combos) == 3
+
+
+@pytest.mark.base
+def testWorkflow_matrixCombinationsInclude():
+    """Test that an included entry is merged into the combination it matches."""
+    combos = matrixCombinations({
+        "os": ["ubuntu-latest"],
+        "python-version": ["3.9"],
+        "include": [{"os": "ubuntu-latest", "python-version": "3.9", "extra": "yes"}],
+    })
+    assert combos == [{"os": "ubuntu-latest", "python-version": "3.9", "extra": "yes"}]
+
+
+@pytest.mark.base
+def testWorkflow_runnerPoolAtLimit(tmp_path: Path):
+    """Test that a workflow within the runner pool limit passes."""
+    wfFile = _writeWorkflow(
+        tmp_path / "limit.yml",
+        [
+            "name: Test",
+            "on: workflow_dispatch",
+            "jobs:",
+            "  test:",
+            "    runs-on: ${{ matrix.os }}",
+            "    strategy:",
+            "      matrix:",
+            "        os: [ubuntu-latest, macos-latest]",
+            '        python-version: ["3.9", "3.11", "3.12"]',
+            "    steps:",
+            "      - uses: actions/checkout@v5",
+            "",
+        ],
+    )
+
+    assert checkRunnerPools([wfFile]) == []
+
+
+@pytest.mark.base
+def testWorkflow_runnerPoolOverLimit(tmp_path: Path):
+    """Test that a workflow asking for too many macOS runners is rejected.
+
+    The public macOS runner pool holds about three jobs at a time. A job
+    that cannot be given a runner is cancelled after about fifteen
+    minutes, and it fails the workflow.
+    """
+    wfFile = _writeWorkflow(
+        tmp_path / "over.yml",
+        [
+            "name: Test",
+            "on: workflow_dispatch",
+            "jobs:",
+            "  test:",
+            "    runs-on: ${{ matrix.os }}",
+            "    strategy:",
+            "      matrix:",
+            "        os: [ubuntu-latest, macos-latest]",
+            '        python-version: ["3.9", "3.11", "3.12", "3.13"]',
+            "    steps:",
+            "      - uses: actions/checkout@v5",
+            "",
+        ],
+    )
+
+    problems = checkRunnerPools([wfFile])
+    assert problems
+    assert "macos-latest" in problems[0]
+    assert "4" in problems[0]
+
+
+@pytest.mark.base
+def testWorkflow_runnerPoolExclude(tmp_path: Path):
+    """Test that an excluded combination is not counted against the pool."""
+    wfFile = _writeWorkflow(
+        tmp_path / "exclude.yml",
+        [
+            "name: Test",
+            "on: workflow_dispatch",
+            "jobs:",
+            "  test:",
+            "    runs-on: ${{ matrix.os }}",
+            "    strategy:",
+            "      matrix:",
+            "        os: [ubuntu-latest, macos-latest]",
+            '        python-version: ["3.9", "3.11", "3.12", "3.13"]',
+            "        exclude:",
+            "          - os: macos-latest",
+            '            python-version: "3.13"',
+            "    steps:",
+            "      - uses: actions/checkout@v5",
+            "",
+        ],
+    )
+
+    assert checkRunnerPools([wfFile]) == []
+
+
+@pytest.mark.base
+def testWorkflow_runnerLabelsUseTheirOwnValue():
+    """Test that a matrix expression is replaced with the value of its own key.
+
+    The values of the other keys in the combination must not be used, not
+    even when they are the ones that come first.
+    """
+    job = {
+        "runs-on": "${{ matrix.os }}",
+        "strategy": {
+            "matrix": {
+                "version": ["ubuntu-latest"],
+                "os": ["macos-latest"],
+            },
+        },
+    }
+    assert runnerLabels(job) == ["macos-latest"]
+
+
+@pytest.mark.base
+def testWorkflow_runnerPoolRepository():
+    """Test that the workflows of the repository stay within the pool limit."""
+    files = sorted((Path(__file__).resolve().parent.parent / ".github/workflows").glob("*.yml"))
+    assert files
+    assert checkRunnerPools(files) == []

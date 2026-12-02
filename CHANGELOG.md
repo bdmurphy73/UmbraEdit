@@ -5,6 +5,36 @@ Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 UmbraEdit is based on novelWrite 2026.02 by Veronica Berglyd Olsen (novelWriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0029 [2026-12-01] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* The copyright notices in the book metadata builder and its test file credited the upstream
+  author of novelWriter, and dated the work to 2022. They were written for UmbraEdit in 2026, and
+  now carry the same notice as the other files written for the project. The project document tools
+  are derived from novelWriter, and their notice now says so, with the changes made for UmbraEdit
+  listed separately.
+  By B.D. Murphy.
+
+* The Debian copyright file listed the two copyright holders on a single line. It now uses the
+  separate field that the Debian copyright format provides for each of them.
+  By B.D. Murphy.
+
+* The auto-approve workflow approved pull requests from the upstream author of novelWriter, and
+  read a token from an upstream secret. It now approves pull requests from the owner of this
+  repository, and uses the token GitHub provides for the workflow.
+  By B.D. Murphy.
+
+* The Debian package publishing steps used the package repository of the upstream project. They now
+  use the one for this repository.
+  By B.D. Murphy.
+
 ## Version 2026.11.0028 [2026-12-01] (Development)
 
 ### Release Notes

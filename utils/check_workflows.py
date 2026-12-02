@@ -90,6 +90,9 @@ MACOS_POOL_SIZE = 3
 # The expression that selects the runner for a matrix job.
 MATRIX_EXPR = re.compile(r"\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}")
 
+# The reference to a workflow file that another workflow calls.
+WORKFLOW_REF = re.compile(r"^\./\.github/workflows/([A-Za-z0-9_.-]+\.ya?ml)$")
+
 
 def matrixCombinations(matrix: dict[str, Any]) -> list[dict[str, Any]]:
     """Expand a workflow matrix into the list of job combinations.
@@ -152,40 +155,131 @@ def runnerLabels(job: dict[str, Any]) -> list[str]:
     return labels
 
 
+def macOSLabels(data: dict[str, Any]) -> list[str]:
+    """Return the macOS runner labels the jobs of a workflow ask for."""
+    labels = []
+    for job in (data.get("jobs") or {}).values():
+        if not isinstance(job, dict):
+            continue
+        labels.extend(runnerLabels(job))
+    return labels
+
+
+def workflowGroups(data: dict[str, Any]) -> set[str]:
+    """Return the events that make a workflow run.
+
+    The workflows of one event can run at the same time. A push to a
+    branch and a push to a tag are different events, because they never
+    happen at the same time. A workflow that is run by hand is a group of
+    its own, because it only runs when someone asks for it.
+    """
+    # The YAML parser reads the "on" key as the boolean True.
+    trigger = data.get("on", data.get(True))
+    if trigger is None:
+        return set()
+    if isinstance(trigger, str):
+        trigger = {trigger: None}
+    elif isinstance(trigger, list):
+        trigger = {str(name): None for name in trigger}
+    if not isinstance(trigger, dict):
+        return set()
+
+    groups = set()
+    for name in trigger:
+        if name == "pull_request":
+            groups.add("code")
+        elif name == "push":
+            value = trigger.get("push")
+            if isinstance(value, dict) and value.get("tags"):
+                groups.add("release")
+            else:
+                groups.add("code")
+        elif name == "workflow_dispatch":
+            groups.add("manual")
+    return groups
+
+
+def calledWorkflows(data: dict[str, Any]) -> list[str]:
+    """Return the workflow files that a workflow calls."""
+    called = []
+    for job in (data.get("jobs") or {}).values():
+        if not isinstance(job, dict):
+            continue
+        uses = job.get("uses")
+        if not isinstance(uses, str):
+            continue
+        match = WORKFLOW_REF.match(uses)
+        if match:
+            called.append(match.group(1))
+    return called
+
+
+def resolveWorkflow(file: Path, name: str) -> Path | None:
+    """Resolve the name of a workflow file that another one calls.
+
+    The reference is relative to the root of the repository, which is the
+    folder above the ".github" folder the workflow file is in.
+    """
+    for parent in file.parents:
+        if parent.name == ".github":
+            return (parent.parent / ".github" / "workflows" / name).resolve()
+    return None
+
+
 def checkRunnerPools(files: list[Path]) -> list[str]:
     """Check that no runner pool is asked for more jobs than it can run.
 
-    The count is deliberately conservative. The jobs of all the workflow
-    files are counted together, even though they do not all run at the
-    same time. The workflows that run on a push to main and the ones that
-    run for a release are therefore treated as one, which is the same as
-    the busiest moment the project has.
+    The workflows are sorted into the events that make them run. The
+    workflows of one event can run at the same time, so their jobs are
+    counted together. The workflows of a push to a branch do not run at
+    the same time as the workflows of a push to a tag, so they are
+    counted separately.
     """
-    counts: dict[str, int] = {}
+    if yaml is None or STRICT_LOADER is None:
+        return ["the PyYAML package is required for this check"]
+
+    docs: dict[Path, dict[str, Any]] = {}
     for file in files:
-        if yaml is None or STRICT_LOADER is None:
-            return ["the PyYAML package is required for this check"]
         try:
             data = yaml.load(file.read_text(encoding="utf-8"), Loader=STRICT_LOADER)
         except (OSError, yaml.YAMLError):
             # The file is checked by the caller.
             continue
-        if not isinstance(data, dict):
-            continue
-        for job in (data.get("jobs") or {}).values():
-            if not isinstance(job, dict):
-                continue
-            for label in runnerLabels(job):
-                if label in MACOS_IMAGES:
-                    counts[label] = counts.get(label, 0) + 1
+        if isinstance(data, dict):
+            docs[file] = data
+
+    groups = {file: workflowGroups(data) for file, data in docs.items()}
+
+    # A workflow that is called by another one runs with it.
+    for _ in range(len(docs)):
+        changed = False
+        for file, data in docs.items():
+            for called in calledWorkflows(data):
+                target = resolveWorkflow(file, called)
+                if target is None or target not in docs:
+                    continue
+                if not groups[file] <= groups[target]:
+                    groups[target] = groups[target] | groups[file]
+                    changed = True
+        if not changed:
+            break
+
+    counts: dict[tuple[str, str], int] = {}
+    for file, data in docs.items():
+        labels = [label for label in macOSLabels(data) if label in MACOS_IMAGES]
+        for group in groups[file]:
+            for label in labels:
+                key = (group, label)
+                counts[key] = counts.get(key, 0) + 1
 
     problems = []
-    for label, count in sorted(counts.items()):
+    for (group, label), count in sorted(counts.items()):
         if count > MACOS_POOL_SIZE:
             problems.append(
-                f"{label} is asked for {count} runners, but the pool holds about "
-                f"{MACOS_POOL_SIZE}. The jobs would be cancelled before they are "
-                f"given a runner. Spread them over the other runner images."
+                f"{label} is asked for {count} runners by the {group} workflows, but "
+                f"the pool holds about {MACOS_POOL_SIZE}. The jobs would be cancelled "
+                f"before they are given a runner. Spread them over the other runner "
+                f"images."
             )
     return problems
 

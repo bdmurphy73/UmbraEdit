@@ -257,3 +257,130 @@ def testWorkflow_runnerPoolRepository():
     files = sorted((Path(__file__).resolve().parent.parent / ".github/workflows").glob("*.yml"))
     assert files
     assert checkRunnerPools(files) == []
+
+
+@pytest.mark.base
+def testWorkflow_runnerPoolCountsEventsSeparately(tmp_path: Path):
+    """Test that the jobs of different events are counted separately.
+
+    The workflows of a push to a branch do not run at the same time as
+    the workflows of a push to a tag, so they are counted as two groups.
+    """
+    code = _writeWorkflow(
+        tmp_path / "code.yml",
+        [
+            "name: Code",
+            "on:",
+            "  push:",
+            "    branches: [main]",
+            "jobs:",
+            "  test:",
+            "    runs-on: ${{ matrix.os }}",
+            "    strategy:",
+            "      matrix:",
+            "        os: [ubuntu-latest, macos-latest]",
+            '        python-version: ["3.9", "3.11", "3.12"]',
+            "    steps:",
+            "      - uses: actions/checkout@v5",
+            "",
+        ],
+    )
+    release = _writeWorkflow(
+        tmp_path / "release.yml",
+        [
+            "name: Release",
+            "on:",
+            "  push:",
+            '    tags: ["v*"]',
+            "jobs:",
+            "  build:",
+            "    runs-on: ${{ matrix.os }}",
+            "    strategy:",
+            "      matrix:",
+            "        os: [ubuntu-latest, macos-latest]",
+            '        python-version: ["3.9", "3.11", "3.12"]',
+            "    steps:",
+            "      - uses: actions/checkout@v5",
+            "",
+        ],
+    )
+
+    # Each group asks for three runners, which the pool can run.
+    assert checkRunnerPools([code, release]) == []
+
+
+@pytest.mark.base
+def testWorkflow_runnerPoolOverLimitInOneEvent(tmp_path: Path):
+    """Test that too many jobs in one event are rejected."""
+    code = _writeWorkflow(
+        tmp_path / "code.yml",
+        [
+            "name: Code",
+            "on:",
+            "  push:",
+            "    branches: [main]",
+            "jobs:",
+            "  test:",
+            "    runs-on: ${{ matrix.os }}",
+            "    strategy:",
+            "      matrix:",
+            "        os: [ubuntu-latest, macos-latest]",
+            '        python-version: ["3.9", "3.11", "3.12", "3.13"]',
+            "    steps:",
+            "      - uses: actions/checkout@v5",
+            "",
+        ],
+    )
+
+    problems = checkRunnerPools([code])
+    assert problems
+    assert "macos-latest" in problems[0]
+    assert "code" in problems[0]
+
+
+@pytest.mark.base
+def testWorkflow_runnerPoolCountsCalledWorkflows(tmp_path: Path):
+    """Test that the jobs of a called workflow are counted with the caller.
+
+    The called workflow only runs when the caller runs it, so its jobs
+    are counted in the group of the caller.
+    """
+    wfDir = tmp_path / ".github" / "workflows"
+    wfDir.mkdir(parents=True)
+
+    caller = _writeWorkflow(
+        wfDir / "caller.yml",
+        [
+            "name: Caller",
+            "on:",
+            "  push:",
+            "    branches: [main]",
+            "jobs:",
+            "  build:",
+            "    uses: ./.github/workflows/callee.yml",
+            "",
+        ],
+    )
+    callee = _writeWorkflow(
+        wfDir / "callee.yml",
+        [
+            "name: Callee",
+            "on:",
+            "  workflow_call:",
+            "jobs:",
+            "  test:",
+            "    runs-on: ${{ matrix.os }}",
+            "    strategy:",
+            "      matrix:",
+            "        os: [ubuntu-latest, macos-latest]",
+            '        python-version: ["3.9", "3.11", "3.12", "3.13"]',
+            "    steps:",
+            "      - uses: actions/checkout@v5",
+            "",
+        ],
+    )
+
+    # The called workflow asks for four macOS runners, which is too many.
+    problems = checkRunnerPools([caller, callee])
+    assert problems
+    assert "macos-latest" in problems[0]

@@ -76,8 +76,9 @@ jobs:
       matrix:
         # The macOS runners are a limited pool, and a job that cannot be
         # given a runner is cancelled after about fifteen minutes. The Intel
-        # image is a pool of its own, so the macOS entry runs there, and the
-        # Apple Silicon image is left to the other workflows.
+        # image is a pool of its own, and it hands out three jobs at a
+        # time, while the Apple Silicon image hands out one. The macOS entry
+        # runs on Intel, and only one job is left on Apple Silicon.
         os: [ubuntu-latest, windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:

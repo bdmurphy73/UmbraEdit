@@ -18,8 +18,9 @@ Development release following the 2026.11 release cycle.
 * The macOS jobs of the continuous integration workflows were cancelled before they were given a
   runner. The public macOS runner pool holds about three jobs at a time, and the workflows asked it
   for six at the same moment. The jobs are now spread over the Apple Silicon and the Intel runner
-  images, so that neither pool is asked for more than it can run. The macOS test suite now also
-  runs on Intel.
+  images. The Apple Silicon pool hands out its jobs one at a time, so only one job is left there,
+  and the rest run on Intel. Every Python version is still covered on macOS, and the test suite now
+  also runs on Intel.
   By B.D. Murphy.
 
 * The workflow checks now also check that no runner pool is asked for more jobs than it can run, so

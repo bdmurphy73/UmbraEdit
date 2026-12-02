@@ -55,10 +55,15 @@ jobs:
           # The macOS runners are a limited pool. A job that cannot be given
           # a runner is cancelled after about fifteen minutes, and it fails
           # the whole workflow even though nothing was wrong with the code.
-          # The Tests workflow already runs Python 3.13 on macOS, so this
-          # matrix does not need to run it a second time. The remaining
-          # macOS entries stay on the Apple Silicon image, and the Intel
-          # image is used by the Tests workflow.
+          # The Apple Silicon pool hands out its jobs one at a time, so only
+          # one job is left there. The Intel pool hands out three.
+          #
+          # Python 3.13 is already covered by the Tests workflow, and Python
+          # 3.12 by the UmbraEdit CI workflow. Both of them run on Intel.
+          # Every Python version is therefore still covered on macOS, and
+          # the test suite now also runs on Intel.
+          - os: macos-latest
+            python-version: "3.12"
           - os: macos-latest
             python-version: "3.13"
           # setup-python cannot install Python 3.9 on Ubuntu 26.04, which

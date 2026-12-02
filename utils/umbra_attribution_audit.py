@@ -317,7 +317,8 @@ def main() -> int:
         audit.check(
             "The upstream files could be read",
             False,
-            f"the upstream commit {base} is not available",
+            f"the upstream commit {base} is not available, fetch it with "
+            f"'git fetch --depth=1 upstream {base}'",
         )
     else:
         missing = []

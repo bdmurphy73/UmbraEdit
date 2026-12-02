@@ -28,6 +28,9 @@ Development release following the 2026.11 release cycle.
   this, instead of comparing the files against nothing.
   By B.D. Murphy.
 
+* The attribution audit now says how to fetch the upstream commit it needs, when it is missing.
+  By B.D. Murphy.
+
 ## Version 2026.11.0032 [2026-12-02] (Development)
 
 ### Release Notes

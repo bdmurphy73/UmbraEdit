@@ -4,7 +4,7 @@ UmbraEdit - Project Document Tools
 
 This file is a part of UmbraEdit.
 
-Copyright (C) 2022 Veronica Berglyd Olsen, B.D. Murphy and novelWriter contributors.
+Copyright (C) 2022 Veronica Berglyd Olsen and novelWriter contributors.
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -18,6 +18,10 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: Book metadata builder, manuscript import, and document tooling
+for the UmbraEdit publishing pipeline.
 """  # noqa
 
 from __future__ import annotations

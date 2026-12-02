@@ -1,4 +1,9 @@
-"""Tests for UmbraEdit DOCX Ingest Engine (P27)."""
+"""Tests for UmbraEdit DOCX Ingest Engine (P27).
+
+This file is a part of UmbraEdit, a fork of novelWriter.
+
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,9 @@
-"""Tests for UmbraEdit Series Bible (P26)."""
+"""Tests for UmbraEdit Series Bible (P26).
+
+This file is a part of UmbraEdit, a fork of novelWriter.
+
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
+"""
 
 from __future__ import annotations
 

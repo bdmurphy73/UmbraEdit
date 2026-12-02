@@ -1,4 +1,9 @@
-"""Tests for UmbraEdit CLI (P33)."""
+"""Tests for UmbraEdit CLI (P33).
+
+This file is a part of UmbraEdit, a fork of novelWriter.
+
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
+"""
 
 from __future__ import annotations
 

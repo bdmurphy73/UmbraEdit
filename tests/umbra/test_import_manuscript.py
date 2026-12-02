@@ -1,5 +1,9 @@
 """UmbraEdit - Test Suite for Import Manuscript and Project Lifecycle.
 
+This file is a part of UmbraEdit, a fork of novelWriter.
+
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
+
 Tests cover:
 1. ImportManuscriptCommand tr() crash fix (AttributeError fix)
 2. Project creation (blank and from sample)

@@ -1,4 +1,9 @@
-"""Tests for release asset validation."""
+"""Tests for release asset validation.
+
+This file is a part of UmbraEdit.
+
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
+"""
 
 from __future__ import annotations
 

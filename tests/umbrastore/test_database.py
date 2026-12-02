@@ -1,6 +1,10 @@
 """
 UmbraStore - Database tests
 ============================
+
+This file is a part of UmbraEdit.
+
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 """  # noqa
 
 from __future__ import annotations

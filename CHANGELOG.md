@@ -5,6 +5,46 @@ Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0030 [2026-12-01] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* The statement that UmbraEdit is based on novelWriter named a version of novelWriter that does not
+  exist, and misspelled the name of the project. It now names novelWriter 26.3, the release series
+  the project was forked from, and the address of the website is written correctly. The statement
+  appears in the change log, the release guide, the build guide, the project overview and three
+  pages of the documentation.
+  By B.D. Murphy.
+
+* The AppImage launcher downloaded the application icon from the repository of the upstream project,
+  where the icon does not exist, and the download failed. It now uses the repository of this
+  project.
+  By B.D. Murphy.
+
+* The list of people who own the code named the upstream author and the upstream organisation. It
+  now names the owner of this repository.
+  By B.D. Murphy.
+
+* The change log linked to a documentation site for this project, and to a package repository for
+  this project. Neither exists. The documentation link now points at the project website, and the
+  package repository link now names the upstream project it belongs to.
+  By B.D. Murphy.
+
+* The license agreement shown by the Windows setup program listed the website of the Enchant
+  library. The library has moved since the address was written, and the new address is now used.
+  By B.D. Murphy.
+
+* Nineteen files written for this project had no copyright notice. They now carry the same notice
+  as the other files written for the project, and the ones that are not test files also carry the
+  text of the GNU General Public License.
+  By B.D. Murphy.
+
 ## Version 2026.11.0029 [2026-12-01] (Development)
 
 ### Release Notes

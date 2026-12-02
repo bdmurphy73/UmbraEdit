@@ -1,5 +1,9 @@
 """UmbraEdit - Integration Test for Complete User Workflow.
 
+This file is a part of UmbraEdit, a fork of novelWriter.
+
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
+
 This test simulates the complete user workflow:
 1. Launch app → Welcome dialog appears
 2. Create sample project → No lock errors

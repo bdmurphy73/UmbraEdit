@@ -5,6 +5,32 @@ Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0034 [2026-12-02] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* The macOS application bundle added files to itself the first time it was run. Python writes a
+  bytecode cache next to every module it imports, and the bundle is signed, so a file that is added
+  after the signature was made breaks the seal. macOS can then refuse to start the application, or
+  report it as damaged. The bytecode the application needs is now compiled into the bundle when it
+  is built, and the launcher no longer lets Python write any more of it.
+  By B.D. Murphy.
+
+* The build of the macOS application bundle now starts the application with the offscreen platform
+  after it has been signed, and checks the signature again. A bundle that changes itself while it
+  runs is no longer shipped.
+  By B.D. Murphy.
+
+* The build of the macOS application bundle now also checks that every module in it has its
+  bytecode, so that Python cannot be tempted to write any of it.
+  By B.D. Murphy.
+
 ## Version 2026.11.0033 [2026-12-02] (Development)
 
 ### Release Notes

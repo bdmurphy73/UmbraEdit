@@ -23,12 +23,15 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 from __future__ import annotations
 
 import json
+import re
 
 from pathlib import Path
 
 import pytest
 
 from setup.macos import bundle_tools
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 class _FakeResult:
@@ -285,3 +288,78 @@ def testBundle_removeUnusedLibPythonKeepsReferenced(tmp_path: Path, monkeypatch:
 
     bundle_tools.removeUnusedLibPython(tmp_path)
     assert libPython.exists()
+
+
+@pytest.mark.base
+def testBundle_missingBytecodeFindsModuleWithoutCache(tmp_path: Path):
+    """Test that a module without a bytecode cache is reported."""
+    package = tmp_path / "package"
+    package.mkdir()
+    (package / "module.py").write_text("VALUE = 1\n", encoding="utf-8")
+
+    missing = bundle_tools.missingBytecode([tmp_path], "cpython-312")
+    assert missing == [str(package / "module.py")]
+
+
+@pytest.mark.base
+def testBundle_missingBytecodeAcceptsCompleteFolder(tmp_path: Path):
+    """Test that a module with a bytecode cache is not reported."""
+    package = tmp_path / "package"
+    package.mkdir()
+    (package / "module.py").write_text("VALUE = 1\n", encoding="utf-8")
+    cache = package / "__pycache__"
+    cache.mkdir()
+    (cache / "module.cpython-312.pyc").write_bytes(b"\x00")
+
+    assert bundle_tools.missingBytecode([tmp_path], "cpython-312") == []
+
+
+@pytest.mark.base
+def testBundle_missingBytecodeIgnoresOtherTags(tmp_path: Path):
+    """Test that a cache written by another interpreter is not accepted."""
+    package = tmp_path / "package"
+    package.mkdir()
+    (package / "module.py").write_text("VALUE = 1\n", encoding="utf-8")
+    cache = package / "__pycache__"
+    cache.mkdir()
+    (cache / "module.cpython-311.pyc").write_bytes(b"\x00")
+
+    missing = bundle_tools.missingBytecode([tmp_path], "cpython-312")
+    assert missing == [str(package / "module.py")]
+
+
+@pytest.mark.base
+def testBundle_launcherDoesNotWriteBytecode():
+    """Test that the launcher stops Python from writing to the bundle.
+
+    Python writes a bytecode cache next to every module it imports. The
+    bundle is signed, and a file that is added after the signature was
+    made breaks the seal. macOS can then refuse to start the application,
+    or report it as damaged.
+    """
+    launcher = (ROOT / "setup/macos/umbraedit_launcher.sh").read_text(encoding="utf-8")
+    match = re.search(r'^exec -a "UmbraEdit".*$', launcher, re.MULTILINE)
+    assert match is not None, "the launcher does not start the application"
+    flags = [tok for tok in match.group(0).split() if tok.startswith("-") and not tok.startswith("--")]
+    assert any("B" in flag for flag in flags), "the launcher does not pass the -B flag"
+
+
+@pytest.mark.base
+def testBundle_buildScriptProtectsTheSignature():
+    """Test that the build script keeps the signature of the bundle intact.
+
+    The bytecode must be compiled into the bundle before it is signed, and
+    the signature must be checked again after the application has been
+    started. Without the second check, a bundle that changes itself while
+    it runs is shipped without anyone noticing.
+    """
+    script = (ROOT / "setup/macos/build-app.sh").read_text(encoding="utf-8")
+    assert "compileall" in script, "the bytecode is not compiled into the bundle"
+    assert "--invalidation-mode checked-hash" in script, "the bytecode is not checked against the source"
+
+    sign = script.index("codesign --force --deep --sign -")
+    compile_ = script.index("compileall")
+    assert compile_ < sign, "the bytecode is compiled after the bundle is signed"
+
+    checks = [m.start() for m in re.finditer(r"codesign --verify --deep --strict", script)]
+    assert len(checks) >= 3, "the signature is not checked after the application has run"

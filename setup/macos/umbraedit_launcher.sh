@@ -53,4 +53,11 @@ cd "$APP_DIR" || exit 1
 # The -s flag disables the user site-packages directory and the -E flag makes
 # Python ignore PYTHON* environment variables. Together they ensure that the
 # bundle only ever uses the packages it ships with.
-exec -a "UmbraEdit" "$PYTHON_CMD" -sE "$APP_DIR/UmbraEdit.py" "$@" 2>>"$ERROR_LOG"
+#
+# The -B flag stops Python from writing bytecode caches. Without it, Python
+# writes a .pyc file next to every module it imports, which means the
+# application adds files to its own signed bundle the first time it runs.
+# That breaks the code signature seal, and macOS can then refuse to start
+# the application, or report it as damaged. The bytecode the application
+# needs is compiled into the bundle when it is built.
+exec -a "UmbraEdit" "$PYTHON_CMD" -sEB "$APP_DIR/UmbraEdit.py" "$@" 2>>"$ERROR_LOG"

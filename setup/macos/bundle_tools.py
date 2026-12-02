@@ -120,6 +120,34 @@ def tree_size(path: Path) -> int:
     return 0
 
 
+def missingBytecode(roots: list[Path], tag: Optional[str] = None) -> list[str]:
+    """Return the modules that have no bytecode cache.
+
+    Python writes a bytecode cache next to every module it imports, unless
+    it is told not to. The application bundle is signed, and a file that is
+    added after the signature was made breaks the seal. Every module in the
+    bundle must therefore have its cache compiled into the bundle, so that
+    the application never has to write one.
+
+    The tag is the cache tag of the interpreter the bundle ships, for
+    instance ``cpython-312``. It must be given when the tools are run with
+    a different interpreter than the one the bundle ships.
+    """
+    if tag is None:
+        tag = sys.implementation.cache_tag
+        if not tag:  # pragma: no cover
+            return []
+    missing: list[str] = []
+    for root in roots:
+        if not root.exists():
+            continue
+        for source in sorted(root.rglob("*.py")):
+            cache = source.parent / "__pycache__" / f"{source.stem}.{tag}.pyc"
+            if not cache.exists():
+                missing.append(str(source))
+    return missing
+
+
 def linked_libraries(path: Path) -> list[str]:
     """Return the libraries a Mach-O binary links against."""
     try:
@@ -575,6 +603,12 @@ def main() -> int:
     cmdVerify = sub.add_parser("verify", help="Verify that the bundle can be moved")
     cmdVerify.add_argument("--app", required=True, help="Path to the application bundle")
 
+    cmdBytecode = sub.add_parser("check-bytecode", help="Check that every module has its bytecode cache")
+    cmdBytecode.add_argument("--root", action="append", required=True, help="Folder to check")
+    cmdBytecode.add_argument(
+        "--tag", default=None, help="The cache tag of the bundled interpreter, for instance cpython-312"
+    )
+
     args = parser.parse_args()
 
     if args.command == "find-python":
@@ -593,6 +627,16 @@ def main() -> int:
                 print(f"  {problem}")
             return 1
         print(f"Bundle verification PASSED: {appPath} does not depend on the build machine.")
+        return 0
+
+    if args.command == "check-bytecode":
+        missing = missingBytecode([Path(root) for root in args.root], args.tag)
+        if missing:
+            print("The following modules have no bytecode cache:")
+            for name in missing:
+                print(f"  {name}")
+            return 1
+        print("Every module in the bundle has its bytecode cache.")
         return 0
 
     root = Path(args.python)

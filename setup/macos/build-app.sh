@@ -254,6 +254,32 @@ chmod a+x "$APP_DIR/Contents/MacOS/UmbraEdit"
 echo "Trimming the bundle ..."
 python3 "$SCRIPT_DIR/bundle_tools.py" trim --python "$RES_DIR/python" --site "$SITE_DIR"
 
+# Compile the Python modules into the bundle.
+#
+# The application must not write anything into its own bundle at run time.
+# The bundle is signed, and a file that is added after the signature is
+# made breaks the seal. macOS can then refuse to start the application, or
+# report it as damaged. Python writes a bytecode cache next to every module
+# it imports unless it is told not to, so the caches are compiled here
+# instead, and the launcher passes the -B flag to stop Python from writing
+# any more of them.
+#
+# The caches are compiled with hash based invalidation. They are then
+# checked against the source, and not against its modification time, so
+# they stay valid however the bundle is copied or packaged.
+echo "Compiling the Python modules ..."
+"$BUNDLED_PYTHON" -m compileall -q --invalidation-mode checked-hash \
+    "$RES_DIR/python/lib/$PY_TAG" "$RES_DIR/UmbraEdit" \
+    || die "Could not compile the Python modules"
+
+# Every module must have its bytecode, or Python will write it when the
+# application runs, and the file it writes will break the signature.
+echo "Checking that every module has its bytecode ..."
+CACHE_TAG="$("$BUNDLED_PYTHON" -c 'import sys; print(sys.implementation.cache_tag)')"
+python3 "$SCRIPT_DIR/bundle_tools.py" check-bytecode --tag "$CACHE_TAG" \
+    --root "$RES_DIR/python/lib/$PY_TAG" --root "$RES_DIR/UmbraEdit" \
+    || die "Some modules in the bundle have no bytecode"
+
 # Verify that the bundle is complete and can start
 echo "Verifying the bundle ..."
 "$BUNDLED_PYTHON" -sE -c "
@@ -280,6 +306,24 @@ echo "Signing the bundle ..."
 codesign --force --deep --sign - "$APP_DIR" || die "Could not sign the application bundle"
 codesign --verify --deep --strict "$APP_DIR" || die "The application bundle signature is not valid"
 
+# The application must not change its own bundle.
+#
+# A file that is added to the bundle after the signature was made breaks the
+# seal, and macOS can then refuse to start the application, or report it as
+# damaged. The application is started here with the offscreen platform, so
+# that the whole graphical interface is loaded without a window on the
+# screen, and the signature is checked again afterwards.
+#
+# The home folder is redirected to the scratch folder, so that the check
+# does not use the configuration of the user, and does not collide with an
+# UmbraEdit the user already has running.
+echo "Checking that the bundle is unchanged after the application has run ..."
+mkdir -p "$SCRATCH_DIR/home"
+run_with_timeout 90 env HOME="$SCRATCH_DIR/home" QT_QPA_PLATFORM=offscreen \
+    "$APP_DIR/Contents/MacOS/UmbraEdit" > /dev/null 2>&1 || true
+codesign --verify --deep --strict "$APP_DIR" \
+    || die "The application bundle was changed when the application was started"
+
 # The application must start from any folder, and not only from the folder
 # it was built in. The bundle is moved to a new folder and started there.
 echo "Testing the bundle from a relocated copy ..."
@@ -292,6 +336,10 @@ if ! "$RELOC_DIR/UmbraEdit.app/Contents/MacOS/UmbraEdit" --version; then
     die "The application did not start from a relocated copy"
 fi
 mv "$RELOC_DIR/UmbraEdit.app" "$APP_DIR"
+
+# The signature must still be valid after the application has been started
+codesign --verify --deep --strict "$APP_DIR" \
+    || die "The application bundle was changed when the application was started"
 
 # --- Create DMG -------------------------------------------------------------------------------- #
 

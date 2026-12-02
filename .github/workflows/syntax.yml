@@ -39,3 +39,9 @@ jobs:
         run: |
           uv run --no-sync pyright --version
           uv run --no-sync pyright
+
+      # The workflow files are checked for problems, and for runner pools
+      # that are asked for more jobs than they can run.
+      - name: Workflow Check
+        run: |
+          uv run --no-sync python utils/check_workflows.py

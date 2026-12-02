@@ -18,6 +18,10 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The welcome dialog can build a project from the form, import a Word document, rename a
+project and report project conflicts.
 """  # noqa
 
 from __future__ import annotations

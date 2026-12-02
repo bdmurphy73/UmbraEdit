@@ -18,6 +18,11 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The Flatpak build was rewritten for this project. Packages that cannot be built from
+source in the sandbox are installed from a prebuilt wheel, and the checksum of the Enchant release
+is looked up before it is downloaded.
 """  # noqa
 
 from __future__ import annotations

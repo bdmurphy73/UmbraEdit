@@ -18,6 +18,10 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: Project images can be imported, inserted and deleted from the document editor, and the
+formatted view was added.
 """  # noqa
 
 from __future__ import annotations

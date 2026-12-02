@@ -18,6 +18,10 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The project links, the project file name and the metadata keywords were changed for
+UmbraEdit.
 """  # noqa
 
 from __future__ import annotations

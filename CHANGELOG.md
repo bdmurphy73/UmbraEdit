@@ -5,6 +5,27 @@ Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
 UmbraEdit is based on novelWrite 2026.02 by Veronica Berglyd Olsen (novelWriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0027 [2026-12-01] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* Fixed the copyright notice at the top of the license agreement that is shown by the Windows setup
+  program. The agreement credited the upstream author of novelWriter, but UmbraEdit is the work of
+  B.D. Murphy. The notice now reads "Copyright (c) B.D. Murphy, based on novelWriter copyright (c)
+  Veronica Berglyd Olsen."
+  By B.D. Murphy.
+
+* The package installation in the continuous integration workflows is now repeated when the package
+  mirror fails to serve a download, and the installation step in the test workflow is no longer
+  limited to five minutes. A slow or flaky mirror no longer fails an otherwise sound build.
+  By B.D. Murphy.
+
 ## Version 2026.11.0026 [2026-12-01] (Development)
 
 ### Release Notes

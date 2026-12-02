@@ -26,11 +26,25 @@ jobs:
 
       - name: Install System Packages
         run: |
-          sudo apt update
+          set -euo pipefail
           # The Qt 6 Linguist tools live in qt6-l10n-tools. The old
           # qttools6-dev-tools package is no longer available on the
           # current Ubuntu runner images.
-          sudo apt install -y qt6-l10n-tools
+          #
+          # The package mirrors occasionally fail to serve a download, so
+          # the installation is repeated a few times.
+          sudo apt-get update -o Acquire::Retries=3
+          for attempt in 1 2 3; do
+            if sudo apt-get install -y -o Acquire::Retries=3 qt6-l10n-tools; then
+              break
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              echo "::error::Could not install the system packages"
+              exit 1
+            fi
+            echo "::warning::The package installation failed, retrying"
+            sleep 30
+          done
 
       - name: Build Assets
         run: python pkgutils.py qtlrelease

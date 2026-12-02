@@ -44,19 +44,35 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install System Packages
-        timeout-minutes: 5
+        timeout-minutes: 20
         run: |
-          sudo apt update
+          set -euo pipefail
           # The system PyQt6 package pulls in the Qt 6 runtime libraries
           # that the PyQt6 wheel needs, and the enchant library with a
           # couple of dictionaries is needed for the spell checker.
-          sudo apt install \
-            python3-pyqt6 \
-            qt6-l10n-tools \
-            libenchant-2-dev \
-            hunspell-en-us \
-            hunspell-en-gb \
-            qt6-image-formats-plugins
+          #
+          # The package mirrors occasionally fail to serve a download, and
+          # the installation is slow enough to run into the step timeout on
+          # a loaded runner. The installation is repeated a few times so
+          # that a transient network error does not abort the test run.
+          sudo apt-get update -o Acquire::Retries=3
+          for attempt in 1 2 3; do
+            if sudo apt-get install -y -o Acquire::Retries=3 \
+              python3-pyqt6 \
+              qt6-l10n-tools \
+              libenchant-2-dev \
+              hunspell-en-us \
+              hunspell-en-gb \
+              qt6-image-formats-plugins; then
+              break
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              echo "::error::Could not install the system packages"
+              exit 1
+            fi
+            echo "::warning::The package installation failed, retrying"
+            sleep 30
+          done
 
       - name: Install UV and Python
         uses: astral-sh/setup-uv@v5
@@ -283,20 +299,33 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install System Packages
-        timeout-minutes: 5
+        timeout-minutes: 20
         run: |
-          sudo apt update
-          sudo apt install \
-            python3-pyqt6 \
-            python3-pyqt6.qtsvg \
-            python3-pytest \
-            python3-pytestqt \
-            python3-enchant \
-            python3-pytest-timeout \
-            libenchant-2-dev \
-            hunspell-en-us \
-            hunspell-en-gb \
-            qt6-image-formats-plugins
+          set -euo pipefail
+          # The package mirrors occasionally fail to serve a download, so
+          # the installation is repeated a few times.
+          sudo apt-get update -o Acquire::Retries=3
+          for attempt in 1 2 3; do
+            if sudo apt-get install -y -o Acquire::Retries=3 \
+              python3-pyqt6 \
+              python3-pyqt6.qtsvg \
+              python3-pytest \
+              python3-pytestqt \
+              python3-enchant \
+              python3-pytest-timeout \
+              libenchant-2-dev \
+              hunspell-en-us \
+              hunspell-en-gb \
+              qt6-image-formats-plugins; then
+              break
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              echo "::error::Could not install the system packages"
+              exit 1
+            fi
+            echo "::warning::The package installation failed, retrying"
+            sleep 30
+          done
 
       - name: Install Python Dependencies
         # The remaining dependencies of the test suite are not available

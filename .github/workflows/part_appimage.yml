@@ -23,8 +23,21 @@ jobs:
 
       - name: Install Packages (apt)
         run: |
-          sudo apt update
-          sudo apt install libxcb-cursor0
+          set -euo pipefail
+          # The package mirrors occasionally fail to serve a download, so
+          # the installation is repeated a few times.
+          sudo apt-get update -o Acquire::Retries=3
+          for attempt in 1 2 3; do
+            if sudo apt-get install -y -o Acquire::Retries=3 libxcb-cursor0; then
+              break
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              echo "::error::Could not install the system packages"
+              exit 1
+            fi
+            echo "::warning::The package installation failed, retrying"
+            sleep 30
+          done
 
       - name: Install Packages (pip)
         run: pip install python-appimage setuptools
@@ -80,9 +93,23 @@ jobs:
     steps:
       - name: Install Runtime Dependencies
         run: |
+          set -euo pipefail
+          # The package mirrors occasionally fail to serve a download, so
+          # the installation is repeated a few times.
           if command -v apt-get >/dev/null 2>&1; then
-            apt-get update
-            apt-get install -y ca-certificates libgl1 libxkbcommon0 libegl1 libfontconfig1 libglib2.0-0 libdbus-1-3
+            apt-get update -o Acquire::Retries=3
+            for attempt in 1 2 3; do
+              if apt-get install -y -o Acquire::Retries=3 \
+                ca-certificates libgl1 libxkbcommon0 libegl1 libfontconfig1 libglib2.0-0 libdbus-1-3; then
+                break
+              fi
+              if [ "${attempt}" -eq 3 ]; then
+                echo "::error::Could not install the runtime dependencies"
+                exit 1
+              fi
+              echo "::warning::The package installation failed, retrying"
+              sleep 30
+            done
           elif command -v dnf >/dev/null 2>&1; then
             dnf install -y ca-certificates coreutils mesa-libGL mesa-libEGL libxkbcommon fontconfig glib2 dbus-libs
           elif command -v pacman >/dev/null 2>&1; then

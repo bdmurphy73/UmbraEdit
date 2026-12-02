@@ -79,8 +79,21 @@ jobs:
 
       - name: Install System Packages
         run: |
-          sudo apt-get update
-          sudo apt-get install -y rsync
+          set -euo pipefail
+          # The package mirrors occasionally fail to serve a download, so
+          # the installation is repeated a few times.
+          sudo apt-get update -o Acquire::Retries=3
+          for attempt in 1 2 3; do
+            if sudo apt-get install -y -o Acquire::Retries=3 rsync; then
+              break
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              echo "::error::Could not install the system packages"
+              exit 1
+            fi
+            echo "::warning::The package installation failed, retrying"
+            sleep 30
+          done
 
       - name: Build Source Tarball
         env:

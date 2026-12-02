@@ -62,8 +62,26 @@ jobs:
       - name: Install system deps (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y python3-pyqt6 libenchant-2-dev hunspell-en-us hunspell-en-gb qt6-image-formats-plugins
+          set -euo pipefail
+          # The package mirrors occasionally fail to serve a download, so
+          # the installation is repeated a few times.
+          sudo apt-get update -o Acquire::Retries=3
+          for attempt in 1 2 3; do
+            if sudo apt-get install -y -o Acquire::Retries=3 \
+              python3-pyqt6 \
+              libenchant-2-dev \
+              hunspell-en-us \
+              hunspell-en-gb \
+              qt6-image-formats-plugins; then
+              break
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              echo "::error::Could not install the system dependencies"
+              exit 1
+            fi
+            echo "::warning::The package installation failed, retrying"
+            sleep 30
+          done
       - name: Install system deps (macOS)
         if: runner.os == 'macOS'
         run: |

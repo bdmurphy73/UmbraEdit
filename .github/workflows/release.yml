@@ -286,6 +286,17 @@ jobs:
             echo "**not code signed**. macOS Gatekeeper and Windows SmartScreen will warn about"
             echo "them until signing and notarisation are set up."
             echo
+            echo "### Copyright Notice"
+            echo
+            echo "The copyright notice at the top of the license agreement shown by the Windows setup"
+            echo "program reads:"
+            echo
+            echo "> Copyright (c) B.D. Murphy, based on novelWriter copyright (c) Veronica Berglyd Olsen."
+            echo
+            echo "The application metadata, the package metadata, the Debian copyright file, the macOS"
+            echo "application bundle, the Windows launcher and the documentation credit B.D. Murphy, and"
+            echo "acknowledge that the project is based on novelWriter by Veronica Berglyd Olsen."
+            echo
             echo "### Assets"
             echo
             echo "| Platform | File |"
@@ -299,6 +310,33 @@ jobs:
             echo "SHA-256 checksum files are attached next to each archive."
           } > release-notes.md
           cat release-notes.md
+
+      - name: Generate Missing Checksums
+        run: |
+          set -euo pipefail
+          # Most platforms write their own checksum file. The Windows installer
+          # and the PyPI packages do not, so one is written for them here. The
+          # file is written next to the package it belongs to, and refers to
+          # the package by name only, so that it can be checked from the folder
+          # the release assets are downloaded into.
+          while IFS= read -r filePath; do
+            baseName="$(basename "${filePath}")"
+            case "${baseName}" in
+              *.sha256|*.zsync|build-linux.sh|install-linux.sh)
+                continue
+                ;;
+            esac
+            if [ -f "${filePath}.sha256" ]; then
+              continue
+            fi
+            (
+              cd "$(dirname "${filePath}")"
+              sha256sum "${baseName}" > "${baseName}.sha256"
+            )
+            echo "Created ${baseName}.sha256"
+          done < <(find release-files -type f \
+            -not -path 'release-files/nw-assets/*' \
+            -not -path 'release-files/appimage-smoke-log-*/*' | sort)
 
       - name: Publish GitHub Release
         env:

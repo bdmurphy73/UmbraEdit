@@ -11,6 +11,8 @@ All notable changes to UmbraEdit are documented here.
 - P00: `utils/umbra_bench.py` — performance benchmark tool
 - P00: `utils/umbra_upstream_check.py` — upstream changed-file lister
 - P00: `utils/umbra_brand_audit.py` — brand graphic hash audit
+- P00: `utils/umbra_attribution_audit.py` — copyright and attribution notice audit
+- P00: `utils/umbra_upstream_base.txt` — the upstream commit the fork was branched from
 - P00: `utils/umbra_make_icons.py` — icon regeneration from source
 - P00: `utils/umbra_upstream_brand_hashes.txt` — known upstream brand hashes
 - P00: `branding/` — source artwork directory

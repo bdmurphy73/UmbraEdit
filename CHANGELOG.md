@@ -5,6 +5,32 @@ Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0032 [2026-12-02] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* The files that come from novelWriter carry the copyright notice of the novelWriter contributors,
+  which is correct, but a number of them also carry work written for this project. The project
+  storage, the project handling, the welcome dialog, the document editor, the index, the spell
+  checker, the configuration, the constants, the export formats, the icon themes and the build
+  scripts are examples of this. These files now also carry an additional copyright notice for
+  B.D. Murphy, and a short description of what was changed, in the same form as the files that
+  already had one. The tests that cover these files carry the notice as well.
+  By B.D. Murphy.
+
+* A new audit checks that the copyright notices in the project are complete and correct. It checks
+  that every file carries a notice, that the files that come from novelWriter name the novelWriter
+  contributors, that the files that were changed for this project also carry an additional notice,
+  and that the user visible surfaces carry the copyright notice. The audit runs as a part of the
+  continuous integration checks.
+  By B.D. Murphy.
+
 ## Version 2026.11.0031 [2026-12-01] (Development)
 
 ### Release Notes

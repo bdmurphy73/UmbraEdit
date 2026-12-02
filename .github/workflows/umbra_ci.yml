@@ -21,6 +21,28 @@ jobs:
       - name: Run brand audit
         run: python utils/umbra_brand_audit.py
 
+  attribution:
+    name: Attribution Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # The audit compares the files in the project with the files they were
+      # taken from in novelWriter, so that a file that was changed for this
+      # project keeps its additional copyright notice. It needs the upstream
+      # commit the project was branched from.
+      - name: Fetch the upstream files
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/vkbo/novelWriter.git
+          base="$(awk '!/^#/ && NF {print; exit}' utils/umbra_upstream_base.txt)"
+          echo "Fetching upstream commit ${base}"
+          git fetch --depth=1 upstream "${base}"
+      - name: Run attribution audit
+        run: python utils/umbra_attribution_audit.py
+
   lint:
     runs-on: ubuntu-latest
     steps:

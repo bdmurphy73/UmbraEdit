@@ -18,6 +18,9 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The test for the dialog settings was changed.
 """  # noqa
 
 from __future__ import annotations

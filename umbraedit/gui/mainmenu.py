@@ -18,6 +18,10 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: Images can be inserted from the main menu, the project can be saved under a new name, and
+the image assets panel can be shown.
 """  # noqa
 
 from __future__ import annotations

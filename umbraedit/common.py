@@ -18,6 +18,11 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: A handle can be either the legacy 13 character handle or a UUID, text files can be
+written with a chosen line ending on Python 3.9, and the font size and the version prefix are read
+more accurately.
 """  # noqa
 
 from __future__ import annotations

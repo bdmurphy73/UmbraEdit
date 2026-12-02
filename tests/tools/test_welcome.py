@@ -18,6 +18,10 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The tests for the import, the rename and the conflict handling of the welcome dialog were
+added.
 """  # noqa
 
 from __future__ import annotations

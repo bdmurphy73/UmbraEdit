@@ -18,6 +18,10 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The build can produce an EPUB that is validated with Pandoc and EPUBCheck, and a print
+PDF with Typst, and the Umbra publishing hooks are called.
 """  # noqa
 
 from __future__ import annotations

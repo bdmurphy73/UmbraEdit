@@ -1,0 +1,18 @@
+# The upstream novelWriter commit the fork was branched from
+#
+# The attribution audit compares the files in this project with the files
+# they were taken from, so that a file that was changed for this project
+# keeps its additional copyright notice. It needs the upstream commit the
+# fork was branched from, not the latest upstream commit, because the
+# changes upstream has made since then are not changes of this project.
+#
+# To fetch it:
+#   git fetch --depth=1 upstream b80b4b2534e00bf654b63e265743a6e34af24cfc
+#
+# To update it, when the project is merged with a newer upstream release:
+#   git merge-base upstream/main HEAD
+#
+# Lines starting with # are comments.
+# Format: one commit hash per line.
+
+b80b4b2534e00bf654b63e265743a6e34af24cfc

@@ -18,6 +18,9 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The generated HTML tags are balanced, and a tag that is left open is closed.
 """  # noqa
 
 from __future__ import annotations

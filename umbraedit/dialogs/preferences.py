@@ -18,6 +18,9 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The project storage folder can be set, and the spell checker is reported as Enchant.
 """  # noqa
 
 from __future__ import annotations

@@ -18,6 +18,10 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The guide and metadata keywords, and the validated EPUB and print PDF build formats, were
+added, and StrEnum is supported on Python 3.9.
 """  # noqa
 
 import sys

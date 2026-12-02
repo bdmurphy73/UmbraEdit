@@ -5,7 +5,9 @@
 - **Upstream repository:** https://github.com/vkbo/novelWriter
 - **Base tag/commit:** The fork started from the upstream `main` branch at
   commit `b80b4b253` ("Update vim mode (#3133)"), which is the last upstream
-  commit present in this repository's history before the rename.
+  commit present in this repository's history before the rename. The full
+  commit hash is recorded in `utils/umbra_upstream_base.txt`, which is what
+  the attribution audit compares the files against.
 - **Fork's current head:** See `git rev-parse HEAD`.
 - **License:** GPL-3.0-or-later. `LICENSE.md` is unchanged from upstream.
 

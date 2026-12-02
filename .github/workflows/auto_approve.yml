@@ -17,10 +17,12 @@ jobs:
   approve:
     name: Approve Owner PRs
     runs-on: ubuntu-latest
-    if: github.event.pull_request.draft == false && github.event.pull_request.user.login == 'vkbo'
+    permissions:
+      pull-requests: write
+    if: github.event.pull_request.draft == false && github.event.pull_request.user.login == 'bdmurphy73'
     steps:
       - name: Approve Pull Request
         env:
-          GH_TOKEN: ${{ secrets.SAGA_SOFT_BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
         run: gh pr review "$PR_URL" --approve

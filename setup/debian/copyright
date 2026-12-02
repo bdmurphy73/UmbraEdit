@@ -4,8 +4,8 @@ Upstream-Contact: B.D. Murphy <bdmurphy73@gmail.com>
 Source: https://github.com/bdmurphy73/UmbraEdit
 
 Files: *
-Copyright: 2018-2026, B.D. Murphy, based on novelWriter copyright
- 2018-2026, Veronica Berglyd Olsen
+Copyright: 2018-2026, B.D. Murphy
+Copyright: 2018-2026, Veronica Berglyd Olsen
 License: GPL-3.0-or-later
  This program is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by

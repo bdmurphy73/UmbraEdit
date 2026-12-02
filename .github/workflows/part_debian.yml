@@ -94,7 +94,7 @@ jobs:
         if: ${{ inputs.publish }}
         uses: cloudsmith-io/cloudsmith-cli-action@v3
         with:
-          oidc-namespace: "saga-soft"
+          oidc-namespace: "bdmurphy73"
           oidc-service-slug: "github-actions-lcpr"
           verify-auth: true
 
@@ -107,4 +107,4 @@ jobs:
             REPO="testing"
           fi
           DEB_FILE="$(find dist_upload -name '*.deb')"
-          cloudsmith push deb "saga-soft/$REPO/${{ inputs.family }}/${{ inputs.codename }}" "$DEB_FILE" --republish
+          cloudsmith push deb "bdmurphy73/$REPO/${{ inputs.family }}/${{ inputs.codename }}" "$DEB_FILE" --republish

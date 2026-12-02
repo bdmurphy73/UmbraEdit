@@ -80,36 +80,36 @@ msgid "**Useful Links**"
 msgstr "**Liens utiles**"
 
 #: ../../source/index.rst:21
-msgid "Website: https://umbraedit.io"
-msgstr "Site web : https://umbraedit.io"
+msgid "Website: https://umbratools.com/edit"
+msgstr "Site web : https://umbratools.com/edit"
 
 #: ../../source/index.rst:22
-msgid "Documentation: https://docs.umbraedit.io"
-msgstr "Documentation: https://docs.umbraedit.io"
+msgid "Documentation: https://umbratools.com/edit/docs"
+msgstr "Documentation: https://umbratools.com/edit/docs"
 
 #: ../../source/index.rst:23
-msgid "Public Releases: https://releases.umbraedit.io"
-msgstr "Public Releases: https://releases.umbraedit.io"
+msgid "Public Releases: https://github.com/bdmurphy73/UmbraEdit/releases"
+msgstr "Public Releases: https://github.com/bdmurphy73/UmbraEdit/releases"
 
 #: ../../source/index.rst:24
 msgid "Internationalisation: https://crowdin.com/project/umbraedit"
 msgstr "Internationalisation: https://crowdin.com/project/umbraedit"
 
 #: ../../source/index.rst:25
-msgid "Source Code: https://github.com/saga-soft/UmbraEdit"
-msgstr "Code source : https://github.com/saga-soft/UmbraEdit"
+msgid "Source Code: https://github.com/bdmurphy73/UmbraEdit"
+msgstr "Code source : https://github.com/bdmurphy73/UmbraEdit"
 
 #: ../../source/index.rst:26
-msgid "Source Releases: https://github.com/saga-soft/UmbraEdit/releases"
-msgstr "Source Releases: https://github.com/saga-soft/UmbraEdit/releases"
+msgid "Source Releases: https://github.com/bdmurphy73/UmbraEdit/releases"
+msgstr "Source Releases: https://github.com/bdmurphy73/UmbraEdit/releases"
 
 #: ../../source/index.rst:27
-msgid "Issue Tracker: https://github.com/saga-soft/UmbraEdit/issues"
-msgstr "Issue Tracker: https://github.com/saga-soft/UmbraEdit/issues"
+msgid "Issue Tracker: https://github.com/bdmurphy73/UmbraEdit/issues"
+msgstr "Issue Tracker: https://github.com/bdmurphy73/UmbraEdit/issues"
 
 #: ../../source/index.rst:28
-msgid "Feature Discussions: https://github.com/saga-soft/UmbraEdit/discussions"
-msgstr "Feature Discussions: https://github.com/saga-soft/UmbraEdit/discussions"
+msgid "Feature Discussions: https://github.com/bdmurphy73/UmbraEdit/discussions"
+msgstr "Feature Discussions: https://github.com/bdmurphy73/UmbraEdit/discussions"
 
 #: ../../source/index.rst:29
 msgid "PyPi Project: https://pypi.org/project/UmbraEdit"

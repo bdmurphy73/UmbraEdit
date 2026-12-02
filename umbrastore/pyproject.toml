@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "UmbraStore"
-authors = [{ name = "UmbraEdit contributors" }]
+authors = [{ name = "B.D. Murphy", email = "bdmurphy73@gmail.com" }]
 description = "Self-hosted revision store server for UmbraEdit"
 license = "GPL-3.0-or-later"
 license-files = ["../../LICENSE.md"]

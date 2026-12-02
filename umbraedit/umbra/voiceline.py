@@ -4,7 +4,7 @@ UmbraEdit - Voice Line Parser
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Parses and formats `%Voice:` annotation lines. These are paragraph-level
 metadata lines that tell the audio tools who speaks and how. They are

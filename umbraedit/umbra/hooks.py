@@ -4,7 +4,7 @@ UmbraEdit - Hook Registry
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Provides a simple named hook registry. Features register callbacks
 that are called at specific points in upstream code. Handlers run in

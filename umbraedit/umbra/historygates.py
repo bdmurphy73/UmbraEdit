@@ -4,7 +4,7 @@ UmbraEdit - Revision History Gate Rules
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Gate rules for revision history (P11): write failures are reported
 through the gate engine so backup and sync operations can be blocked

@@ -4,7 +4,7 @@ UmbraEdit - Publish Gate Rules
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Gate rules for publish package (P32): metadata required, ISBN invalid/duplicate,
 cover missing/invalid/size mismatch/edition missing, page variant missing,

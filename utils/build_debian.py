@@ -4,7 +4,7 @@ UmbraEdit - Debian Build
 
 This file is a part of UmbraEdit.
 
-Copyright (C) 2025 Veronica Berglyd Olsen and UmbraEdit contributors.
+Copyright (C) 2025 Veronica Berglyd Olsen and novelWriter contributors.
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -78,7 +78,7 @@ Build-Depends:
   %dependencies%,
   %test-dependencies%
 Standards-Version: 4.5.1
-Homepage: https://umbratools.com/umbraedit
+Homepage: https://umbratools.com/edit
 X-Python3-Version: >= {MIN_PY_VERSION}
 
 Package: umbraedit

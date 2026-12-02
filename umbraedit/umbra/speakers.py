@@ -4,7 +4,7 @@ UmbraEdit - Speaker Authoring
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Qt-free logic for speaker authoring (P09): annotate-mode chips, the
 speaker picker application, Enter alternation/unclosed-quote proposals,

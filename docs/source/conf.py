@@ -5,7 +5,6 @@ Documentation: http://www.sphinx-doc.org/en/master/config
 
 # -- Imports -----------------------------------------------------------------
 
-import datetime
 import os
 import sys
 import time
@@ -13,12 +12,14 @@ import time
 # -- Project Information -----------------------------------------------------
 
 project = "UmbraEdit"
-copyright = f"{datetime.date.today().year}"  # noqa: A001
+copyright = (  # noqa: A001
+    "Copyright (c) B.D. Murphy, based on novelWriter copyright (c) Veronica Berglyd Olsen."
+)
 
 if override_authors := os.environ.get("SPHINX_I18N_AUTHORS"):
     author = override_authors
 else:
-    author = "Veronica Berglyd Olsen"
+    author = "B.D. Murphy"
 
 if override_version := os.environ.get("SPHINX_I18N_VERSION"):
     release = override_version
@@ -63,7 +64,7 @@ html_theme_options = {
     },
     "show_toc_level": 2,
     "show_navbar_depth": 1,
-    "repository_url": "https://github.com/saga-soft/umbraedit",
+    "repository_url": "https://github.com/bdmurphy73/UmbraEdit",
     "navigation_with_keys": True,
     "use_repository_button": True,
     "use_issues_button": True,

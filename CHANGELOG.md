@@ -1,11 +1,11 @@
 # UmbraEdit Changelog
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 UmbraEdit is based on novelWrite 2026.02 by Veronica Berglyd Olsen (novelWriter.io)
 and is licenced under the same GPL v3.0 license.
 
-## Version 2026.11.0027 [2026-12-01] (Development)
+## Version 2026.11.0028 [2026-12-01] (Development)
 
 ### Release Notes
 
@@ -21,9 +21,35 @@ Development release following the 2026.11 release cycle.
   Veronica Berglyd Olsen."
   By B.D. Murphy.
 
+* Updated the copyright notices throughout the project. The application metadata, the package
+  metadata, the Debian copyright file, the macOS bundle, the Windows launcher and the documentation
+  all credited the upstream author of novelWriter as the copyright holder of UmbraEdit. They now
+  credit B.D. Murphy, and acknowledge that the project is based on novelWriter by Veronica Berglyd
+  Olsen. The source file headers were corrected as well: the files that come from novelWriter are
+  credited to the novelWriter contributors, and the files written for UmbraEdit are credited to the
+  UmbraEdit contributors.
+  By B.D. Murphy.
+
+* The Windows setup program now points at the project website, and lists B.D. Murphy as the
+  publisher.
+  By B.D. Murphy.
+
+* Updated the links to the project website and the source repository. The application, the package
+  metadata, the AppStream description, the AppImage update information and the documentation all
+  pointed at `umbraedit.io`, `docs.umbraedit.io` and `releases.umbraedit.io`, none of which exist,
+  and at the `saga-soft` repository, which is not this project. They now point at
+  `umbratools.com/edit`, the UmbraEdit page on the project website, and the `bdmurphy73/UmbraEdit`
+  repository.
+  By B.D. Murphy.
+
 * The package installation in the continuous integration workflows is now repeated when the package
   mirror fails to serve a download, and the installation step in the test workflow is no longer
   limited to five minutes. A slow or flaky mirror no longer fails an otherwise sound build.
+  By B.D. Murphy.
+
+* The package installation in the Debian and AppImage jobs no longer sets the `pipefail` shell
+  option. Those jobs run in a container, where the default shell does not support it, and the
+  build failed before it started.
   By B.D. Murphy.
 
 ## Version 2026.11.0026 [2026-12-01] (Development)
@@ -229,7 +255,7 @@ and is licenced under the same GPL v3.0 license.
 * Test fixtures and packaging files renamed to match the UmbraEdit identity.
 * All 735 existing tests pass on Python 3.12 with PyQt6 6.11.
 
-See the website for complete [Release Notes](https://umbratools.com/umbraedit/releases/release_2026_11.html).
+See the website for complete [Release Notes](https://github.com/bdmurphy73/UmbraEdit/releases).
 
 ### Detailed Changelog
 
@@ -255,7 +281,7 @@ See the website for complete [Release Notes](https://umbratools.com/umbraedit/re
 This is a beta release of the next release version, and is intended for testing purposes. Please be
 careful when using this version on live writing projects, and make sure you take frequent backups.
 
-See the website for complete [Release Notes](https://umbratools.com/umbraedit/releases/release_26_3.html).
+See the website for complete [Release Notes](https://github.com/bdmurphy73/UmbraEdit/releases).
 
 ### Detailed Changelog
 
@@ -357,7 +383,7 @@ paragraphs following a horizontal ruler in the manuscript being indented. The bu
 have also been downgraded to the last version available under the Apache 2.0 licence. The French
 translation has been updated.
 
-See the website for complete [Release Notes](https://umbratools.com/umbraedit/releases/release_26_2.html).
+See the website for complete [Release Notes](https://github.com/bdmurphy73/UmbraEdit/releases).
 
 ### Detailed Changelog
 
@@ -395,7 +421,7 @@ when the app theme changed. It also adds build metadata used in crash reports an
 who installed via the now deprecated Launchpad PPA. French and Russian translations have been
 updated.
 
-See the website for complete [Release Notes](https://umbratools.com/umbraedit/releases/release_26_2.html).
+See the website for complete [Release Notes](https://github.com/bdmurphy73/UmbraEdit/releases).
 
 ### Detailed Changelog
 
@@ -427,7 +453,7 @@ See the website for complete [Release Notes](https://umbratools.com/umbraedit/re
 
 The 2026.2 release is based on the features added in 2026.2 Beta 1, Beta 2, RC 1.
 
-See the website for complete [Release Notes](https://umbratools.com/umbraedit/releases/release_26_2.html).
+See the website for complete [Release Notes](https://github.com/bdmurphy73/UmbraEdit/releases).
 
 ### Detailed Changelog
 
@@ -758,7 +784,7 @@ app on Linux.
 
 The 2026.1 release is based on the features added in 2026.1 Beta 1, Beta 2, RC 1.
 
-See the website for complete [Release Notes](https://umbratools.com/umbraedit/releases/release_26_1.html).
+See the website for complete [Release Notes](https://github.com/bdmurphy73/UmbraEdit/releases).
 
 ### Detailed Changelog
 
@@ -987,7 +1013,7 @@ Spotlight on MacOS.
 
 The 2.8 release is based on the features added in 2.8 beta 1 and 2.8 RC 1.
 
-See the website for complete [Release Notes](https://umbratools.com/umbraedit/releases/release_2_8.html).
+See the website for complete [Release Notes](https://github.com/bdmurphy73/UmbraEdit/releases).
 
 ### Detailed Changelog
 
@@ -1327,7 +1353,7 @@ for 2.7 has also been completed.
 The 2.7 release updates the 2.7 RC 1 release and makes an improvement to the build settings tool.
 It also updates most translations and updates the French version of the documentation.
 
-See the website for complete [Release Notes](https://umbratools.com/umbraedit/releases/release_2_7.html).
+See the website for complete [Release Notes](https://github.com/bdmurphy73/UmbraEdit/releases).
 
 ### Detailed Changelog
 
@@ -1614,7 +1640,7 @@ more details.
 
 The 2.6 release fixes a few minor issues from the RC 1 pre-release, and updates most translations.
 
-See the website for complete [Release Notes](https://umbratools.com/umbraedit/releases/release_2_6.html).
+See the website for complete [Release Notes](https://github.com/bdmurphy73/UmbraEdit/releases).
 
 ### Detailed Changelog
 
@@ -1920,7 +1946,7 @@ an issue with the Importance labels not being updated in the tabs for tags.
 The 2.5 release fixes a number of minor issues from the RC 1 pre-release, and updates most
 translation files. Polish has also been added.
 
-See the website for complete [Release Notes](https://umbratools.com/umbraedit/releases/release_2_5.html).
+See the website for complete [Release Notes](https://github.com/bdmurphy73/UmbraEdit/releases).
 
 ### Detailed Changelog
 
@@ -2255,7 +2281,7 @@ instance be used for soft and hard scene breaks.
 
 The **Manuscript Build** tool has also been extended with multiple new formatting options.
 
-See the website for complete [Release Notes](https://umbratools.com/umbraedit/releases/release_2_4.html).
+See the website for complete [Release Notes](https://github.com/bdmurphy73/UmbraEdit/releases).
 
 ### Detailed Changelog
 
@@ -2429,7 +2455,7 @@ View and Focus character names in chapter titles in Manuscripts. A new feature t
 also been added. It behaves similarly to comments, but is never included in a manuscript even if
 comments in the manuscript are enabled.
 
-See the website for complete [Release Notes](https://umbratools.com/umbraedit/releases/release_2_3.html).
+See the website for complete [Release Notes](https://github.com/bdmurphy73/UmbraEdit/releases).
 
 ### Detailed Changelog
 

@@ -4,7 +4,7 @@ UmbraEdit - AppImage Build
 
 This file is a part of UmbraEdit.
 
-Copyright (C) 2025 Veronica Berglyd Olsen and UmbraEdit contributors.
+Copyright (C) 2025 Veronica Berglyd Olsen and novelWriter contributors.
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -160,7 +160,7 @@ def appImage(args: argparse.Namespace) -> None:
             appToolExec,
             "--no-appstream",
             "--updateinformation",
-            f"gh-releases-zsync|saga-soft|umbraedit|latest|umbraedit-*-{mArch}.AppImage.zsync",
+            f"gh-releases-zsync|bdmurphy73|UmbraEdit|latest|umbraedit-*-{mArch}.AppImage.zsync",
             str(appDir),
             bldImg,
         ],

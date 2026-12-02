@@ -1,6 +1,6 @@
 # UmbraEdit — Project Scan & Structure
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 Documentation for the UmbraEdit project (renamed from novelWriter).
 
 This document is a structural scan of the **UmbraEdit** codebase. It is intended for developers who want to modify or extend the project.

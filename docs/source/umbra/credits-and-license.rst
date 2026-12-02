@@ -34,7 +34,7 @@ Larger contributions were made by:
 * UmbraEdit Rebranding and Word DOCX/DOCM Import: B.D. Murphy
 
 Full credits are available in the
-`CREDITS.md <https://github.com/saga-soft/UmbraEdit/blob/main/CREDITS.md>`_
+`CREDITS.md <https://github.com/bdmurphy73/UmbraEdit/blob/main/CREDITS.md>`_
 document.
 
 License
@@ -46,5 +46,5 @@ This is Open Source software, and UmbraEdit is licensed under the
 
 The manual text is licensed under the same license as the code.
 Bundled assets and their licenses are listed in the
-`Credits <https://github.com/saga-soft/UmbraEdit/blob/main/CREDITS.md>`_
+`Credits <https://github.com/bdmurphy73/UmbraEdit/blob/main/CREDITS.md>`_
 document.

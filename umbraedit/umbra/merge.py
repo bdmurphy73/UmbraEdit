@@ -4,7 +4,7 @@ UmbraEdit - Paragraph Unit Merge
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Merge logic for paragraph-level document units. Compares two versions
 of a document against a common base, producing an aligned set of units

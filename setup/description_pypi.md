@@ -14,8 +14,8 @@ The application is written with Python 3 using Qt6 and PyQt6. It is developed on
 in principle work fine on other operating systems as well as long as dependencies are met. It is
 regularly tested on Debian and Ubuntu Linux, Windows, and MacOS.
 
-UmbraEdit is developed and maintained by [Veronica Berglyd Olsen](https://github.com/vkbo).
+UmbraEdit is developed and maintained by [B.D. Murphy](https://github.com/bdmurphy73).
 
-**Website:** https://umbratools.com/umbraedit  
-**Documentation:** https://umbratools.com/umbraedit/docs/  
+**Website:** https://umbratools.com/edit  
+**Documentation:** https://umbratools.com/edit/docs  
 **Source Code:** https://github.com/bdmurphy73/UmbraEdit

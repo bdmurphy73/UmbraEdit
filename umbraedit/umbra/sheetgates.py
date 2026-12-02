@@ -4,7 +4,7 @@ UmbraEdit - Sheet Gate Rules
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Gate rules for entity sheets (P06): alias collisions, duplicate slots,
 tones missing from the tone set, and entity notes without a kind.

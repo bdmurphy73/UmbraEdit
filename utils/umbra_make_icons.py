@@ -5,7 +5,7 @@ UmbraEdit - Icon Generator
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Regenerates every derived icon file from the source image
 `branding/umbraedit-icon-source.svg` (or a PNG fallback of at least

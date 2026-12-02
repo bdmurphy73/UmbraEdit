@@ -4,7 +4,7 @@ UmbraEdit - Audio Gate Rules
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Gate rules for audio package (P31): speaker unassigned, voice matrix missing,
 voice matrix unknown, voice matrix corrupt, voice matrix language mismatch,

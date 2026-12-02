@@ -18,14 +18,14 @@ storage for robustness.
 
 **Useful Links**
 
-* Website: https://umbraedit.io
-* Documentation: https://docs.umbraedit.io
-* Public Releases: https://releases.umbraedit.io
+* Website: https://umbratools.com/edit
+* Documentation: https://umbratools.com/edit/docs
+* Public Releases: https://github.com/bdmurphy73/UmbraEdit/releases
 * Internationalisation: https://crowdin.com/project/umbraedit
-* Source Code: https://github.com/saga-soft/UmbraEdit
-* Source Releases: https://github.com/saga-soft/UmbraEdit/releases
-* Issue Tracker: https://github.com/saga-soft/UmbraEdit/issues
-* Feature Discussions: https://github.com/saga-soft/UmbraEdit/discussions
+* Source Code: https://github.com/bdmurphy73/UmbraEdit
+* Source Releases: https://github.com/bdmurphy73/UmbraEdit/releases
+* Issue Tracker: https://github.com/bdmurphy73/UmbraEdit/issues
+* Feature Discussions: https://github.com/bdmurphy73/UmbraEdit/discussions
 * PyPi Project: https://pypi.org/project/UmbraEdit
 * Social Media: https://fosstodon.org/@umbraedit
 
@@ -33,7 +33,7 @@ storage for robustness.
    :hidden:
 
    self
-   More Documents <https://umbraedit.io/more/>
+   More Documents <https://umbratools.com/edit/about>
 
 .. toctree::
    :caption: Extended Manual

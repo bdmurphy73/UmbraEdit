@@ -4,7 +4,7 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <developer id="io.umbraedit">
-    <name>Veronica Berglyd Olsen</name>
+    <name>B.D. Murphy</name>
   </developer>
   <name>UmbraEdit</name>
   <summary>A plain text editor for planning and writing novels</summary>
@@ -12,8 +12,8 @@
     <p>{description}</p>
   </description>
   <launchable type="desktop-id">umbraedit.desktop</launchable>
-  <url type="homepage">https://umbraedit.io</url>
-  <url type="help">https://docs.umbraedit.io</url>
+  <url type="homepage">https://umbratools.com/edit</url>
+  <url type="help">https://umbratools.com/edit/docs</url>
   <url type="vcs-browser">https://github.com/bdmurphy73/UmbraEdit</url>
   <url type="bugtracker">https://github.com/bdmurphy73/UmbraEdit/issues</url>
   <screenshots>

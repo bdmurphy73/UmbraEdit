@@ -1,6 +1,6 @@
 """UmbraEdit - Dialogue Span Tests.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 """
 
 from __future__ import annotations

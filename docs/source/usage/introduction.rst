@@ -5,7 +5,7 @@ Introduction
 ************
 
 .. _Markdown: https://en.wikipedia.org/wiki/Markdown
-.. _Contributing Guide: https://github.com/saga-soft/UmbraEdit/blob/main/CONTRIBUTING.md
+.. _Contributing Guide: https://github.com/bdmurphy73/UmbraEdit/blob/main/CONTRIBUTING.md
 .. _Crowdin: https://crowdin.com/project/umbraedit
 
 In a nutshell, UmbraEdit is a plain text editor that lets you organise one or more novels, and

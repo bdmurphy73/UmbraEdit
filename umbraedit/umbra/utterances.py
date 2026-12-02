@@ -4,7 +4,7 @@ UmbraEdit - Utterance Derivation
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Derives spoken units (utterances) from a document's text and metadata:
 dialogue spans (P05), narration, attributions (P10), and utterance

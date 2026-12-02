@@ -4,7 +4,7 @@ UmbraStore - Self-hosted revision store server
 
 This file is a part of UmbraEdit.
 
-Copyright (C) 2026 UmbraEdit contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by

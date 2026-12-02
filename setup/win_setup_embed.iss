@@ -3,8 +3,8 @@
 #define nwAppDir "%%dist%%"
 #define nwAppName "UmbraEdit"
 #define nwAppVersion "%%version%%"
-#define nwAppPublisher "UmbraEdit"
-#define nwAppURL "https://UmbraEdit.io"
+#define nwAppPublisher "B.D. Murphy"
+#define nwAppURL "https://umbratools.com/edit"
 
 [Setup]
 AppId={{459A75D0-951F-4932-9809-6002EC8E733E}

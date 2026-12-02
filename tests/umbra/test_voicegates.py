@@ -4,7 +4,7 @@ UmbraEdit - Attribution Gate Rule Tests
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 """  # noqa
 
 from __future__ import annotations

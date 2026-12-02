@@ -183,29 +183,29 @@ msgstr ""
 #: ../../source/more/customise.rst:78
 msgid ""
 "The existing syntax themes are stored in `umbraedit/assets/syntax "
-"<https://github.com/saga-soft/UmbraEdit/tree/main/umbraedit/assets/"
+"<https://github.com/bdmurphy73/UmbraEdit/tree/main/umbraedit/assets/"
 "syntax>`_."
 msgstr ""
 "Les thèmes syntaxiques existants sont stockés dans `umbraedit/assets/"
-"syntax <https://github.com/saga-soft/UmbraEdit/tree/main/umbraedit/assets/"
+"syntax <https://github.com/bdmurphy73/UmbraEdit/tree/main/umbraedit/assets/"
 "syntax>`_."
 
 #: ../../source/more/customise.rst:80
 msgid ""
 "The existing GUI themes are stored in `umbraedit/assets/themes <https://"
-"github.com/saga-soft/UmbraEdit/tree/main/umbraedit/assets/themes>`_."
+"github.com/bdmurphy73/UmbraEdit/tree/main/umbraedit/assets/themes>`_."
 msgstr ""
 "Les thèmes GUI existants sont stockés dans `umbraedit/assets/themes "
-"<https://github.com/saga-soft/UmbraEdit/tree/main/umbraedit/assets/"
+"<https://github.com/bdmurphy73/UmbraEdit/tree/main/umbraedit/assets/"
 "themes>`_."
 
 #: ../../source/more/customise.rst:82
 msgid ""
 "The existing icon themes are stored in `umbraedit/assets/icons <https://"
-"github.com/saga-soft/UmbraEdit/tree/main/umbraedit/assets/icons>`_."
+"github.com/bdmurphy73/UmbraEdit/tree/main/umbraedit/assets/icons>`_."
 msgstr ""
 "Les thèmes d'icônes existants sont stockés dans `umbraedit/assets/icons "
-"<https://github.com/saga-soft/UmbraEdit/tree/main/umbraedit/assets/icons>`_."
+"<https://github.com/bdmurphy73/UmbraEdit/tree/main/umbraedit/assets/icons>`_."
 
 #: ../../source/more/customise.rst:85
 msgid ""

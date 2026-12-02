@@ -4,7 +4,7 @@ UmbraEdit - Single Instance Handler
 
 This file is a part of UmbraEdit.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Created: Ensures only one instance of UmbraEdit runs at a time. If
 another instance is running, tries to switch to it. Indeterminate lock

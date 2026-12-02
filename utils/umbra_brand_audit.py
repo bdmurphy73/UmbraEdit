@@ -5,7 +5,7 @@ UmbraEdit - Brand Audit
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Fails if any image file in the repository has a hash matching a known
 upstream brand graphic, or if a visible string or packaging file still

@@ -4,7 +4,7 @@ UmbraEdit - JSON I/O
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Canonical JSON read/write with atomic writes and schema versioning.
 Data is UTF-8, NFC, LF line endings, no BOM, sorted keys, compact

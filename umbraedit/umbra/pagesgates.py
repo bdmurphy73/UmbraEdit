@@ -4,7 +4,7 @@ UmbraEdit - Page Gate Rules
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Gate rules for typed pages (P21): required pages, empty fields, order,
 and variant availability.

@@ -4,7 +4,7 @@ UmbraEdit - Umbra Settings
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Provides app-level and project-level typed settings with a registry
 of declared keys so a settings page can list them. Keys use the

@@ -19,7 +19,7 @@ General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-Additional Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Additional Copyright (C) 2026 B.D. Murphy.
 Changes: SPLASH_IMG path changed from assets/images/splash.png to root-level NW_Splash.png
 so the splash screen artwork can be replaced independently.
 """  # noqa

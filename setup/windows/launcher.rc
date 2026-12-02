@@ -10,7 +10,7 @@ FILETYPE 0x1
             VALUE "CompanyName",      "B.D. Murphy\0"
             VALUE "FileDescription",  "UmbraEdit Launcher\0"
             VALUE "FileVersion",      "1.3.1.0\0"
-            VALUE "LegalCopyright",   "(c) 2026 B.D. Murphy\0"
+            VALUE "LegalCopyright",   "(c) B.D. Murphy, based on novelWriter copyright (c) Veronica Berglyd Olsen\0"
             VALUE "OriginalFilename", "UmbraEdit.exe\0"
             VALUE "ProductName",      "UmbraEdit\0"
             VALUE "ProductVersion",   "1.3.1.0\0"

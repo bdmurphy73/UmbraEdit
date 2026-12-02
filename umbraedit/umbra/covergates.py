@@ -4,7 +4,7 @@ UmbraEdit - Cover Gate Rules
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Gate rules for book covers (P20): missing covers, invalid covers,
 size mismatches, and edition covers. Imported at the end of

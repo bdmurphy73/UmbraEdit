@@ -56,12 +56,15 @@ if TYPE_CHECKING:
 
 # fmt: off
 __package__    = "umbraedit"
-__copyright__  = "Copyright 2018-2026 Veronica Berglyd Olsen"
+__copyright__  = (
+    "Copyright (c) B.D. Murphy, based on novelWriter "
+    "copyright (c) Veronica Berglyd Olsen."
+)
 __license__    = "GPLv3"
-__author__     = "Veronica Berglyd Olsen"
-__maintainer__ = "Veronica Berglyd Olsen"
-__email__      = "code@vkbo.net"
-__version__    = "2026.11.0027"
+__author__     = "B.D. Murphy"
+__maintainer__ = "B.D. Murphy"
+__email__      = "bdmurphy73@gmail.com"
+__version__    = "2026.11.0028"
 __hexversion__ = "0x01000000"  # Changed by B.D. Murphy 2026
 __date__       = "2026-12-01"  # Changed by B.D. Murphy 2026
 __status__     = "Stable"

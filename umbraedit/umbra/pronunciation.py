@@ -4,7 +4,7 @@ UmbraEdit - Pronunciation of Names
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Pronunciation data for entity notes: per-language `@pron` entries with
 a respelling and an optional IPA transcription, the `pron_status`

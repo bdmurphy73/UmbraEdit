@@ -22,7 +22,7 @@ All notable changes to UmbraEdit are documented here.
 ### Changed
 
 - P00: All novelWriter icons and graphics renamed/replaced with UmbraEdit assets
-- P00: Website URLs updated to umbratools.com/umbraedit
+- P00: Website URLs updated to umbratools.com/edit
 - P00: Version format changed to YYYY/MM.#### (e.g., 2026.11.0006)
 
 ### Upstream Files Touched

@@ -4,7 +4,7 @@ UmbraEdit - Entity Index
 
 This file is a part of UmbraEdit, a fork of novelWriter.
 
-Copyright (C) 2026 B.D. Murphy and novelWriter contributors.
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 
 Collects entity sheet data (`@tag`, `@alias`, `@attr` lines) from
 documents as they are indexed, and exposes entity queries. Qt-free.

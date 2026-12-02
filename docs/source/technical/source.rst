@@ -4,7 +4,7 @@
 Running from Source
 *******************
 
-.. _GitHub: https://github.com/saga-soft/UmbraEdit/releases
+.. _GitHub: https://github.com/bdmurphy73/UmbraEdit/releases
 .. _PyPi: https://pypi.org/project/UmbraEdit/
 .. _Sphinx Docs: https://www.sphinx-doc.org/
 .. _uv: https://docs.astral.sh/uv/

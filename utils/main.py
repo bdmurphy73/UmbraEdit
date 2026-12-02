@@ -5,7 +5,7 @@ UmbraEdit - Packaging Utils Main
 
 This file is a part of UmbraEdit.
 
-Copyright (C) 2019 Veronica Berglyd Olsen and UmbraEdit contributors.
+Copyright (C) 2019 Veronica Berglyd Olsen and novelWriter contributors.
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -24,7 +24,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 from __future__ import annotations
 
 import argparse
-import datetime
 import shutil
 import sys
 
@@ -104,7 +103,6 @@ def genMacOSPlist(args: argparse.Namespace) -> None:
     """Set necessary values for .plist file for MacOS build."""
     outDir = SETUP_DIR / "macos"
     numVers = stripVersion(extractVersion()[0])
-    copyrightYear = datetime.datetime.now().year
 
     # These keys are no longer used but are present for compatibility
     pkgVersMaj, pkgVersMin = numVers.split(".")[:2]
@@ -114,7 +112,7 @@ def genMacOSPlist(args: argparse.Namespace) -> None:
         macosBundleVers=numVers,
         macosBundleVersMajor=pkgVersMaj,
         macosBundleVersMinor=pkgVersMin,
-        macosBundleCopyright=f"Copyright © {copyrightYear} B.D. Murphy and novelWriter contributors.",
+        macosBundleCopyright=("Copyright (c) B.D. Murphy, based on novelWriter copyright (c) Veronica Berglyd Olsen."),
     )
 
     log(f"[b]Writing Info.plist to {outDir}/Info.plist[e]")

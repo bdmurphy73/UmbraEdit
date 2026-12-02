@@ -52,6 +52,15 @@ jobs:
           # macOS + 3.11 sometimes has PyQt6 issues on GH Actions
           - os: macos-latest
             python-version: "3.11"
+          # The macOS runners are a limited pool. A job that cannot be given
+          # a runner is cancelled after about fifteen minutes, and it fails
+          # the whole workflow even though nothing was wrong with the code.
+          # The Tests workflow already runs Python 3.13 on macOS, so this
+          # matrix does not need to run it a second time. The remaining
+          # macOS entries stay on the Apple Silicon image, and the Intel
+          # image is used by the Tests workflow.
+          - os: macos-latest
+            python-version: "3.13"
           # setup-python cannot install Python 3.9 on Ubuntu 26.04, which
           # is currently the ubuntu-latest image. Keep the declared minimum
           # version covered on the last Ubuntu image that provides it.

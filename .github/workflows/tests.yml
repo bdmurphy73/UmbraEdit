@@ -113,7 +113,11 @@ jobs:
           retention-days: 1
 
   testMac:
-    runs-on: macos-latest
+    # The macOS runners are a limited pool, and a job that cannot be given
+    # a runner is cancelled after about fifteen minutes. The Intel image is
+    # a pool of its own, so the jobs are spread over the two images instead
+    # of all asking the same one for a runner at the same time.
+    runs-on: macos-15-intel
     name: MacOS Python 3.13
     permissions:
       contents: read

@@ -22,6 +22,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 from __future__ import annotations
 
+import subprocess
 import sys
 
 import pytest
@@ -62,6 +63,12 @@ def testAttribution_atomsSeeNewKeyword():
 
 
 @pytest.mark.base
+def testAttribution_atomsOfBrokenSource():
+    """Test that a source that cannot be parsed is reported as such."""
+    assert audit.atoms("def check(:\n") is None
+
+
+@pytest.mark.base
 def testAttribution_upstreamName():
     """Test that the upstream file names are mapped correctly."""
     assert audit.upstreamName("umbraedit/core/storage.py") == "novelwriter/core/storage.py"
@@ -80,7 +87,25 @@ def testAttribution_baseIsRecorded():
 
 @pytest.mark.base
 def testAttribution_auditRunsOnRepo():
-    """Test that the audit passes on the actual repository."""
+    """Test that the audit passes on the actual repository.
+
+    The audit needs the upstream commit the project was branched from. It
+    is not part of a plain checkout, so the test is skipped when it is
+    not available. The continuous integration checks fetch it.
+    """
+    base = audit.upstreamBase()
+    if base is None:
+        pytest.skip("The upstream base commit is not recorded")
+    proc = subprocess.run(
+        ["git", "cat-file", "-e", f"{base}^{{commit}}"],
+        cwd=audit.ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        pytest.skip(f"The upstream commit {base} is not available")
+
     assert audit.main() == 0
 
 

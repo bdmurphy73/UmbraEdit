@@ -110,6 +110,9 @@ DEAD = [
 # The files that are owned by the user, and are not changed by the project
 USER_OWNED = ["README.md", "AI_POLICY.md"]
 
+# The audit itself lists the dead references, and must not be flagged for it
+SELF = "utils/umbra_attribution_audit.py"
+
 
 class Audit:
     """Collect the results of the audit."""
@@ -160,17 +163,20 @@ def upstreamName(name: str) -> str:
     return name
 
 
-def atoms(text: str) -> set[str]:
+def atoms(text: str) -> set[str] | None:
     """Return the semantic atoms of a module.
 
     The atoms are the names, the strings, the numbers, the attributes and
     the keyword arguments the module uses. Two modules with the same
     atoms do the same thing, and only differ in how they are written.
+
+    ``None`` is returned if the module cannot be parsed. The upstream
+    sources use syntax that Python 3.9 cannot read.
     """
     try:
         tree = ast.parse(text)
     except SyntaxError:
-        return set()
+        return None
 
     # The module docstring is a notice, and is not part of the content
     doc = None
@@ -239,7 +245,7 @@ def main() -> int:
 
     # No dead references
     tracked = subprocess.run(
-        ["git", "grep", "-l", "-E", "|".join(DEAD), "--", "."] + [f":!{path}" for path in USER_OWNED],
+        ["git", "grep", "-l", "-E", "|".join(DEAD), "--", "."] + [f":!{path}" for path in USER_OWNED] + [f":!{SELF}"],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -315,14 +321,25 @@ def main() -> int:
         )
     else:
         missing = []
+        unreadable = []
         for name, text in upstream.items():
             if name in COMPAT:
                 continue
             body = (ROOT / name).read_text(encoding="utf-8")
             if EXTRA_NOTICE in body:
                 continue
-            if atoms(rename(text)) != atoms(body):
+            upAtoms = atoms(rename(text))
+            forkAtoms = atoms(body)
+            if upAtoms is None or forkAtoms is None:
+                unreadable.append(name)
+                continue
+            if upAtoms != forkAtoms:
                 missing.append(name)
+        audit.check(
+            "The upstream files can be read by this Python",
+            not unreadable,
+            f"{len(unreadable)} files, the audit needs Python 3.10 or newer: " + ", ".join(unreadable[:5]),
+        )
         audit.check(
             "The files changed for this project have an additional notice",
             not missing,

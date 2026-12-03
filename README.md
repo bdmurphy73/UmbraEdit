@@ -6,7 +6,7 @@ UmbraEdit is under active development. It changes every day. while you can start
 
 UmbraEdit is a plain text editor designed for writing novels assembled from many smaller text documents. It uses a minimal formatting syntax inspired by Markdown, and adds a meta data syntax for comments, synopsis, and cross-referencing. It's designed to be a simple text editor that allows for easy organisation of text and notes, using human readable text files as storage for robustness. The project format is well suited both for version control software and file synchronisation tools.
 
-UmbraEdit is based on novelWrite 2026.02 by Veronica Berglyd Olsen (novelWriter.io) and is licensed under the same GPL v3.0 license.
+UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io) and is licensed under the same GPL v3.0 license.
 
 B.D. Murphy is modifying the original using AI to make it part of his Umbratools publishing system.
 
@@ -20,7 +20,7 @@ The ideas:
 For more details, and how to install and use UmbraEdit, please see the main website and documentation. [UmbraTools](https://umbratools.com) 
 B.D. Murphy's website is [authorbdmurphy](https://authorbdmurphy.com)
 
-This project is a fork of novelWrite. Taking the great start and extending it. I use AI to help.
+This project is a fork of novelWriter. Taking the great start and extending it. I use AI to help.
 
 **Project Links**
 

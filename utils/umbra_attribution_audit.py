@@ -90,6 +90,7 @@ SURFACES = {
 ATTRIBUTION = [
     "CHANGELOG.md",
     "BUILD_LINUX.md",
+    "README.md",
     "RELEASE.md",
     "UMBRAEDIT.md",
     "docs/source/umbra/credits-and-license.rst",
@@ -107,8 +108,10 @@ DEAD = [
     "novelWrite 2026.02",
 ]
 
-# The files that are owned by the user, and are not changed by the project
-USER_OWNED = ["README.md", "AI_POLICY.md"]
+# The files that are owned by the user, and are not changed by the project.
+# The README is not listed here. It states the upstream version like every
+# other attribution surface, so the audit keeps it in line.
+USER_OWNED = ["AI_POLICY.md"]
 
 # The audit itself lists the dead references, and must not be flagged for it
 SELF = "utils/umbra_attribution_audit.py"

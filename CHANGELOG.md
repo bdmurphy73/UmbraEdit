@@ -5,6 +5,26 @@ Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0036 [2026-12-02] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* The README still named a version of novelWriter that does not exist, and misspelled the name of
+  the project and the address of its website. It now names novelWriter 26.3 by Veronica Berglyd
+  Olsen, the release series the project was forked from, like the rest of the project.
+  By B.D. Murphy.
+
+* The attribution audit did not check the README, because the file was listed as owned by the user.
+  It now checks the README for the upstream version and for dead references, so the stale sentence
+  cannot come back.
+  By B.D. Murphy.
+
 ## Version 2026.11.0035 [2026-12-02] (Development)
 
 ### Release Notes

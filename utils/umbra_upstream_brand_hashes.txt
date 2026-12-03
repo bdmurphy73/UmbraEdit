@@ -3,7 +3,6 @@
 # These hashes must NOT appear in the fork.
 # Lines starting with # are comments.
 # Format: one hash per line.
-# Empty until upstream brand graphics are hashed from the original repository.
 # To regenerate: checkout the upstream base tag, hash the files listed in
 # BRAND_ASSETS.md, and paste the results here.
 
@@ -11,3 +10,9 @@
 # setup/windows/novelWriter.exe, and was removed when the launcher was
 # built from source instead.
 a2bc79c6db0a1bfea762c7c64d2b8b09ecdc2d032b1e73417c16928733577ba4
+
+# The upstream application icon (the blue book)
+01dfd280e75748326d151dc32c2c7a01f99ed7923bf2bdfcfd8c427cef45db3e
+
+# The upstream mimetype icon (the document with blue book)
+5477f568296403dd6d65561bdcb164f5b8bf0f0db94015528d42408d20fe617e

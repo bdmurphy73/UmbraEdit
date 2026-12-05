@@ -5,6 +5,29 @@ Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0037 [2026-12-05] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle.
+
+### Detailed Changelog
+
+**Fixes**
+
+* The Linux desktop and Alt+tab icons showed the novelWriter blue book instead of the UmbraEdit
+  quill. Two SVG files in the hicolor theme were byte-identical to the upstream novelWriter artwork,
+  and the runtime project-file icon was also the upstream icon. All three are now the UmbraEdit
+  quill icon. The brand audit hash list was updated with the upstream icon hashes so a regression
+  is caught.
+  By B.D. Murphy.
+
+* The runtime project-file icon (umbraedit/assets/icons/x-umbraedit-project.svg) was
+  byte-identical to the upstream novelWriter mimetype icon. The setup/umbraedit_text.png matched
+  the upstream novelwriter_text.png. Both are now regenerated from the UmbraEdit.jpg source.
+  The x-umbraedit-project.ico files (Windows and runtime) are also regenerated from the source.
+  By B.D. Murphy.
+
 ## Version 2026.11.0036 [2026-12-02] (Development)
 
 ### Release Notes

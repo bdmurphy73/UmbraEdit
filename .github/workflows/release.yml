@@ -236,6 +236,7 @@ jobs:
       - buildWindows
       - buildMacArm64
       - buildMacIntel
+      - buildAssets
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -269,6 +270,7 @@ jobs:
           check "release-files/UmbraEdit-*-Linux-Flatpak/*.flatpak" "Linux Flatpak bundle"
           check "release-files/UmbraEdit-*-Win-Setup*/*.exe" "Windows installer"
           check "release-files/UmbraEdit-*-MacOS-*-DMG/*.dmg" "macOS disk images"
+          check "release-files/nw-assets/manual*.pdf" "PDF manuals"
           if [ "${status}" -ne 0 ]; then
             echo "::error::The release artifact set is incomplete"
             exit 1
@@ -306,6 +308,7 @@ jobs:
             echo "| macOS | \`umbraedit-${VERSION}-arm64.dmg\`, \`umbraedit-${VERSION}-x86_64.dmg\` |"
             echo "| Windows | \`umbraedit-${VERSION}-amd64-setup.exe\` |"
             echo "| PyPI | \`umbraedit-*.whl\`, \`umbraedit-*.tar.gz\` |"
+            echo "| Documentation | \`manual.pdf\`, \`manual_fr.pdf\` |"
             echo
             echo "SHA-256 checksum files are attached next to each archive."
           } > release-notes.md
@@ -353,7 +356,6 @@ jobs:
           while IFS= read -r filePath; do
             FILES+=("${filePath}")
           done < <(find release-files -type f \
-            -not -path 'release-files/nw-assets/*' \
             -not -path 'release-files/appimage-smoke-log-*/*' | sort)
           if [ "${#FILES[@]}" -eq 0 ]; then
             echo "::error::No release artifacts were downloaded"

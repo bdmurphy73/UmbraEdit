@@ -1,0 +1,157 @@
+name: Deploy Documentation
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      language:
+        description: "Language code to deploy (default: all)"
+        required: false
+        default: "all"
+      environment:
+        description: "Target environment"
+        required: false
+        default: "production"
+        type: choice
+        options: [production, staging]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    name: Build and Deploy Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ github.event.inputs.environment || 'production' }}
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v5
+
+      - name: Install System Packages
+        run: |
+          set -euo pipefail
+          sudo apt-get update -o Acquire::Retries=3
+          for attempt in 1 2 3; do
+            if sudo apt-get install -y -o Acquire::Retries=3 \
+              fonts-freefont-otf \
+              qt6-l10n-tools \
+              latexmk \
+              texlive \
+              texlive-latex-extra \
+              texlive-xetex; then
+              break
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              echo "::error::Could not install the system packages"
+              exit 1
+            fi
+            echo "::warning::The package installation failed, retrying"
+            sleep 30
+          done
+
+      - name: Install UV and Python
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Install Dependencies
+        run: uv sync --no-dev --group docs
+
+      - name: Build HTML Documentation
+        run: |
+          set -euo pipefail
+          VERSION=$(python3 pkgutils.py version)
+          if [ "${{ github.event.inputs.language }}" = "all" ]; then
+            uv run --no-sync pkgutils.py docs-html en
+            if [ -d "docs/source/locales/fr" ]; then
+              uv run --no-sync pkgutils.py docs-html fr
+            fi
+          else
+            uv run --no-sync pkgutils.py docs-html "${{ github.event.inputs.language }}"
+          fi
+
+      - name: Verify Build Output
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event.inputs.language }}" = "all" ]; then
+            for lang in en fr; do
+              if [ -d "dist_doc/html/${lang}" ] && [ -f "dist_doc/html/${lang}/index.html" ]; then
+                echo "OK: ${lang} documentation built"
+              else
+                echo "::warning::${lang} documentation not found or incomplete"
+              fi
+            done
+          else
+            lang="${{ github.event.inputs.language }}"
+            if [ -d "dist_doc/html/${lang}" ] && [ -f "dist_doc/html/${lang}/index.html" ]; then
+              echo "OK: ${lang} documentation built"
+            else
+              echo "::error::${lang} documentation not found or incomplete"
+              exit 1
+            fi
+          fi
+
+      - name: Deploy to WordPress (Production)
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.event.inputs.environment != 'staging'
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          WP_BASE_URL: ${{ secrets.WP_BASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WP_URL}" ] || [ -z "${WP_USER}" ] || [ -z "${WP_PASSWORD}" ] || [ -z "${WP_BASE_URL}" ]; then
+            echo "::warning::WordPress credentials not configured, skipping deployment"
+            exit 0
+          fi
+          python3 utils/deploy_docs.py \
+            --source dist_doc/html/en \
+            --url "${WP_URL}" \
+            --user "${WP_USER}" \
+            --password "${WP_PASSWORD}" \
+            --base-url "${WP_BASE_URL}"
+          if [ -d "dist_doc/html/fr" ]; then
+            python3 utils/deploy_docs.py \
+              --source dist_doc/html/fr \
+              --url "${WP_URL}" \
+              --user "${WP_USER}" \
+              --password "${WP_PASSWORD}" \
+              --base-url "${WP_BASE_URL}"
+          fi
+
+      - name: Deploy to WordPress (Staging)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'staging'
+        env:
+          WP_URL: ${{ secrets.WP_STAGING_URL }}
+          WP_USER: ${{ secrets.WP_STAGING_USER }}
+          WP_PASSWORD: ${{ secrets.WP_STAGING_APP_PASSWORD }}
+          WP_BASE_URL: ${{ secrets.WP_STAGING_BASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WP_STAGING_URL}" ] || [ -z "${WP_STAGING_USER}" ] || [ -z "${WP_STAGING_APP_PASSWORD}" ] || [ -z "${WP_STAGING_BASE_URL}" ]; then
+            echo "::warning::Staging WordPress credentials not configured, skipping deployment"
+            exit 0
+          fi
+          for lang in en fr; do
+            if [ -d "dist_doc/html/${lang}" ]; then
+              python3 utils/deploy_docs.py \
+                --source "dist_doc/html/${lang}" \
+                --url "${WP_STAGING_URL}" \
+                --user "${WP_STAGING_USER}" \
+                --password "${WP_STAGING_APP_PASSWORD}" \
+                --base-url "${WP_STAGING_BASE_URL}"
+            fi
+          done
+
+      - name: Upload Documentation Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentation-html
+          path: |
+            dist_doc/html/**/*
+          if-no-files-found: warn
+          retention-days: 30

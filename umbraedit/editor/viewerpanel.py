@@ -18,6 +18,9 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: Added cross-reference panel tab for cross-references between documents.
 """  # noqa
 
 from __future__ import annotations
@@ -42,6 +45,7 @@ from PyQt6.QtWidgets import (
 from umbraedit import SHARED
 from umbraedit.common import checkInt, qtAddAction
 from umbraedit.constants import nwLabels, nwLists, nwStyles, trConst
+from umbraedit.editor.xrefpanel import CrossReferencePanel
 from umbraedit.enum import nwChange, nwDocMode, nwItemClass
 from umbraedit.extensions.modified import NFlatIconButton
 from umbraedit.extensions.tabwidget import NTabWidget
@@ -72,6 +76,7 @@ class GuiDocViewerPanel(QWidget):
         iSz = SHARED.theme.baseIconSize
 
         self.tabBackRefs = _ViewPanelBackRefs(self)
+        self.tabCrossRefs = CrossReferencePanel(self)
 
         self.optsMenu = QMenu(self)
 
@@ -86,6 +91,7 @@ class GuiDocViewerPanel(QWidget):
 
         self.mainTabs = NTabWidget(self)
         self.mainTabs.addTab(self.tabBackRefs, self.tr("References"))
+        self.mainTabs.addTab(self.tabCrossRefs, self.tr("Cross-Refs"))
         self.mainTabs.setCornerWidget(self.optsButton, Qt.Corner.TopLeftCorner)
 
         self.kwTabs: dict[str, _ViewPanelKeyWords] = {}
@@ -119,6 +125,7 @@ class GuiDocViewerPanel(QWidget):
             self.optsButton.refreshTheme()
             self.tabBackRefs.updateTheme()
             self.tabBackRefs.refreshContent(self._lastHandle)
+            self.tabCrossRefs.updateTheme()
             for tab in self.kwTabs.values():
                 tab.updateTheme()
             self._loadAllTags()
@@ -149,6 +156,7 @@ class GuiDocViewerPanel(QWidget):
     def indexWasCleared(self) -> None:
         """Handle event when the index has been cleared of content."""
         self.tabBackRefs.clearContent()
+        self.tabCrossRefs.setDocument("")
         for cTab in self.kwTabs.values():
             cTab.clearContent()
 
@@ -179,6 +187,7 @@ class GuiDocViewerPanel(QWidget):
         """Update the document handle."""
         self._lastHandle = tHandle
         self.tabBackRefs.refreshContent(tHandle or None)
+        self.tabCrossRefs.setDocument(tHandle or "")
 
     @pyqtSlot(list, list)
     def updateChangedTags(self, updated: list[str], deleted: list[str]) -> None:
@@ -201,6 +210,7 @@ class GuiDocViewerPanel(QWidget):
         """Refresh back references when a tracked handle has changed."""
         if self._lastHandle in updated:
             self.tabBackRefs.refreshContent(self._lastHandle)
+            self.tabCrossRefs.setDocument(self._lastHandle)
         self._refreshUseCounts()
 
     @pyqtSlot(str)

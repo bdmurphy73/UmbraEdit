@@ -39,7 +39,7 @@
 
 ### Week 6: Tagging & Cross-References
 - [x] 2.2.1 Tag system: @tag, #tag, [[wiki-link]] syntax + autocomplete
-- [ ] 2.2.2 Cross-references: Characters, locations, objects, entities from scenes
+- [x] 2.2.2 Cross-references: Characters, locations, objects, entities from scenes
 - [ ] 2.2.3 Tag index: Searchable, filterable, with usage counts
 
 ### Week 7: Navigation & Organization

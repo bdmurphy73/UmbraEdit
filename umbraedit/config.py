@@ -236,6 +236,9 @@ class Config:
         "showSessionTime",
         "showViewerPanel",
         "singleStarBold",
+        "snapshotEnabled",
+        "snapshotMaxPerDoc",
+        "snapshotRetentionDays",
         "spellLanguage",
         "stopWhenIdle",
         "storyPanePos",
@@ -366,6 +369,9 @@ class Config:
         self.backupOnClose = True  # Flag for running automatic backups
         self.backupInterval = "session"  # Backup interval
         self.askBeforeBackup = True  # Flag for asking before running automatic backup
+        self.snapshotEnabled = True  # Enable document snapshot/version history
+        self.snapshotMaxPerDoc = 50  # Maximum snapshots per document
+        self.snapshotRetentionDays = 30  # Days to keep snapshots
         self.askBeforeExit = True  # Flag for asking before exiting the app
         self.forceUnixLineEndings = True  # Always use LF line endings, never CRLF
 
@@ -938,6 +944,9 @@ class Config:
         self.backupOnClose = parser.getBool(sec, "backupOnClose", self.backupOnClose)
         self.backupInterval = parser.getStr(sec, "backupInterval", self.backupInterval)
         self.askBeforeBackup = parser.getBool(sec, "askBeforeBackup", self.askBeforeBackup)
+        self.snapshotEnabled = parser.getBool(sec, "snapshotEnabled", self.snapshotEnabled)
+        self.snapshotMaxPerDoc = parser.getInt(sec, "snapshotMaxPerDoc", self.snapshotMaxPerDoc)
+        self.snapshotRetentionDays = parser.getInt(sec, "snapshotRetentionDays", self.snapshotRetentionDays)
         self.askBeforeExit = parser.getBool(sec, "askBeforeExit", self.askBeforeExit)
         self.forceUnixLineEndings = parser.getBool(sec, "forceUnixLineEndings", self.forceUnixLineEndings)
         self._lastAuthor = simplified(parser.getStr(sec, "lastAuthor", self._lastAuthor))
@@ -1089,6 +1098,9 @@ class Config:
             "backupOnClose": self.backupOnClose,
             "backupInterval": self.backupInterval,
             "askBeforeBackup": self.askBeforeBackup,
+            "snapshotEnabled": self.snapshotEnabled,
+            "snapshotMaxPerDoc": self.snapshotMaxPerDoc,
+            "snapshotRetentionDays": self.snapshotRetentionDays,
             "askBeforeExit": self.askBeforeExit,
             "forceUnixLineEndings": self.forceUnixLineEndings,
             "lastAuthor": self._lastAuthor,

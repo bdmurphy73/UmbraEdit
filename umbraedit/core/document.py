@@ -463,6 +463,16 @@ class ProjectDocument:
 
         _umbraHooks.call(_umbraHooks.DOCUMENT_SAVED, self._handle, text)
 
+        # Create snapshot if enabled
+        try:
+            from umbraedit.core.snapshots import create_snapshot_manager
+
+            snap_mgr = create_snapshot_manager(self._project)
+            snap_mgr.create_snapshot(self._handle, auto=True)
+            snap_mgr.flush()
+        except Exception as exc:
+            logger.debug("Snapshot creation skipped: %s", exc)
+
         return True
 
     def deleteDocument(self) -> bool:

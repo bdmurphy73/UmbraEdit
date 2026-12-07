@@ -90,16 +90,16 @@ class CrossReferenceTable(QTableWidget):
         self.setItem(row, 0, typeItem)
 
         refItem = QTableWidgetItem(reference)
-        refItem.setTextAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        refItem.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         refItem.setData(Qt.ItemDataRole.UserRole, reference)  # Store reference name
         self.setItem(row, 1, refItem)
 
         docItem = QTableWidgetItem(document)
-        docItem.setTextAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        docItem.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.setItem(row, 2, docItem)
 
         ctxItem = QTableWidgetItem(context)
-        ctxItem.setTextAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        ctxItem.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         ctxItem.setData(Qt.ItemDataRole.UserRole, "")  # Placeholder for heading key
         self.setItem(row, 3, ctxItem)
 
@@ -252,7 +252,7 @@ class CrossReferencePanel(QWidget):
             return []
 
         # Iterate through all headings and their references
-        for heading in node:
+        for _, heading in node.values():
             for refType, refs in heading.references.items():
                 for ref in refs:
                     # Get the referenced item's info
@@ -269,7 +269,7 @@ class CrossReferencePanel(QWidget):
                         continue
 
                     # Get the document containing the reference
-                    docHandle = node.itemHandle
+                    docHandle = node.handle
                     docTitle = SHARED.project.tree[docHandle].itemName if docHandle in SHARED.project.tree else ""
 
                     # Get context (heading title)
@@ -291,27 +291,25 @@ class CrossReferencePanel(QWidget):
         refs = []
         index = SHARED.project.index
 
-        # Get this document's tag
+        # Get this document's tag from its first heading
         docTag = None
-        if tHandle in SHARED.project.tree:
-            docItem = SHARED.project.tree[tHandle]
-            if hasattr(docItem, "tag"):
-                docTag = docItem.tag
+        node = SHARED.project.index.getItemData(tHandle)
+        if node:
+            for heading in node.values():
+                if heading.tag:
+                    docTag = heading.tag
+                    break
 
         if not docTag:
             return []
 
         # Search all documents for references to this document's tag
-        for _, _, heading in index.iterAllHeaders():
+        for ref_tHandle, _, heading in index.iterAllHeaders():
             for refType, refs in heading.references.items():
-                if tHandle in refs or (
-                    hasattr(heading, "tag") and heading.tag == getattr(SHARED.project.tree.get(tHandle), "tag", None)
-                ):
+                if tHandle in refs or (hasattr(heading, "tag") and heading.tag == docTag):
                     # Found a reference to this document
-                    # Note: We don't have direct access to the document handle from heading
-                    # We need to find the document handle from the tag
-                    # Find the document that contains this heading
-                    # This is a limitation - we'd need to track which document each heading belongs to
+                    docHandle = ref_tHandle
+                    docTitle = SHARED.project.tree[docHandle].itemName if docHandle in SHARED.project.tree else ""
 
                     for ref in refs:
                         tagInfo = index.getSingleTag(ref)
@@ -325,9 +323,9 @@ class CrossReferencePanel(QWidget):
                         refs.append({
                             "type": self._getRefTypeLabel(refType),
                             "reference": refItem.itemName if refItem else ref,
-                            "document": "",  # Would need to track document for each heading
+                            "document": docTitle,
                             "context": heading.title,
-                            "handle": "",
+                            "handle": docHandle,
                             "headingKey": heading.key,
                         })
 

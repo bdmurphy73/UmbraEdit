@@ -34,6 +34,9 @@ from PyQt6.QtCore import QModelIndex, Qt, pyqtSignal, pyqtSlot
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
     QMenu,
     QToolButton,
     QTreeWidget,
@@ -402,6 +405,12 @@ class _ViewPanelKeyWords(QTreeWidget):
         iPx = SHARED.theme.baseIconHeight
         iSz = SHARED.theme.baseIconSize
 
+        # Create search box
+        self.searchBox = QLineEdit(self)
+        self.searchBox.setPlaceholderText(self.tr("Search tags..."))
+        self.searchBox.setClearButtonEnabled(True)
+        self.searchBox.textChanged.connect(self._filterItems)
+
         self.setHeaderLabels([
             self.tr("Tag"),
             "",
@@ -434,6 +443,23 @@ class _ViewPanelKeyWords(QTreeWidget):
         # Cache Icons Locally
         self.updateTheme()
 
+        # Search box layout
+        searchLayout = QHBoxLayout()
+        searchLayout.setContentsMargins(0, 0, 0, 4)
+        searchLabel = QLabel(self.tr("Search:"))
+        searchLayout.addWidget(searchLabel)
+        searchLayout.addWidget(self.searchBox)
+
+        # Main layout
+        mainLayout = QVBoxLayout(self)
+        mainLayout.setContentsMargins(0, 0, 0, 0)
+        mainLayout.setSpacing(0)
+        mainLayout.addLayout(searchLayout)
+        mainLayout.addWidget(self)
+
+        # Cache Icons Locally
+        self.updateTheme()
+
         # Signals
         self.clicked.connect(self._treeItemClicked)
         self.doubleClicked.connect(self._treeItemDoubleClicked)
@@ -449,6 +475,17 @@ class _ViewPanelKeyWords(QTreeWidget):
     def countEntries(self) -> int:
         """Return the number of items in the list."""
         return self.topLevelItemCount()
+
+    def _filterItems(self, text: str) -> None:
+        """Filter items based on search text."""
+        search_text = text.lower()
+        for i in range(self.topLevelItemCount()):
+            item = self.topLevelItem(i)
+            if item:
+                tag = item.data(self.C_DATA, self.D_TAG).lower()
+                name = item.text(self.C_NAME).lower()
+                match = search_text in tag or search_text in name
+                item.setHidden(not match)
 
     def clearContent(self) -> None:
         """Clear the list."""

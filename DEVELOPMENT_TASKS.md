@@ -35,7 +35,7 @@
 ### Week 5: Editor Core
 - [x] 2.1.1 Scene/Chapter editor: Markdown + YAML frontmatter metadata
 - [x] 2.1.2 Syntax highlighting for Markdown + custom tags (wiki links [[link]], [[link|display]])
-- [ ] 2.1.3 Auto-save + local version history (snapshots)
+- [x] 2.1.3 Auto-save + local version history (snapshots)
 
 ### Week 6: Tagging & Cross-References
 - [ ] 2.2.1 Tag system: @tag, #tag, [[wiki-link]] syntax + autocomplete

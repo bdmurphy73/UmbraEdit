@@ -1,8 +1,8 @@
 [Meta]
-timeStamp = "2026-10-25 16:31:43"
+timeStamp = "2026-12-06 20:06:34"
 
 [Main]
-font = "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0"
+font = ".AppleSystemUIFont,13,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0"
 lightTheme = "default_light"
 darkTheme = "default_dark"
 themeMode = "AUTO"
@@ -36,17 +36,20 @@ moveMainWin = true
 autoSaveProject = 60
 autoSaveDoc = 30
 emphLabels = false
-backupPath = ""
-projectFolder = ""
+backupPath = "/Volumes/Dock/worstauthor/Backups"
+projectFolder = "/Volumes/Dock/worstauthor/UE_Projects"
 backupOnClose = true
 backupInterval = "session"
 askBeforeBackup = true
+snapshotEnabled = true
+snapshotMaxPerDoc = 50
+snapshotRetentionDays = 30
 askBeforeExit = true
 forceUnixLineEndings = true
 lastAuthor = ""
 
 [Editor]
-textFont = ""
+textFont = "Helvetica,12,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0"
 width = 700
 margin = 40
 tabSize = 2.0
@@ -112,3 +115,4 @@ searchProjAuto = false
 searchProjCase = false
 searchProjWord = false
 searchProjRegEx = false
+

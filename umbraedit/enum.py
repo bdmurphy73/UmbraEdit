@@ -62,6 +62,8 @@ class nwItemClass(Enum):
     TRASH = 11
     GUIDE = 12
     METADATA = 13
+    FRONT_MATTER = 14
+    BACK_MATTER = 15
 
 
 class nwItemLayout(Enum):

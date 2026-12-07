@@ -691,9 +691,11 @@ class ProjectBuilder:
         project.setDefaultStatusImport()
         project.session.startSession()
 
-        # Add Root Folders
+        # ============================================================
+        # 1. NOVEL (Story) - Core manuscript structure
+        # ============================================================
         hNovelRoot = project.newRoot(nwItemClass.NOVEL)
-        hTitlePage = project.newFile(trTitlePage, hNovelRoot)
+        hTitlePage = project.newFile(self.tr("Title Page"), hNovelRoot)
 
         # Add the book metadata, which is common to all output formats
         BookMetaBuilder(project).build(project.data.name or "", project.data.author or "")
@@ -755,27 +757,897 @@ class ProjectBuilder:
                 aDoc = project.storage.getDocument(sHandle)
                 aDoc.writeDocument(f"### {scTitle}\n\n%Synopsis: {trScSynop}\n\n")
 
-        # Create notes folders
-        noteTitles = {
-            nwItemClass.PLOT: self.tr("Main Plot"),
-            nwItemClass.CHARACTER: self.tr("Protagonist"),
-            nwItemClass.WORLD: self.tr("Main Location"),
-        }
+        # Add sample chapter/scene structure if blank project
+        if numChapters == 0 and numScenes == 0:
+            # Add a sample chapter with scenes
+            chTitle = self.tr("Chapter 1: The Beginning")
+            cHandle = project.newFile(chTitle, hNovelRoot)
+            aDoc = project.storage.getDocument(cHandle)
+            aDoc.writeDocument(
+                f"## {chTitle}\n\n"
+                f"%Synopsis: {self.tr('Introduce the protagonist, their world, and the inciting incident.')}\n\n"
+                f"%%POV: Protagonist\n"
+                f"%%Location: Ordinary World\n"
+                f"%%Time: Morning\n\n"
+                f"### {self.tr('Scene 1: The Ordinary World')}\n\n"
+                f"%Synopsis: {self.tr('Protagonist goes about their daily routine, hinting at underlying conflict.')}\n\n"
+                f"%%POV: Protagonist\n"
+                f"%%Location: Home\n"
+                f"%%Time: 7:00 AM\n\n"
+                f"### {self.tr('Scene 2: The Call to Adventure')}\n\n"
+                f"%Synopsis: {self.tr('An event disrupts the status quo and presents the central conflict.')}\n\n"
+                f"%%POV: Protagonist\n"
+                f"%%Location: Workplace\n"
+                f"%%Time: 9:00 AM\n\n"
+            )
 
-        addNotes = data.get("notes", False)
-        for newRoot in data.get("roots", []):
-            if isinstance(newRoot, nwItemClass):
-                rHandle = project.newRoot(newRoot)
-                if addNotes:
-                    aHandle = project.newFile(noteTitles[newRoot], rHandle)
-                    ntTag = simplified(noteTitles[newRoot]).replace(" ", "")
-                    aDoc = project.storage.getDocument(aHandle)
-                    aDoc.writeDocument(f"# {noteTitles[newRoot]}\n\n@tag: {ntTag}\n\n%Short: {trNoteDesc}\n\n")
+            chTitle2 = self.tr("Chapter 2: The Journey Begins")
+            cHandle2 = project.newFile(chTitle2, hNovelRoot)
+            aDoc2 = project.storage.getDocument(cHandle2)
+            aDoc2.writeDocument(
+                f"## {chTitle2}\n\n"
+                f"%Synopsis: {self.tr('Protagonist commits to the journey, crosses the threshold.')}\n\n"
+                f"%%POV: Protagonist\n"
+                f"%%Location: Departure Point\n"
+                f"%%Time: Dawn\n\n"
+            )
 
-        # Also add the archive and trash folders
-        project.newRoot(nwItemClass.ARCHIVE)
+        # ============================================================
+        # 2. PLOT (Notes) - Beat sheet and story architecture
+        # ============================================================
+        hPlotRoot = project.newRoot(nwItemClass.PLOT)
+
+        # Beat Sheet (Save the Cat 15 beats)
+        beats = [
+            (
+                "01 Opening Image",
+                "A snapshot of the protagonist's ordinary world before the adventure begins. Sets the tone, mood, and scope of the story.",
+            ),
+            (
+                "02 Theme Stated",
+                "A hint or statement of the story's central theme, often spoken to the protagonist or in their hearing.",
+            ),
+            (
+                "03 Set-Up",
+                "Introduce the protagonist's world, their relationships, their flaws, and what they want vs. what they need.",
+            ),
+            (
+                "04 Catalyst",
+                "The inciting incident — an event that disrupts the status quo and forces the protagonist to act.",
+            ),
+            (
+                "05 Debate",
+                "The protagonist hesitates. Can they do this? Is it worth the risk? The stakes become clear.",
+            ),
+            (
+                "06 Break into Two",
+                "The protagonist makes a choice and commits to the journey. The adventure officially begins.",
+            ),
+            ("07 B Story", "A subplot — often a relationship — that carries the theme and helps the protagonist grow."),
+            (
+                "08 Fun and Games",
+                "The promise of the premise. The protagonist explores the new world, learns skills, faces tests.",
+            ),
+            (
+                "09 Midpoint",
+                "A major event — false victory or false defeat. Stakes are raised. The story shifts direction.",
+            ),
+            (
+                "10 Bad Guys Close In",
+                "Opposition intensifies. Internal and external pressures mount. The protagonist's flaw is exploited.",
+            ),
+            (
+                "11 All Is Lost",
+                "The lowest point. A major defeat, often with a death (literal or symbolic). Hope seems gone.",
+            ),
+            (
+                "12 Dark Night of the Soul",
+                "The protagonist reacts to the loss. Soul-searching. They must find a new way forward.",
+            ),
+            (
+                "13 Break into Three",
+                "The protagonist discovers the solution. They synthesize the A and B stories. Final push begins.",
+            ),
+            (
+                "14 Finale",
+                "The climax. The protagonist confronts the antagonist, applies the lesson, achieves their goal.",
+            ),
+            (
+                "15 Final Image",
+                "A mirror of the opening image, showing how the protagonist and their world have changed.",
+            ),
+        ]
+
+        for beatTitle, beatDesc in beats:
+            bHandle = project.newFile(beatTitle, hPlotRoot)
+            aDoc = project.storage.getDocument(bHandle)
+            aDoc.writeDocument(
+                f"# {beatTitle}\n\n"
+                f"{beatDesc}\n\n"
+                f"%%Beat: {beatTitle.split()[0]}\n"
+                f"%%Status: Planned\n"
+                f"%%Linked Scenes: \n\n"
+                f"## Notes\n\n"
+                f"[Add your notes here]\n"
+            )
+
+        # Subplots folder
+        hSubplots = project.newFolder(self.tr("Subplots"), hPlotRoot)
+        for subplot in [
+            (self.tr("Romantic Subplot"), self.tr("Track the romantic relationship arc.")),
+            (self.tr("Mystery Subplot"), self.tr("Track the central mystery or puzzle.")),
+            (self.tr("Character Arc"), self.tr("Track the protagonist's internal growth.")),
+        ]:
+            sHandle = project.newFile(subplot[0], hSubplots)
+            aDoc = project.storage.getDocument(sHandle)
+            aDoc.writeDocument(
+                f"# {subplot[0]}\n\n"
+                f"{subplot[1]}\n\n"
+                f"## Beats\n\n"
+                f"- [ ] Setup\n"
+                f"- [ ] Inciting Incident\n"
+                f"- [ ] Rising Action\n"
+                f"- [ ] Climax\n"
+                f"- [ ] Resolution\n\n"
+                f"## Linked Scenes\n\n"
+                f"[Link relevant scenes here]\n"
+            )
+
+        # ============================================================
+        # 3. CHARACTERS (Notes) - Character Bible
+        # ============================================================
+        hCharRoot = project.newRoot(nwItemClass.CHARACTER)
+
+        # Main characters folder
+        hMainChars = project.newFolder(self.tr("Main Characters"), hCharRoot)
+        for char in [
+            (self.tr("Protagonist"), self.tr("The main character. Their want, need, lie, and arc.")),
+            (self.tr("Antagonist"), self.tr("The opposing force. Their motivation, methods, and weakness.")),
+            (self.tr("Love Interest"), self.tr("The romantic partner. Their role in the protagonist's growth.")),
+            (self.tr("Mentor"), self.tr("The guide. Their wisdom, limitations, and fate.")),
+        ]:
+            cHandle = project.newFile(char[0], hMainChars)
+            aDoc = project.storage.getDocument(cHandle)
+            aDoc.writeDocument(
+                f"# {char[0]}\n\n"
+                f"{char[1]}\n\n"
+                f"## Basics\n"
+                f"- **Age:** \n"
+                f"- **Birthday:** \n"
+                f"- **Height/Build:** \n"
+                f"- **Occupation:** \n"
+                f"- **Location:** \n\n"
+                f"## Core\n"
+                f"- **Want:** What they consciously pursue\n"
+                f"- **Need:** What they must learn to grow\n"
+                f"- **Lie They Believe:** The misconception driving them\n"
+                f"- **Ghost/Wound:** Past trauma shaping them\n\n"
+                f"## Physical\n"
+                f"- **Appearance:** \n"
+                f"- **Distinguishing Features:** \n"
+                f"- **Voice/Speech Pattern:** \n\n"
+                f"## Psychology\n"
+                f"- **Strengths:** \n"
+                f"- **Weaknesses:** \n"
+                f"- **Fears:** \n"
+                f"- **Values:** \n\n"
+                f"## Arc\n"
+                f"- **Starting State:** \n"
+                f"- **Midpoint Shift:** \n"
+                f"- **Climax Choice:** \n"
+                f"- **Ending State:** \n\n"
+                f"## Relationships\n"
+                f"- **Protagonist:** \n"
+                f"- **Antagonist:** \n"
+                f"- **Love Interest:** \n"
+                f"- **Mentor:** \n\n"
+                f"## Tags\n"
+                f"`{char[0].lower()}`, `arc-positive`, `pov-character`\n"
+            )
+
+        # Supporting characters folder
+        hSupporting = project.newFolder(self.tr("Supporting Characters"), hCharRoot)
+        for char in [
+            (self.tr("Sidekick"), self.tr("Loyal companion. Complements protagonist's skills.")),
+            (self.tr("Skeptic"), self.tr("Questions the protagonist. Provides friction.")),
+            (self.tr("Family"), self.tr("Roots and obligations. Anchors or complicates.")),
+        ]:
+            cHandle = project.newFile(char[0], hSupporting)
+            aDoc = project.storage.getDocument(cHandle)
+            aDoc.writeDocument(
+                f"# {char[0]}\n\n"
+                f"{char[1]}\n\n"
+                f"## Role in Story\n"
+                f"{char[1]}\n\n"
+                f"## Key Traits\n"
+                f"- \n\n"
+                f"## Relationship to Protagonist\n"
+                f"- \n"
+            )
+
+        # Relationship Map
+        hRelMap = project.newFile(self.tr("Relationship Map"), hCharRoot)
+        aDoc = project.storage.getDocument(hRelMap)
+        aDoc.writeDocument(
+            f"# {self.tr('Relationship Map')}\n\n"
+            f"## Character Connections\n\n"
+            f"```mermaid\n"
+            f"graph LR\n"
+            f"    Protagonist -->|Conflict| Antagonist\n"
+            f"    Protagonist -->|Romance| LoveInterest\n"
+            f"    Protagonist -->|Guidance| Mentor\n"
+            f"    Protagonist -->|Loyalty| Sidekick\n"
+            f"    Protagonist -->|Tension| Skeptic\n"
+            f"```\n\n"
+            f"## Dynamics\n\n"
+            f"| Character A | Relationship | Character B | Nature |\n"
+            f"|-------------|--------------|-------------|--------|\n"
+            f"| Protagonist | Romance | Love Interest | Trust/Challenge |\n"
+            f"| Protagonist | Conflict | Antagonist | Ideological |\n"
+            f"| Protagonist | Mentorship | Mentor | Guidance/Loss |\n"
+        )
+
+        # ============================================================
+        # 4. WORLD (Locations/Worlds) - Setting Bible
+        # ============================================================
+        hWorldRoot = project.newRoot(nwItemClass.WORLD)
+
+        # Primary locations
+        hPrimary = project.newFolder(self.tr("Primary Locations"), hWorldRoot)
+        for loc in [
+            (self.tr("Protagonist's Home"), self.tr("Sensory-rich primary setting. Claustrophobic, safe, cluttered.")),
+            (self.tr("Workplace"), self.tr("Daily grind. Contrasts with home. Source of inciting incident.")),
+            (self.tr("Key Meeting Place"), self.tr("Neutral ground. Where key relationships develop.")),
+        ]:
+            lHandle = project.newFile(loc[0], hPrimary)
+            aDoc = project.storage.getDocument(lHandle)
+            aDoc.writeDocument(
+                f"# {loc[0]}\n\n"
+                f"**Type:** Primary Setting | **Frequency:** High\n\n"
+                f"## Sensory Details\n"
+                f"- **Sight:** \n"
+                f"- **Sound:** \n"
+                f"- **Smell:** \n"
+                f"- **Touch:** \n"
+                f"- **Taste:** \n\n"
+                f"## Significance\n"
+                f"- **Symbolizes:** \n"
+                f"- **Changes Across Acts:** \n\n"
+                f"## Practical\n"
+                f"- **Address:** \n"
+                f"- **Floor Plan:** [sketch reference]\n"
+                f"- **Access:** \n\n"
+                f"## Scene Inventory\n"
+                f"- Chapter 1, Scene 1: Opening image\n"
+                f"- Chapter 3, Scene 2: Key conversation\n\n"
+                f"## Tags\n"
+                f"`primary`, `indoors`, `protagonist-space`\n"
+            )
+
+        # World Building folder
+        hWorldBuilding = project.newFolder(self.tr("World Building"), hWorldRoot)
+        for wb in [
+            (self.tr("Geography"), self.tr("Maps, climate, terrain, travel times.")),
+            (self.tr("History Timeline"), self.tr("Major eras, wars, cataclysms, golden ages.")),
+            (self.tr("Magic/Tech System"), self.tr("Rules, costs, limitations, sources, users.")),
+            (self.tr("Politics/Factions"), self.tr("Governments, guilds, religions, power structures.")),
+            (self.tr("Economy/Trade"), self.tr("Currency, resources, trade routes, scarcity.")),
+            (self.tr("Culture/Religion"), self.tr("Customs, rituals, taboos, holidays, beliefs.")),
+            (self.tr("Language/Naming"), self.tr("Conlangs, naming conventions, idioms.")),
+        ]:
+            wHandle = project.newFile(wb[0], hWorldBuilding)
+            aDoc = project.storage.getDocument(wHandle)
+            aDoc.writeDocument(
+                f"# {wb[0]}\n\n"
+                f"{wb[1]}\n\n"
+                f"## Overview\n\n"
+                f"## Key Details\n\n"
+                f"## Rules/Systems\n\n"
+                f"## Conflicts/Secrets\n\n"
+                f"## Tags\n"
+                f"`worldbuilding`, `{wb[0].lower()}`\n"
+            )
+
+        # Maps placeholder
+        hMaps = project.newFolder(self.tr("Maps"), hWorldRoot)
+        aDoc = project.storage.getDocument(project.newFile(self.tr("Map Index"), hMaps))
+        aDoc.writeDocument(
+            f"# {self.tr('Map Index')}\n\n"
+            f"| Map Name | Type | Scale | Linked Locations |\n"
+            f"|----------|------|-------|------------------|\n"
+            f"| World Map | Political | 1:50M | All |\n"
+            f"| Region Map | Topographical | 1:1M | Primary Locations |\n"
+            f"| City Map | Street | 1:10K | Protagonist's Home |\n"
+            f"| Floor Plan | Architectural | 1:100 | Protagonist's Home |\n"
+        )
+
+        # ============================================================
+        # 5. TIMELINE (Notes) - Chronology Management
+        # ============================================================
+        hTimelineRoot = project.newRoot(nwItemClass.TIMELINE)
+
+        # Master Timeline
+        hMasterTL = project.newFile(self.tr("Master Timeline"), hTimelineRoot)
+        aDoc = project.storage.getDocument(hMasterTL)
+        aDoc.writeDocument(
+            f"# {self.tr('Master Timeline')}\n\n"
+            f"## Grid View\n\n"
+            f"| Date/Time | Main Plot | Romance | Mystery | Protagonist | Antagonist | Notes |\n"
+            f"|-----------|-----------|---------|---------|-------------|------------|-------|\n"
+            f"| Day 1 AM | Inciting Incident | — | Letter Arrives | Receives Letter | Sends Letter | Opening |\n"
+            f"| Day 1 PM | — | Meet Cute | — | Coffee Shop | Watching | Beat 5 |\n"
+            f"| Day 3 | First Threshold | First Date | First Clue | Leaves Home | Moves Pieces | Act I End |\n"
+            f"| Day 7 | Fun & Games | Deepening | Investigation | Learns Skills | Countermoves | Midpoint |\n"
+            f"| Day 14 | All Is Lost | Breakup | Dead End | Dark Night | Victory | All Is Lost |\n"
+            f"| Day 21 | Finale | Reconciliation | Truth Revealed | Climax Choice | Defeat | Finale |\n\n"
+            f"## Character Timelines\n\n"
+            f"### Protagonist\n"
+            f"- Day 1: Receives letter, meets love interest\n"
+            f"- Day 3: Leaves home, crosses threshold\n"
+            f"- Day 7: Learns new skill, first victory\n"
+            f"- Day 14: Suffers major loss, dark night\n"
+            f"- Day 21: Final confrontation, wins\n\n"
+            f"### Antagonist\n"
+            f"- Day 1: Sends letter, watches protagonist\n"
+            f"- Day 3: Moves pieces, sets traps\n"
+            f"- Day 7: Countermoves, escalates\n"
+            f"- Day 14: Apparent victory\n"
+            f"- Day 21: Defeated by protagonist\n\n"
+            f"## Plot Threads\n\n"
+            f"### Main Plot\n"
+            f"- Inciting Incident → First Threshold → Midpoint → All Is Lost → Finale\n\n"
+            f"### Romance Subplot\n"
+            f"- Meet Cute → First Date → Deepening → Breakup → Reconciliation\n\n"
+            f"### Mystery Subplot\n"
+            f"- Letter Arrives → Investigation → First Clue → Dead End → Truth Revealed\n\n"
+            f"## Calendar System\n\n"
+            f"If using a fictional calendar, define it here:\n"
+            f"- Months: \n"
+            f"- Days per month: \n"
+            f"- Eras: \n"
+            f"- Current Year: \n"
+        )
+
+        # Character Timelines
+        hCharTL = project.newFolder(self.tr("Character Timelines"), hTimelineRoot)
+        for char in [self.tr("Protagonist"), self.tr("Antagonist"), self.tr("Love Interest"), self.tr("Mentor")]:
+            cHandle = project.newFile(char, hCharTL)
+            aDoc = project.storage.getDocument(cHandle)
+            aDoc.writeDocument(
+                f"# {char} Timeline\n\n"
+                f"| Date | Event | Location | Linked Scene | Notes |\n"
+                f"|------|-------|----------|--------------|-------|\n"
+                f"| | | | | |\n"
+            )
+
+        # Plot Threads
+        hPlotTL = project.newFolder(self.tr("Plot Threads"), hTimelineRoot)
+        for thread in [self.tr("Main Plot"), self.tr("Romance Subplot"), self.tr("Mystery Subplot")]:
+            tHandle = project.newFile(thread, hPlotTL)
+            aDoc = project.storage.getDocument(tHandle)
+            aDoc.writeDocument(
+                f"# {thread} Timeline\n\n"
+                f"| Date | Beat | Event | Characters | Stakes |\n"
+                f"|------|------|-------|------------|-------|\n"
+                f"| | | | | |\n"
+            )
+
+        # ============================================================
+        # 6. OBJECTS (Notes) - Item Tracking
+        # ============================================================
+        hObjectRoot = project.newRoot(nwItemClass.OBJECT)
+
+        hKeyObjects = project.newFolder(self.tr("Key Objects"), hObjectRoot)
+        for obj in [
+            (self.tr("The Letter"), self.tr("Inciting incident. Handwritten, sealed with red wax.")),
+            (self.tr("Mother's Journal"), self.tr("Contains the truth. Hidden for years.")),
+            (self.tr("Ancient Artifact"), self.tr("The MacGuffin. Everyone wants it.")),
+        ]:
+            oHandle = project.newFile(obj[0], hKeyObjects)
+            aDoc = project.storage.getDocument(oHandle)
+            aDoc.writeDocument(
+                f"# {obj[0]}\n\n"
+                f"**Type:** {self.tr('MacGuffin / Plot Device')} | **Status:** Active\n\n"
+                f"## Description\n"
+                f"{obj[1]}\n\n"
+                f"## Properties\n"
+                f"- **Origin:** \n"
+                f"- **Contents:** \n"
+                f"- **Physical:** \n\n"
+                f"## Chain of Custody\n"
+                f"| Chapter/Scene | Holder | Location | Condition | Notes |\n"
+                f"|---------------|--------|----------|-----------|-------|\n"
+                f"| Ch 1, Sc 3 | Protagonist | Apartment | Sealed | Received |\n"
+                f"| Ch 5, Sc 2 | Protagonist | Bag | Opened | Read |\n"
+                f"| Ch 10, Sc 1 | Antagonist | Office | Damaged | Stolen |\n\n"
+                f"## Significance\n"
+                f"- **Plot Function:** \n"
+                f"- **Symbolic:** \n\n"
+                f"## Tags\n"
+                f"`macguffin`, `inciting-incident`, `climax-key`\n"
+            )
+
+        # ============================================================
+        # 7. ENTITIES (Notes) - Organizations & Factions
+        # ============================================================
+        hEntityRoot = project.newRoot(nwItemClass.ENTITY)
+
+        hFactions = project.newFolder(self.tr("Factions"), hEntityRoot)
+        for entity in [
+            (
+                self.tr("The Archive"),
+                self.tr("Ancient institution preserving dangerous knowledge. Public face: historical society."),
+            ),
+            (self.tr("The Order"), self.tr("Secret society. Opposes the Archive. Different methods, similar goals.")),
+            (
+                self.tr("The Resistance"),
+                self.tr("Underground network. Fights both major powers. Allies of convenience."),
+            ),
+        ]:
+            eHandle = project.newFile(entity[0], hFactions)
+            aDoc = project.storage.getDocument(eHandle)
+            aDoc.writeDocument(
+                f"# {entity[0]}\n\n"
+                f"**Type:** Secret Organization | **Alignment:** Neutral/Lawful | **Power:** High\n\n"
+                f"## Overview\n"
+                f"{entity[1]}\n\n"
+                f"## Structure\n"
+                f"- **Leader:** \n"
+                f"- **Officers:** \n"
+                f"- **Agents:** \n\n"
+                f"## Goals\n"
+                f"- **Public:** \n"
+                f"- **Secret:** \n"
+                f"- **Conflict:** \n\n"
+                f"## Resources\n"
+                f"- **Locations:** \n"
+                f"- **Artifacts:** \n"
+                f"- **Personnel:** \n\n"
+                f"## Relationships\n"
+                f"- **Protagonist:** \n"
+                f"- **Antagonist:** \n"
+                f"- **Other Factions:** \n\n"
+                f"## Tags\n"
+                f"`organization`, `faction`, `secret-society`\n"
+            )
+
+        # ============================================================
+        # 8. CUSTOM (Notes) - User-defined categories
+        # ============================================================
+        hCustomRoot = project.newRoot(nwItemClass.CUSTOM)
+
+        aDoc = project.storage.getDocument(project.newFile(self.tr("Create Custom Folder"), hCustomRoot))
+        aDoc.writeDocument(
+            f"# {self.tr('Custom Folders')}\n\n"
+            f"Create custom root folders for tracking anything not covered by the standard categories.\n\n"
+            f"## Ideas\n"
+            f"- **Magic Systems** — Rules, costs, spells, limitations\n"
+            f"- **Technology** — Specs, schematics, prototypes\n"
+            f"- **Legal Cases** — Evidence, witnesses, precedents\n"
+            f"- **Medical Details** — Conditions, treatments, timelines\n"
+            f"- **Alien Species** — Biology, culture, language\n"
+            f"- **Vehicles/Ships** — Specs, crews, missions\n\n"
+            f"## How to Create\n"
+            f"1. Right-click the **Custom** root folder\n"
+            f"2. Select **New Custom Folder**\n"
+            f"3. Define name, icon, and custom fields\n"
+            f"4. Add documents with your custom template\n"
+        )
+
+        # ============================================================
+        # 9. TEMPLATES (System) - Document templates
+        # ============================================================
+        hTemplateRoot = project.newRoot(nwItemClass.TEMPLATE)
+
+        templates = [
+            (
+                self.tr("Chapter Template"),
+                "chapter",
+                f"## {self.tr('Chapter Title')}\n\n%Synopsis: {self.tr('Summary of the chapter.')}\n\n%%POV: \n%%Location: \n%%Time: \n\n",
+            ),
+            (
+                self.tr("Scene Template"),
+                "scene",
+                f"### {self.tr('Scene Title')}\n\n%Synopsis: {self.tr('Summary of the scene.')}\n\n%%POV: \n%%Location: \n%%Time: \n\n",
+            ),
+            (
+                self.tr("Character Template"),
+                "character",
+                f"# {self.tr('Character Name')}\n\n**Archetype:** | **MBTI:** | **Enneagram:** \n\n## Basics\n- **Age:** | **Birthday:** | **Height:** \n- **Occupation:** | **Location:** \n\n## Core\n- **Want:** \n- **Need:** \n- **Lie They Believe:** \n- **Ghost/Wound:** \n\n## Physical\n- **Appearance:** \n- **Distinguishing Features:** \n- **Voice/Speech Pattern:** \n\n## Psychology\n- **Strengths:** \n- **Weaknesses:** \n- **Fears:** \n- **Values:** \n\n## Arc\n- **Starting State:** \n- **Midpoint Shift:** \n- **Climax Choice:** \n- **Ending State:** \n\n## Relationships\n- **Protagonist:** \n- **Antagonist:** \n- **Love Interest:** \n- **Mentor:** \n\n## Tags\n`character`, `arc-positive`, `pov-character`\n",
+            ),
+            (
+                self.tr("Location Template"),
+                "location",
+                f"# {self.tr('Location Name')}\n\n**Type:** Primary/Secondary | **Frequency:** High/Medium/Low\n\n## Sensory Details\n- **Sight:** \n- **Sound:** \n- **Smell:** \n- **Touch:** \n- **Taste:** \n\n## Significance\n- **Symbolizes:** \n- **Changes Across Acts:** \n\n## Practical\n- **Address:** \n- **Floor Plan:** [sketch reference]\n- **Access:** \n\n## Scene Inventory\n- Chapter X, Scene Y: \n\n## Tags\n`primary`, `indoors/outdoors`, `character-space`\n",
+            ),
+            (
+                self.tr("Plot Beat Template"),
+                "beat",
+                f"# {self.tr('Beat Title')}\n\n**Beat #:** | **Target Page:** ~% | **Actual:** \n\n**What Happens:** \n\n**Why It Matters:** \n\n**Links:** → Chapter, Scene | Character: | Subplot: \n",
+            ),
+            (
+                self.tr("Timeline Event Template"),
+                "timeline",
+                f"# {self.tr('Event Name')}\n\n**Date/Time:** | **Duration:** \n**Tracks:** Main Plot / Romance / Mystery\n**Characters:** \n**Location:** \n\n**Description:** \n\n**Significance:** \n\n**Linked Scenes:** \n",
+            ),
+            (
+                self.tr("Object Template"),
+                "object",
+                f"# {self.tr('Object Name')}\n\n**Type:** MacGuffin/Prop/Clue | **Status:** Active/Lost/Destroyed\n\n## Description\n\n## Properties\n- **Origin:** \n- **Contents:** \n- **Physical:** \n\n## Chain of Custody\n| Chapter/Scene | Holder | Location | Condition | Notes |\n|---------------|--------|----------|-----------|-------|\n| | | | |\n\n## Significance\n- **Plot Function:** \n- **Symbolic:** \n\n## Tags\n`macguffin`, `prop`, `clue`\n",
+            ),
+            (
+                self.tr("Entity Template"),
+                "entity",
+                f"# {self.tr('Entity Name')}\n\n**Type:** Organization/Faction/Group | **Alignment:** | **Power:** \n\n## Overview\n\n## Structure\n- **Leader:** \n- **Officers:** \n- **Members:** \n\n## Goals\n- **Public:** \n- **Secret:** \n- **Conflict:** \n\n## Resources\n- **Locations:** \n- **Artifacts:** \n- **Personnel:** \n\n## Relationships\n- **Protagonist:** \n- **Antagonist:** \n- **Other Entities:** \n\n## Tags\n`organization`, `faction`, `secret-society`\n",
+            ),
+        ]
+
+        for tmplTitle, _tmplType, tmplContent in templates:
+            tHandle = project.newFile(tmplTitle, hTemplateRoot)
+            aDoc = project.storage.getDocument(tHandle)
+            aDoc.writeDocument(f"# {tmplTitle}\n\n{tmplContent}")
+
+        # ============================================================
+        # 10. ARCHIVE (System) - Hidden storage
+        # ============================================================
+        hArchiveRoot = project.newRoot(nwItemClass.ARCHIVE)
+        aDoc = project.storage.getDocument(project.newFile(self.tr("Archive Instructions"), hArchiveRoot))
+        aDoc.writeDocument(
+            f"# {self.tr('Archive')}\n\n"
+            f"The Archive stores documents you want to keep but hide from the main project views.\n\n"
+            f"## Behavior\n"
+            f"- **Excluded from:** Outline view, manuscript build, tag scanner, search (optional)\n"
+            f"- **Included in:** Project backup, full-text search (if enabled), manual browse\n\n"
+            f"## Use Cases\n"
+            f"- Cut scenes you might restore later\n"
+            f"- Old drafts and alternate versions\n"
+            f"- Research notes not ready for the manuscript\n"
+            f"- Alternate endings or abandoned plot lines\n"
+            f"- Character sketches that didn't make the cut\n\n"
+            f"## How to Use\n"
+            f"1. Drag any document/folder to the Archive root\n"
+            f"2. Or right-click → **Move to Archive**\n"
+            f"3. To restore: drag back to the desired root folder\n"
+        )
+
+        # ============================================================
+        # 11. TRASH (System) - Soft delete
+        # ============================================================
         _ = project.tree.trash  # Triggers the creation of Trash
+        # Note: Trash is created automatically by accessing project.tree.trash
 
+        # ============================================================
+        # 12. FRONT_MATTER (Publication) - Book front matter
+        # ============================================================
+        hFrontRoot = project.newRoot(nwItemClass.FRONT_MATTER)
+
+        frontMatterSections = [
+            (
+                1,
+                self.tr("Half Title (Bastard Title)"),
+                self.tr("Roman (i)"),
+                self.tr("Hidden"),
+                self.tr("Recto"),
+                self.tr("Suppressed"),
+            ),
+            (
+                2,
+                self.tr("Series Title / Frontispiece"),
+                self.tr("Roman (ii)"),
+                self.tr("Hidden"),
+                self.tr("Verso"),
+                self.tr("Suppressed"),
+            ),
+            (
+                3,
+                self.tr("Title Page"),
+                self.tr("Roman (iii)"),
+                self.tr("Hidden"),
+                self.tr("Recto"),
+                self.tr("Suppressed"),
+            ),
+            (
+                4,
+                self.tr("Copyright Page"),
+                self.tr("Roman (iv)"),
+                self.tr("Hidden"),
+                self.tr("Verso"),
+                self.tr("Suppressed"),
+            ),
+            (
+                5,
+                self.tr("Dedication"),
+                self.tr("Roman (v)"),
+                self.tr("Hidden"),
+                self.tr("Recto"),
+                self.tr("Suppressed"),
+            ),
+            (
+                6,
+                self.tr("Epigraph"),
+                self.tr("Roman (vi)"),
+                self.tr("Hidden"),
+                self.tr("Recto/Verso"),
+                self.tr("Suppressed"),
+            ),
+            (
+                7,
+                self.tr("Table of Contents"),
+                self.tr("Roman"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Front"),
+            ),
+            (
+                8,
+                self.tr("List of Illustrations/Tables"),
+                self.tr("Roman"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Front"),
+            ),
+            (9, self.tr("Foreword"), self.tr("Roman"), self.tr("Visible"), self.tr("Recto"), self.tr("Standard Front")),
+            (10, self.tr("Preface"), self.tr("Roman"), self.tr("Visible"), self.tr("Recto"), self.tr("Standard Front")),
+            (
+                11,
+                self.tr("Acknowledgments"),
+                self.tr("Roman"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Front"),
+            ),
+            (
+                12,
+                self.tr("Introduction"),
+                self.tr("Arabic (1)"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Body"),
+            ),
+        ]
+
+        for order, name, pagination, display, placement, header in frontMatterSections:
+            sHandle = project.newFile(f"{order:02d} {name}", hFrontRoot)
+            aDoc = project.storage.getDocument(sHandle)
+            aDoc.writeDocument(
+                f"# {name}\n\n"
+                f"**Order:** {order} | **Pagination:** {pagination} | **Display:** {display} | "
+                f"**Placement:** {placement} | **Header/Footer:** {header}\n\n"
+                f"## Content\n\n"
+                f"[Write your {name.lower()} here]\n\n"
+                f"---"
+            )
+
+        # Audiobook front matter note
+        hAudioFM = project.newFile(self.tr("Audiobook Front Matter (Reference)"), hFrontRoot)
+        aDoc = project.storage.getDocument(hAudioFM)
+        aDoc.writeDocument(
+            f"# {self.tr('Audiobook Front Matter')}\n\n"
+            f"Audiobooks use a simplified front matter:\n\n"
+            f"| Order | Section | Notes |\n"
+            f"|-------|---------|-------|\n"
+            f"| 1 | Title, Author, Narrator | Read aloud |\n"
+            f"| 2 | Copyright | Abbreviated |\n"
+            f"| 3 | Dedication | Optional |\n"
+            f"| 4 | Start of Story | Chapter 1 |\n\n"
+            f"---"
+        )
+
+        # Ebook front matter note
+        hEbookFM = project.newFile(self.tr("Ebook Front Matter (Reference)"), hFrontRoot)
+        aDoc = project.storage.getDocument(hEbookFM)
+        aDoc.writeDocument(
+            f"# {self.tr('Ebook Front Matter')}\n\n"
+            f"Ebooks use flexible front matter:\n\n"
+            f"- TOC generated automatically\n"
+            f"- Page numbers suppressed\n"
+            f"- Hyperlinks for navigation\n"
+            f"- Cover image embedded\n\n"
+            f"---"
+        )
+
+        # ============================================================
+        # 13. METADATA (Publication) - Book identity & distribution
+        # ============================================================
+        hMetaRoot = project.newRoot(nwItemClass.METADATA)
+
+        # Common metadata
+        hMetaCommon = project.newFolder(self.tr("Common (All Formats/Languages)"), hMetaRoot)
+        aDoc = project.storage.getDocument(project.newFile(self.tr("Common Metadata"), hMetaCommon))
+        aDoc.writeDocument(
+            f"# {self.tr('Common Metadata')}\n\n"
+            f"| Field | Format | Example | Required |\n"
+            f"|-------|--------|---------|----------|\n"
+            f"| Author | Text | Jane Doe | Yes |\n"
+            f"| Publisher | Text | Doe Press | Yes |\n"
+            f"| Publisher Icon | Image (1:1, 500px) | logo.png | No |\n"
+            f"| Author Icon | Image (1:1, 500px) | author.jpg | No |\n"
+            f"| Source Language | ISO 639-1 | en | Yes |\n"
+            f"| Search Terms | Comma-separated (max 250 chars) | mystery, boston, archives | Yes |\n"
+            f"| Categories/Genre | Text | Fiction > Mystery > Historical | Yes |\n"
+            f"| BISAC Codes | 2-3 codes | FIC022000, FIC031000, FIC019000 | Yes |\n"
+            f"| ISBN-13 (Print) | 13 digits | 978-1-234567-89-0 | Yes* |\n"
+            f"| ISBN-13 (Ebook) | 13 digits | 978-1-234567-90-6 | Yes* |\n"
+            f"| ISBN-13 (Audio) | 13 digits | 978-1-234567-91-3 | Yes* |\n\n"
+            f"## Common Values\n\n"
+            f"Author: Jane Doe\n"
+            f"Publisher: Doe Press\n"
+            f"Source Language: en\n"
+            f"Search Terms: mystery, boston, archives, female protagonist, historical secrets\n"
+            f"Categories: Fiction > Mystery > Historical; Fiction > Women\n"
+            f"BISAC: FIC022000, FIC031000, FIC019000\n\n"
+            f"---"
+        )
+
+        # Language-specific metadata
+        hMetaLang = project.newFolder(self.tr("Language-Specific (Repeat per Translation)"), hMetaRoot)
+        aDoc = project.storage.getDocument(project.newFile(self.tr("Language: English"), hMetaLang))
+        aDoc.writeDocument(
+            f"# {self.tr('Language: English')}\n\n"
+            f"## Cover Specifications\n"
+            f"- **Epub Cover:** 1600x2560px, RGB, JPEG/PNG, <5MB\n"
+            f"- **Paperback Cover:** Full wrap, calculated spine, 300 DPI, CMYK, PDF\n"
+            f"- **Audiobook Cover:** 2400x2400px, square, JPEG/PNG, <5MB\n\n"
+            f"## Marketing\n"
+            f"- **Blurb/Description:** (max 4000 chars) Hook + stakes + voice, no spoilers\n"
+            f"- **Title:** Exact match cover\n"
+            f"- **Subtitle:** Optional\n"
+            f"- **Series Name:** Optional\n"
+            f"- **Series Number:** Optional\n\n"
+            f"## Interior Graphics\n"
+            f"- **Maps:** boston_map.png, archive_floorplan.png\n"
+            f"- **Illustrations:** \n\n"
+            f"## ISBNs\n"
+            f"- **Print:** 978-1-234567-89-0\n"
+            f"- **Ebook:** 978-1-234567-90-6\n"
+            f"- **Audio:** 978-1-234567-91-3\n\n"
+            f"---"
+        )
+
+        # ============================================================
+        # 14. BACK_MATTER (Publication) - Book back matter
+        # ============================================================
+        hBackRoot = project.newRoot(nwItemClass.BACK_MATTER)
+
+        backMatterSections = [
+            (
+                1,
+                self.tr("Epilogue"),
+                self.tr("Arabic (cont.)"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Body"),
+            ),
+            (
+                2,
+                self.tr("Afterword / Author's Note"),
+                self.tr("Arabic (cont.)"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Body"),
+            ),
+            (
+                3,
+                self.tr("Request for Review"),
+                self.tr("Arabic (cont.)"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Body"),
+            ),
+            (
+                4,
+                self.tr("Appendix / Appendices"),
+                self.tr("Arabic (cont.)"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Body"),
+            ),
+            (
+                5,
+                self.tr("Endnotes / Notes"),
+                self.tr("Arabic (cont.)"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Body"),
+            ),
+            (
+                6,
+                self.tr("Glossary"),
+                self.tr("Arabic (cont.)"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Body"),
+            ),
+            (
+                7,
+                self.tr("Bibliography / References"),
+                self.tr("Arabic (cont.)"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Body"),
+            ),
+            (
+                8,
+                self.tr("Index"),
+                self.tr("Arabic (cont.)"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Two-Column Grid"),
+            ),
+            (
+                9,
+                self.tr("About the Author"),
+                self.tr("Arabic (cont.)"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Suppressed/Standard"),
+            ),
+            (
+                10,
+                self.tr("Also by Author / Next Book Teaser"),
+                self.tr("Arabic (cont.)"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Body"),
+            ),
+            (
+                11,
+                self.tr("Discussion Questions"),
+                self.tr("Arabic (cont.)"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Body"),
+            ),
+            (
+                12,
+                self.tr("Acknowledgments (if not in Front Matter)"),
+                self.tr("Arabic (cont.)"),
+                self.tr("Visible"),
+                self.tr("Recto"),
+                self.tr("Standard Body"),
+            ),
+        ]
+
+        for order, name, pagination, display, placement, header in backMatterSections:
+            sHandle = project.newFile(f"{order:02d} {name}", hBackRoot)
+            aDoc = project.storage.getDocument(sHandle)
+            aDoc.writeDocument(
+                f"# {name}\n\n"
+                f"**Order:** {order} | **Pagination:** {pagination} | **Display:** {display} | "
+                f"**Placement:** {placement} | **Header/Footer:** {header}\n\n"
+                f"## Content\n\n"
+                f"[Write your {name.lower()} here]\n\n"
+                f"---"
+            )
+
+        # Audiobook back matter
+        hAudioBM = project.newFile(self.tr("Audiobook Back Matter (Reference)"), hBackRoot)
+        aDoc = project.storage.getDocument(hAudioBM)
+        aDoc.writeDocument(
+            f"# {self.tr('Audiobook Back Matter')}\n\n"
+            f"| Order | Section | Notes |\n"
+            f"|-------|---------|-------|\n"
+            f"| 1 | Audio Closing Credits | Title, author, narrator, producer, director, engineer, music |\n"
+            f"| 2 | About the Author | Read aloud |\n"
+            f"| 3 | Next Book Teaser | Optional |\n\n"
+            f"---"
+        )
+
+        # Ebook back matter
+        hEbookBM = project.newFile(self.tr("Ebook Back Matter (Reference)"), hBackRoot)
+        aDoc = project.storage.getDocument(hEbookBM)
+        aDoc.writeDocument(
+            f"# {self.tr('Ebook Back Matter')}\n\n"
+            f"Ebooks use flexible back matter:\n\n"
+            f"- Links to review, newsletter, next book\n"
+            f"- Social media links\n"
+            f"- Author website\n\n"
+            f"---"
+        )
+
+        # ============================================================
+        # Save and close
+        # ============================================================
         project.index.rebuild()
         if not project.saveProject():
             SHARED.error(self.tr("The new project could not be saved."))

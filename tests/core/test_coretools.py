@@ -729,17 +729,35 @@ def testCoreTools_ProjectBuilderNoScenesAndRoots(
         assert project.tree[cHandle].isFileType()  # type: ignore
 
     # The valid root was created, but no notes since "notes" is False
+    # Note: Now we always create the detailed structure, but notes=False means no example notes
     plotRoot = project.tree.findRoot(nwItemClass.PLOT)
     assert plotRoot is not None
-    assert project.tree.subTree(plotRoot) == []
+    # The Plot root now contains beat sheet and subplots structure
+    plotChildren = project.tree.subTree(plotRoot)
+    assert len(plotChildren) > 0
+    # Check that beat sheet items and subplots folder exist
+    plotChildNames = {project.tree[c].itemName for c in plotChildren}
+    # Check for beat sheet items (direct children)
+    assert "01 Opening Image" in plotChildNames
+    assert "15 Final Image" in plotChildNames
+    # Check for Subplots folder
+    assert "Subplots" in plotChildNames
 
-    # The invalid root entry was ignored (only Novel, Metadata, Plot,
-    # Archive, and Trash exist)
+    # The invalid root entry was ignored (all standard roots are created by default)
     assert project.tree.rootClasses() == {
         nwItemClass.NOVEL,
         nwItemClass.METADATA,
         nwItemClass.PLOT,
+        nwItemClass.CHARACTER,
+        nwItemClass.WORLD,
+        nwItemClass.TIMELINE,
+        nwItemClass.OBJECT,
+        nwItemClass.ENTITY,
+        nwItemClass.CUSTOM,
         nwItemClass.ARCHIVE,
+        nwItemClass.TEMPLATE,
+        nwItemClass.FRONT_MATTER,
+        nwItemClass.BACK_MATTER,
         nwItemClass.TRASH,
     }
 

@@ -455,6 +455,8 @@ class nwLabels:
         nwItemClass.TRASH: QT_TRANSLATE_NOOP("Constant", "Trash"),
         nwItemClass.GUIDE: QT_TRANSLATE_NOOP("Constant", "Translation Guide"),
         nwItemClass.METADATA: QT_TRANSLATE_NOOP("Constant", "Metadata"),
+        nwItemClass.FRONT_MATTER: QT_TRANSLATE_NOOP("Constant", "Front Matter"),
+        nwItemClass.BACK_MATTER: QT_TRANSLATE_NOOP("Constant", "Back Matter"),
     }
     CLASS_ICON: ClassVar[dict[nwItemClass, str]] = {
         nwItemClass.NO_CLASS: "cls_none:root",
@@ -471,6 +473,8 @@ class nwLabels:
         nwItemClass.TRASH: "cls_trash:root",
         nwItemClass.GUIDE: "cls_guide:root",
         nwItemClass.METADATA: "cls_metadata:root",
+        nwItemClass.FRONT_MATTER: "cls_frontmatter:root",
+        nwItemClass.BACK_MATTER: "cls_backmatter:root",
     }
     LAYOUT_NAME: ClassVar[dict[nwItemLayout, str]] = {
         nwItemLayout.NO_LAYOUT: QT_TRANSLATE_NOOP("Constant", "None"),

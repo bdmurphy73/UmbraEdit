@@ -50,6 +50,7 @@ from umbraedit.core.safeio import (
 from umbraedit.enum import nwItemClass, nwItemLayout
 from umbraedit.error import formatException, logException
 from umbraedit.formats.tomlparser import NTomlParser
+from umbraedit.formats.yamlparser import NYamlParser
 
 if TYPE_CHECKING:
     from umbraedit.core.item import ProjectItem
@@ -276,7 +277,13 @@ class ProjectDocument:
                 ):
                     metaLines, text = self._splitHeader(inFile)
                     if metaLines:
-                        parser = NTomlParser(flat=True)
+                        first_line = metaLines[0].strip() if metaLines else ""
+                        if first_line.startswith("---"):
+                            # YAML format
+                            parser = NYamlParser(flat=True)
+                        else:
+                            # TOML format (+++)
+                            parser = NTomlParser(flat=True)
                         parser.readString("".join(metaLines))
                         self._applyMeta(parser)
 
@@ -547,9 +554,17 @@ class ProjectDocument:
 
     @staticmethod
     def _splitHeader(stream: TextIO) -> tuple[list[str], str]:
-        """Split an open document file into TOML header and text."""
+        """Split an open document file into TOML or YAML header and text.
+
+        Supports two formats:
+        - TOML with +++ delimiters (legacy)
+        - YAML with --- delimiters (new, standard frontmatter)
+        """
         first = stream.readline()
-        if first.strip() == "+++":
+        stripped = first.strip()
+
+        # TOML format with +++ delimiters (legacy)
+        if stripped == "+++":
             meta = []
             for _ in range(MAX_META_LINES):
                 line = stream.readline()
@@ -560,4 +575,18 @@ class ProjectDocument:
                 meta.append(line)
             stream.seek(0)
             return [], stream.read()
+
+        # YAML format with --- delimiters (standard frontmatter)
+        if stripped == "---":
+            meta = []
+            for _ in range(MAX_META_LINES):
+                line = stream.readline()
+                if not line:
+                    break
+                if line.strip() == "---":
+                    return meta, stream.read()
+                meta.append(line)
+            stream.seek(0)
+            return [], stream.read()
+
         return [], first + stream.read()

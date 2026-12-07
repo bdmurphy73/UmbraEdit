@@ -18,6 +18,10 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: Added inline tag autocomplete (#tag, @tag:) and tag index
+autocomplete for the editor.
 """  # noqa
 
 from __future__ import annotations
@@ -194,3 +198,51 @@ class CommandCompleter(QCompleter):
         item.setData(data, QtUserRole)
         item.setForeground(QBrush(color))
         self._model.appendRow(item)
+
+    def updateTagText(self, text: str, pos: int) -> bool:
+        """Update the popup options for inline tag completion (#tag or @tag:)."""
+        self._model.clear()
+
+        # Check if we're in a tag context
+        # Look for #tag or @tag: patterns
+        text_before = text[:pos]
+
+        # Find the last # or @tag: before cursor
+        hash_pos = text_before.rfind("#")
+        at_tag_pos = text_before.rfind("@")
+
+        # Determine which pattern we're completing
+        if hash_pos > at_tag_pos:
+            # #tag completion
+            tag_start = hash_pos + 1
+            lookup = text[tag_start:pos]
+            prefix = "#"
+            offset = hash_pos + 1
+            length = pos - offset
+        elif at_tag_pos > hash_pos and text[at_tag_pos:pos].endswith(":"):
+            # @tag: completion
+            tag_start = at_tag_pos + 5  # len("@tag:")
+            lookup = text[tag_start:pos]
+            prefix = "@tag:"
+            offset = at_tag_pos
+            length = pos - offset
+        else:
+            return False
+
+        # Get all tags from the index
+        tags = SHARED.project.index.getAllTags(activeOnly=True)
+
+        # Filter tags that start with lookup
+        options = [tag for tag in tags if tag.lower().startswith(lookup.lower())]
+        if not options:
+            return False
+
+        options.sort(key=lambda x: x.lower())
+        color = SHARED.theme.syntaxTheme.tag
+
+        for value in options:
+            display_value = prefix + value
+            self._addOption(display_value, CompleterAction(pos=offset, length=length, value=display_value), color)
+
+        self.setCompletionPrefix(lookup)
+        return self.completionCount() > 0

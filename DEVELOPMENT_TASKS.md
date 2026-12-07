@@ -38,7 +38,7 @@
 - [x] 2.1.3 Auto-save + local version history (snapshots)
 
 ### Week 6: Tagging & Cross-References
-- [ ] 2.2.1 Tag system: @tag, #tag, [[wiki-link]] syntax + autocomplete
+- [x] 2.2.1 Tag system: @tag, #tag, [[wiki-link]] syntax + autocomplete
 - [ ] 2.2.2 Cross-references: Characters, locations, objects, entities from scenes
 - [ ] 2.2.3 Tag index: Searchable, filterable, with usage counts
 

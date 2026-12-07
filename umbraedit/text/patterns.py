@@ -50,6 +50,8 @@ class RegExPatterns:
     _rxMark = re.compile(nwRegEx.FMT_HL)
     _rxLink = re.compile(nwRegEx.FMT_LN)
     _rxWikiLink = re.compile(nwRegEx.FMT_WK)
+    _rxInlineTag = re.compile(nwRegEx.FMT_INLINE_TAG)
+    _rxInlineAtTag = re.compile(nwRegEx.FMT_INLINE_ATTAG)
     _rxSCPlain = re.compile(nwRegEx.FMT_SC)
     _rxSCValue = re.compile(nwRegEx.FMT_SV)
     _rxAutoRep = re.compile(nwRegEx.AUTO_REP)
@@ -104,6 +106,16 @@ class RegExPatterns:
     def wikiLink(self) -> re.Pattern:
         """Wiki link style ([[link]] or [[link|display]])."""
         return self._rxWikiLink
+
+    @property
+    def inlineTag(self) -> re.Pattern:
+        """Inline tag style (#tag)."""
+        return self._rxInlineTag
+
+    @property
+    def inlineAtTag(self) -> re.Pattern:
+        """Inline @tag: style."""
+        return self._rxInlineAtTag
 
     @property
     def shortcodePlain(self) -> re.Pattern:

@@ -900,6 +900,10 @@ class Index:
                 yield tag, data.get("name", ""), data.get("class", ""), iItem, hItem
         return
 
+    def getAllTags(self, activeOnly: bool = True) -> list[str]:
+        """Return all tag names for autocomplete."""
+        return sorted([tag for tag, _, _, _, _ in self.getTagsData(activeOnly=activeOnly)])
+
     def getSingleTag(self, tagKey: str) -> tuple[str, str, Optional[IndexNode], Optional[IndexHeading]]:
         """Return tag data for a specific tag."""
         tName = self._tagsIndex.tagName(tagKey)

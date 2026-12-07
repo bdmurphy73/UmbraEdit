@@ -1651,27 +1651,36 @@ class GuiDocEditor(QTextEdit):
 
         if (block := self._qDocument.findBlock(pos)).isValid():
             text = block.text()
+            cursor = self.textCursor()
+            bPos = cursor.positionInBlock()
 
-            if text and text[0] in "@%" and added + removed == 1:
+            if text and text[0] in "@%" and added + removed == 1 and bPos > 0:
                 # Only run on single character changes, or it will trigger
                 # at unwanted times when other changes are made to the document
-                cursor = self.textCursor()
-                bPos = cursor.positionInBlock()
-                if bPos > 0:
-                    if text[0] == "@":
-                        show = self._completer.updateMetaText(text, bPos)
-                    else:
-                        show = self._completer.updateCommentText(text, bPos)
+                if text[0] == "@":
+                    show = self._completer.updateMetaText(text, bPos)
+                else:
+                    show = self._completer.updateCommentText(text, bPos)
+                if show:
+                    # cursorRect() is still stale at this point, as the
+                    # block's text layout hasn't caught up with this
+                    # edit yet, so positioning the popup must wait for
+                    # the next event loop iteration
+                    QTimer.singleShot(0, self._showCompleter)
+                elif popup := self._completer.popup():  # pragma: no branch
+                    # Otherwise, make sure a popup from an earlier
+                    # keystroke that no longer has any matches is
+                    # not left open with stale content
+                    popup.hide()
+
+            # Check for inline tag completion (#tag or @tag:)
+            if added == 1 and bPos > 1:
+                text_before = text[:bPos]
+                if text_before.endswith(("#", "@tag:")):
+                    show = self._completer.updateTagText(text, bPos)
                     if show:
-                        # cursorRect() is still stale at this point, as the
-                        # block's text layout hasn't caught up with this
-                        # edit yet, so positioning the popup must wait for
-                        # the next event loop iteration
                         QTimer.singleShot(0, self._showCompleter)
-                    elif popup := self._completer.popup():  # pragma: no branch
-                        # Otherwise, make sure a popup from an earlier
-                        # keystroke that no longer has any matches is
-                        # not left open with stale content
+                    elif popup := self._completer.popup():
                         popup.hide()
 
             if self._doReplace and added == 1:

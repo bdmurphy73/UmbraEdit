@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING, Optional
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from umbraedit.config import Config
     from umbraedit.core.project import NWProject
 
 logger = logging.getLogger(__name__)

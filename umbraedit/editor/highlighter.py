@@ -244,6 +244,27 @@ class GuiDocHighlighter(QSyntaxHighlighter):
         self._txtRules.append((rxRule, hlRule))
         self._cmnRules.append((rxRule, hlRule))
 
+        # Inline Tag (#tag)
+        rxRule = REGEX_PATTERNS.inlineTag
+        hlRule = {
+            1: self._hStyles["markup"],
+            2: self._hStyles["tag"],
+        }
+        self._minRules.append((rxRule, hlRule))
+        self._txtRules.append((rxRule, hlRule))
+        self._cmnRules.append((rxRule, hlRule))
+
+        # Inline @tag: (@tag:)
+        rxRule = REGEX_PATTERNS.inlineAtTag
+        hlRule = {
+            1: self._hStyles["markup"],
+            2: self._hStyles["tag"],
+            3: self._hStyles["markup"],
+        }
+        self._minRules.append((rxRule, hlRule))
+        self._txtRules.append((rxRule, hlRule))
+        self._cmnRules.append((rxRule, hlRule))
+
         # Shortcodes
         rxRule = REGEX_PATTERNS.shortcodePlain
         hlRule = {

@@ -873,6 +873,7 @@ class ProjectBuilder:
 
         # Subplots folder
         hSubplots = project.newFolder(self.tr("Subplots"), hPlotRoot)
+        assert hSubplots is not None
         for subplot in [
             (self.tr("Romantic Subplot"), self.tr("Track the romantic relationship arc.")),
             (self.tr("Mystery Subplot"), self.tr("Track the central mystery or puzzle.")),
@@ -900,6 +901,7 @@ class ProjectBuilder:
 
         # Main characters folder
         hMainChars = project.newFolder(self.tr("Main Characters"), hCharRoot)
+        assert hMainChars is not None
         for char in [
             (self.tr("Protagonist"), self.tr("The main character. Their want, need, lie, and arc.")),
             (self.tr("Antagonist"), self.tr("The opposing force. Their motivation, methods, and weakness.")),
@@ -947,6 +949,7 @@ class ProjectBuilder:
 
         # Supporting characters folder
         hSupporting = project.newFolder(self.tr("Supporting Characters"), hCharRoot)
+        assert hSupporting is not None
         for char in [
             (self.tr("Sidekick"), self.tr("Loyal companion. Complements protagonist's skills.")),
             (self.tr("Skeptic"), self.tr("Questions the protagonist. Provides friction.")),
@@ -994,6 +997,7 @@ class ProjectBuilder:
 
         # Primary locations
         hPrimary = project.newFolder(self.tr("Primary Locations"), hWorldRoot)
+        assert hPrimary is not None
         for loc in [
             (self.tr("Protagonist's Home"), self.tr("Sensory-rich primary setting. Claustrophobic, safe, cluttered.")),
             (self.tr("Workplace"), self.tr("Daily grind. Contrasts with home. Source of inciting incident.")),
@@ -1026,6 +1030,7 @@ class ProjectBuilder:
 
         # World Building folder
         hWorldBuilding = project.newFolder(self.tr("World Building"), hWorldRoot)
+        assert hWorldBuilding is not None
         for wb in [
             (self.tr("Geography"), self.tr("Maps, climate, terrain, travel times.")),
             (self.tr("History Timeline"), self.tr("Major eras, wars, cataclysms, golden ages.")),
@@ -1050,6 +1055,7 @@ class ProjectBuilder:
 
         # Maps placeholder
         hMaps = project.newFolder(self.tr("Maps"), hWorldRoot)
+        assert hMaps is not None
         aDoc = project.storage.getDocument(project.newFile(self.tr("Map Index"), hMaps))
         aDoc.writeDocument(
             f"# {self.tr('Map Index')}\n\n"
@@ -1110,6 +1116,7 @@ class ProjectBuilder:
 
         # Character Timelines
         hCharTL = project.newFolder(self.tr("Character Timelines"), hTimelineRoot)
+        assert hCharTL is not None
         for char in [self.tr("Protagonist"), self.tr("Antagonist"), self.tr("Love Interest"), self.tr("Mentor")]:
             cHandle = project.newFile(char, hCharTL)
             aDoc = project.storage.getDocument(cHandle)
@@ -1122,6 +1129,7 @@ class ProjectBuilder:
 
         # Plot Threads
         hPlotTL = project.newFolder(self.tr("Plot Threads"), hTimelineRoot)
+        assert hPlotTL is not None
         for thread in [self.tr("Main Plot"), self.tr("Romance Subplot"), self.tr("Mystery Subplot")]:
             tHandle = project.newFile(thread, hPlotTL)
             aDoc = project.storage.getDocument(tHandle)
@@ -1138,6 +1146,7 @@ class ProjectBuilder:
         hObjectRoot = project.newRoot(nwItemClass.OBJECT)
 
         hKeyObjects = project.newFolder(self.tr("Key Objects"), hObjectRoot)
+        assert hKeyObjects is not None
         for obj in [
             (self.tr("The Letter"), self.tr("Inciting incident. Handwritten, sealed with red wax.")),
             (self.tr("Mother's Journal"), self.tr("Contains the truth. Hidden for years.")),
@@ -1173,6 +1182,7 @@ class ProjectBuilder:
         hEntityRoot = project.newRoot(nwItemClass.ENTITY)
 
         hFactions = project.newFolder(self.tr("Factions"), hEntityRoot)
+        assert hFactions is not None
         for entity in [
             (
                 self.tr("The Archive"),
@@ -1453,6 +1463,7 @@ class ProjectBuilder:
 
         # Common metadata
         hMetaCommon = project.newFolder(self.tr("Common (All Formats/Languages)"), hMetaRoot)
+        assert hMetaCommon is not None
         aDoc = project.storage.getDocument(project.newFile(self.tr("Common Metadata"), hMetaCommon))
         aDoc.writeDocument(
             f"# {self.tr('Common Metadata')}\n\n"
@@ -1481,6 +1492,7 @@ class ProjectBuilder:
 
         # Language-specific metadata
         hMetaLang = project.newFolder(self.tr("Language-Specific (Repeat per Translation)"), hMetaRoot)
+        assert hMetaLang is not None
         aDoc = project.storage.getDocument(project.newFile(self.tr("Language: English"), hMetaLang))
         aDoc.writeDocument(
             f"# {self.tr('Language: English')}\n\n"

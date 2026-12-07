@@ -48,13 +48,8 @@ MAX_META_AGE_DAYS = 30
 def _get_config() -> "Config":
     """Lazy config getter to avoid circular imports."""
     from umbraedit import CONFIG
-    from umbraedit.config import Config
 
-    # Use the global CONFIG if available, otherwise create a minimal one
-    try:
-        return CONFIG
-    except RuntimeError:
-        return Config()
+    return CONFIG
 
 
 @dataclass
@@ -152,15 +147,14 @@ class DocumentSnapshotManager:
         if not doc:
             return False
 
-        # Read current document content
+        # Compute hash to avoid duplicate snapshots
+        import hashlib
+
         text = doc.readDocument()
         if text is None:
             return False
 
-        # Compute hash to avoid duplicate snapshots
-        import hashlib
-
-        current_hash = hashlib.sha1(doc.text.encode("utf-8")).hexdigest() if doc.text else ""
+        current_hash = hashlib.sha1(text.encode("utf-8")).hexdigest()
 
         # Get existing metadata
         meta = self._load_meta(tHandle)
@@ -179,13 +173,8 @@ class DocumentSnapshotManager:
         snapshot_file = snapshots_dir / f"{timestamp_str}.md"
 
         try:
-            # Get current document text
-            text = doc.readDocument()
-            if text is None:
-                text = ""
-
             # Write snapshot file
-            snapshot_file.write_text(doc.text, encoding="utf-8")
+            snapshot_file.write_text(text, encoding="utf-8")
 
             # Get file size
             size = snapshot_file.stat().st_size
@@ -221,7 +210,7 @@ class DocumentSnapshotManager:
             # Update metadata
             meta["snapshots"] = snapshots
             self._meta_cache[tHandle] = meta
-            self._meta_dirty.add(doc._handle)
+            self._meta_dirty.add(tHandle)
 
             # Save metadata
             self._save_meta(tHandle)
@@ -240,7 +229,7 @@ class DocumentSnapshotManager:
             List of snapshot info dicts, newest first.
 
         """
-        meta = self._load_meta(doc._handle if hasattr(doc, "_handle") else tHandle)
+        meta = self._load_meta(tHandle)
         snapshots = meta.get("snapshots", [])
         # Return newest first
         return sorted(snapshots, key=lambda s: s.get("timestamp", ""), reverse=True)

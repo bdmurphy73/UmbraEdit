@@ -140,7 +140,7 @@ class NYamlParser:
                 return default
         return default
 
-    def _value(self, section: Optional[str], option: str) -> T_YamlValue | None:
+    def _value(self, section: Optional[str], option: str) -> T_YamlValue | T_YamlObject | None:
         """Get a value from the parsed data."""
         if self._flat:
             return self._root.get(option)

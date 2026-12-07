@@ -33,9 +33,10 @@ import os
 import stat
 
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 from time import time
-from typing import TYPE_CHECKING, Optional, TextIO, Union
+from typing import TYPE_CHECKING, Optional, Protocol, TextIO, TypeVar, Union
 
 from umbraedit.common import formatTimeStamp, isHandle, stripUnsafe
 from umbraedit.core.safeio import (
@@ -49,17 +50,26 @@ from umbraedit.core.safeio import (
 )
 from umbraedit.enum import nwItemClass, nwItemLayout
 from umbraedit.error import formatException, logException
-from umbraedit.formats.tomlparser import NTomlParser
+from umbraedit.formats.tomlparser import NTomlParser, T_TomlObject
 from umbraedit.formats.yamlparser import NYamlParser
 
 if TYPE_CHECKING:
     from umbraedit.core.item import ProjectItem
     from umbraedit.core.project import NWProject
-    from umbraedit.formats.tomlparser import T_TomlObject
 
 logger = logging.getLogger(__name__)
 
 MAX_META_LINES = 20
+
+
+_T_Enum = TypeVar("_T_Enum", bound=Enum)
+
+
+class MetaParser(Protocol):
+    """Protocol for metadata parsers (TOML and YAML)."""
+
+    def getStr(self, section: Optional[str], option: str, default: str) -> str: ...
+    def getEnum(self, section: Optional[str], option: str, default: _T_Enum) -> _T_Enum: ...
 
 
 @dataclass
@@ -546,7 +556,7 @@ class ProjectDocument:
             raise OSError("The content folder changed since the project was opened")
         return contentIdentity
 
-    def _applyMeta(self, parser: NTomlParser) -> None:
+    def _applyMeta(self, parser: MetaParser) -> None:
         """Populate the document meta data from a parsed TOML header."""
         parent = parser.getStr(None, "parent", "")
         handle = parser.getStr(None, "handle", "")

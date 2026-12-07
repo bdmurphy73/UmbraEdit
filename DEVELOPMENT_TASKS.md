@@ -33,7 +33,7 @@
 ## PHASE 2: WRITING & ORGANIZATION (Weeks 5-8) — Daily Workflow
 
 ### Week 5: Editor Core
-- [ ] 2.1.1 Scene/Chapter editor: Markdown + YAML frontmatter metadata
+- [x] 2.1.1 Scene/Chapter editor: Markdown + YAML frontmatter metadata
 - [ ] 2.1.2 Syntax highlighting for Markdown + custom tags
 - [ ] 2.1.3 Auto-save + local version history (snapshots)
 

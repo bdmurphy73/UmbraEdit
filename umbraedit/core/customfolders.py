@@ -640,7 +640,8 @@ class CustomFolderItem(ProjectItem):
 
     def getCustomData(self, key: str) -> Any:
         """Get a custom field value."""
-        return self._custom_data.get(key, self._schema.get_field(key)?.default)
+        field = self._schema.get_field(key)
+        return self._custom_data.get(key, field.default if field else None)
 
     def setCustomData(self, key: str, value: Any) -> None:
         """Set a custom field value."""

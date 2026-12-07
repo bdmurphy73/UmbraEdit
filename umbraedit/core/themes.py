@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QPalette
+from PyQt6.QtWidgets import QWidget
 
 from umbraedit import CONFIG, SHARED
 

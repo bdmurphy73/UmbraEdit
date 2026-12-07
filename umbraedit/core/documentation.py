@@ -231,7 +231,6 @@ UmbraEdit's interface consists of several key areas:
 - Watch the [Getting Started Tutorial](tutorial_getting_started)
 - Check out [Keyboard Shortcuts](keyboard_shortcuts)
 """,
-            order=0,
             tags=["beginner", "intro"],
             version_added="1.0",
         ))
@@ -309,7 +308,6 @@ Comprehensive guide to all UmbraEdit features.
 ### Cloud Backup
 ### Accessibility
 """,
-            order=1,
             tags=["guide", "comprehensive"],
             version_added="1.0",
         ))
@@ -390,7 +388,6 @@ Complete list of keyboard shortcuts in UmbraEdit.
 
 Go to Preferences > Keyboard Shortcuts to customize any shortcut.
 """,
-            order=3,
             tags=["reference", "shortcuts"],
             version_added="1.0",
         ))

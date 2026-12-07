@@ -232,6 +232,18 @@ class GuiDocHighlighter(QSyntaxHighlighter):
         self._txtRules.append((rxRule, hlRule))
         self._cmnRules.append((rxRule, hlRule))
 
+        # Wiki Link ([[link]] or [[link|display]])
+        rxRule = REGEX_PATTERNS.wikiLink
+        hlRule = {
+            1: self._hStyles["markup"],
+            2: self._hStyles["link"],
+            3: self._hStyles["value"],
+            4: self._hStyles["markup"],
+        }
+        self._minRules.append((rxRule, hlRule))
+        self._txtRules.append((rxRule, hlRule))
+        self._cmnRules.append((rxRule, hlRule))
+
         # Shortcodes
         rxRule = REGEX_PATTERNS.shortcodePlain
         hlRule = {

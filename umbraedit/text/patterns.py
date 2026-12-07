@@ -49,6 +49,7 @@ class RegExPatterns:
     _rxStrike = re.compile(nwRegEx.FMT_ST)
     _rxMark = re.compile(nwRegEx.FMT_HL)
     _rxLink = re.compile(nwRegEx.FMT_LN)
+    _rxWikiLink = re.compile(nwRegEx.FMT_WK)
     _rxSCPlain = re.compile(nwRegEx.FMT_SC)
     _rxSCValue = re.compile(nwRegEx.FMT_SV)
     _rxAutoRep = re.compile(nwRegEx.AUTO_REP)
@@ -98,6 +99,11 @@ class RegExPatterns:
     def markdownLink(self) -> re.Pattern:
         """Markdown link style."""
         return self._rxLink
+
+    @property
+    def wikiLink(self) -> re.Pattern:
+        """Wiki link style ([[link]] or [[link|display]])."""
+        return self._rxWikiLink
 
     @property
     def shortcodePlain(self) -> re.Pattern:

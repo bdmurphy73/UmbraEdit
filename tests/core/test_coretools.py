@@ -736,7 +736,8 @@ def testCoreTools_ProjectBuilderNoScenesAndRoots(
     plotChildren = project.tree.subTree(plotRoot)
     assert len(plotChildren) > 0
     # Check that beat sheet items and subplots folder exist
-    plotChildNames = {project.tree[c].itemName for c in plotChildren}
+    plotChildren = [project.tree[c] for c in plotChildren if project.tree[c] is not None]
+    plotChildNames = {item.itemName for item in plotChildren}
     # Check for beat sheet items (direct children)
     assert "01 Opening Image" in plotChildNames
     assert "15 Final Image" in plotChildNames

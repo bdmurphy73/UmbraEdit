@@ -612,6 +612,10 @@ class nwLabels:
         nwBuildFmt.J_NWD: QT_TRANSLATE_NOOP("Constant", "JSON + UmbraEdit Markup (.json)"),
         nwBuildFmt.EPUB_VALIDATED: QT_TRANSLATE_NOOP("Constant", "EPUB 3 Validated (.epub)"),
         nwBuildFmt.PRINT_PDF: QT_TRANSLATE_NOOP("Constant", "Print PDF (Typst) (.pdf)"),
+        nwBuildFmt.EPUB3: QT_TRANSLATE_NOOP("Constant", "EPUB 3 (.epub)"),
+        nwBuildFmt.EPUB3_ACCESSIBILITY: QT_TRANSLATE_NOOP("Constant", "EPUB 3 Accessible (.epub)"),
+        nwBuildFmt.PDF_LATeX: QT_TRANSLATE_NOOP("Constant", "PDF (LaTeX) (.pdf)"),
+        nwBuildFmt.PDF_LATeX_ACCESSIBILITY: QT_TRANSLATE_NOOP("Constant", "PDF Accessible (LaTeX) (.pdf)"),
     }
     BUILD_EXT: ClassVar[dict[nwBuildFmt, str]] = {
         nwBuildFmt.ODT: ".odt",
@@ -627,6 +631,10 @@ class nwLabels:
         nwBuildFmt.J_NWD: ".json",
         nwBuildFmt.EPUB_VALIDATED: ".epub",
         nwBuildFmt.PRINT_PDF: ".pdf",
+        nwBuildFmt.EPUB3: ".epub",
+        nwBuildFmt.EPUB3_ACCESSIBILITY: ".epub",
+        nwBuildFmt.PDF_LATeX: ".pdf",
+        nwBuildFmt.PDF_LATeX_ACCESSIBILITY: ".pdf",
     }
     SHAPES_PLAIN: ClassVar[dict[nwStatusShape, str]] = {
         nwStatusShape.SQUARE: QT_TRANSLATE_NOOP("Constant", "Square"),

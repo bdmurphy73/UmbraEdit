@@ -64,6 +64,7 @@ class nwItemClass(Enum):
     METADATA = 13
     FRONT_MATTER = 14
     BACK_MATTER = 15
+    CUSTOM_FOLDER = 16
 
 
 class nwItemLayout(Enum):
@@ -222,6 +223,10 @@ class nwBuildFmt(Enum):
     J_NWD = 10
     EPUB_VALIDATED = 11
     PRINT_PDF = 12
+    EPUB3 = 13
+    EPUB3_ACCESSIBILITY = 14
+    PDF_LATeX = 13
+    PDF_LATeX_ACCESSIBILITY = 14
 
 
 class nwStatusShape(Enum):

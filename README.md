@@ -17,6 +17,9 @@ The ideas:
 3) With everything together formatting and publishing is simpler
 4) The goal is to write (human written) a novel, then use AI to help with everything else. At the end of the process there will be ePub, Paperback/Hard cover, audio versions in 10 languages.
 
+##UPDATE 12/7/2026
+I needed to add book metadata and I wanted to align front matter and back matter. This turned into a bigger project. I put the basic Level-1.txt doc into the documents folder. I want to have the entire book project in one spot. Not multiple files to make a book. Front matter items are obvious, but what about what isn't inside. The cover image, the blurb, the Amazon search terms, BISAC genre codes, etc. This update is trying to enhance the top level what is available. After this is built I have to test all the features. Yes the AI will build and run its tests. Then I will try them, find the issues and have the AI fix them. At some point, when I'm not making big changes and big fixes I will being putting every issue into github. 
+
 For more details, and how to install and use UmbraEdit, please see the main website and documentation. [UmbraTools](https://umbratools.com) 
 B.D. Murphy's website is [authorbdmurphy](https://authorbdmurphy.com)
 
@@ -64,3 +67,11 @@ This is Open Source software, and UmbraEdit is licensed under GPLv3. See the
 [GNU General Public License website](https://www.gnu.org/licenses/gpl-3.0.en.html) for more details, or consult the [License](https://github.com/bdmurphy73/UmbraEdit/blob/main/LICENSE.md)
 document. Bundled assets and their licenses are listed in the
 [Credits](https://github.com/bdmurphy73/UmbraEdit/blob/main/CREDITS.md) document.
+
+## Far future ideas
+* How do I make collaboration possible? If you want to send the book to an editor they want word with tracking on. UmbraEdit doesn't support anything like that now. It would take an export to word then import it back - I don't like that. Change tracking is the easy part right now.
+* Can this functionality be online - The data is secure online - in your storage - and you share it with a collaborator or editor. Everyone uses a common web interface.
+* If a webpage interface isn't practical how about just the storage. Each user loads the app and then points to a common line storage location to view and edit. 
+* Multiple people editing will have issues that need to be resolved, file locking, versions. How / who resolves conflicts. Roles will need to be enabled and enforced (big change). Author vs Editor vs Beta Reader (They can only add comments).	
+
+

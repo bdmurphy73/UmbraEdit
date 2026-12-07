@@ -62,16 +62,20 @@ class CrossReferenceTable(QTableWidget):
             self.tr("Context"),
         ])
 
-        self.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        self.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        self.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
-        self.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        header = self.horizontalHeader()
+        if header:
+            header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+            header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+            header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+            header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
 
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.setAlternatingRowColors(True)
         self.setShowGrid(False)
-        self.verticalHeader().setVisible(False)
+        vheader = self.verticalHeader()
+        if vheader:
+            vheader.setVisible(False)
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
 
@@ -86,7 +90,7 @@ class CrossReferenceTable(QTableWidget):
         self.insertRow(row)
 
         typeItem = QTableWidgetItem(refType)
-        typeItem.setTextAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        typeItem.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.setItem(row, 0, typeItem)
 
         refItem = QTableWidgetItem(reference)
@@ -252,24 +256,23 @@ class CrossReferencePanel(QWidget):
             return []
 
         # Iterate through all headings and their references
-        for _, heading in node.values():
+        for _, heading in node.items():  # type: ignore[attr-defined]
             for refType, refs in heading.references.items():
-                for ref in refs:
                     # Get the referenced item's info
                     tagInfo = index.getSingleTag(ref)
                     if not tagInfo[0]:
                         continue
 
-                    refHandle = tagInfo[3]
+                    refHandle = index._tagsIndex.tagHandle(ref)
                     if not refHandle:
                         continue
 
-                    refItem = SHARED.project.tree.get(refHandle, None)
+                    refItem = SHARED.project.tree[refHandle] if refHandle in SHARED.project.tree else None
                     if not refItem:
                         continue
 
                     # Get the document containing the reference
-                    docHandle = node.handle
+                    docHandle = node.handle  # type: ignore[attr-defined]
                     docTitle = SHARED.project.tree[docHandle].itemName if docHandle in SHARED.project.tree else ""
 
                     # Get context (heading title)
@@ -277,7 +280,7 @@ class CrossReferencePanel(QWidget):
 
                     refs.append({
                         "type": self._getRefTypeLabel(refType),
-                        "reference": refItem.itemName,
+                        "reference": refItem.itemName,  # type: ignore[union-attr]
                         "document": docTitle,
                         "context": context,
                         "handle": refHandle,
@@ -295,7 +298,7 @@ class CrossReferencePanel(QWidget):
         docTag = None
         node = SHARED.project.index.getItemData(tHandle)
         if node:
-            for heading in node.values():
+            for _, heading in node.items():  # type: ignore[attr-defined]
                 if heading.tag:
                     docTag = heading.tag
                     break
@@ -304,9 +307,11 @@ class CrossReferencePanel(QWidget):
             return []
 
         # Search all documents for references to this document's tag
-        for ref_tHandle, _, heading in index.iterAllHeaders():
+        for ref_tHandle, _, heading in index.iterAllHeaders():  # type: ignore[attr-defined]
             for refType, refs in heading.references.items():
-                if tHandle in refs or (hasattr(heading, "tag") and heading.tag == docTag):
+                if tHandle in refs or (
+                    hasattr(heading, "tag") and heading.tag == docTag
+                ):
                     # Found a reference to this document
                     docHandle = ref_tHandle
                     docTitle = SHARED.project.tree[docHandle].itemName if docHandle in SHARED.project.tree else ""
@@ -318,7 +323,7 @@ class CrossReferencePanel(QWidget):
                         refHandle = tagInfo[3]
                         if not refHandle:
                             continue
-                        refItem = SHARED.project.tree.get(refHandle, None)
+                        refItem = SHARED.project.tree[refHandle] if refHandle in SHARED.project.tree else None
 
                         refs.append({
                             "type": self._getRefTypeLabel(refType),

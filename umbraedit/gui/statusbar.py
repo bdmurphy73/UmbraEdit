@@ -56,6 +56,10 @@ class GuiMainStatus(QStatusBar):
         self._userIdle = False
         self._debugInfo = False
         self._focusMode = False
+        self._lastDailyProgress = 0
+        self._lastProjectProgress = 0
+        self._dailyGoalNotified = False
+        self._projectGoalNotified = False
 
         iPx = SHARED.theme.baseIconHeight
         iSz = SHARED.theme.baseIconSize
@@ -260,9 +264,18 @@ class GuiMainStatus(QStatusBar):
             self.dayProg.setValue(min(sProg, dailyTarget))
             self.dayProg.setCentreText(formatPercent(sProg, divisor=dailyTarget, prec=1))
             self.dayProg.setToolTip(self.tr("Daily Progress: {0}/{1}").format(f"{sProg:n}", f"{dailyTarget:n}"))
+            
+            # Check for daily goal notification
+            if (CONFIG.goalNotifications and not self._dailyGoalNotified 
+                and sProg >= dailyTarget and self._lastDailyProgress < dailyTarget):
+                self._showGoalNotification("daily", sProg, dailyTarget)
+                self._dailyGoalNotified = True
+            elif sProg < dailyTarget:
+                self._dailyGoalNotified = False
         else:
             self.dayReset.setVisible(False)
             self.dayProg.setVisible(False)
+            self._dailyGoalNotified = False
 
         if (projTarget := data.targetCount) > 0:
             self.projProg.setVisible(True)
@@ -270,10 +283,29 @@ class GuiMainStatus(QStatusBar):
             self.projProg.setValue(min(pProg, projTarget))
             self.projProg.setCentreText(formatPercent(pProg, divisor=projTarget, prec=1))
             self.projProg.setToolTip(self.tr("Project Progress: {0}/{1}").format(f"{pProg:n}", f"{projTarget:n}"))
+            
+            # Check for project goal notification
+            if (CONFIG.goalNotifications and not self._projectGoalNotified 
+                and pProg >= projTarget and self._lastProjectProgress < projTarget):
+                self._showGoalNotification("project", pProg, projTarget)
+                self._projectGoalNotified = True
+            elif pProg < projTarget:
+                self._projectGoalNotified = False
         else:
             self.projProg.setVisible(False)
+            self._projectGoalNotified = False
 
+        self._lastDailyProgress = sProg
+        self._lastProjectProgress = pProg
         self._updateVisibility()
+
+    def _showGoalNotification(self, goalType: str, current: int, target: int) -> None:
+        """Show a notification when a writing goal is reached."""
+        if goalType == "daily":
+            message = self.tr("Daily writing goal reached! {0}/{1} words").format(f"{current:n}", f"{target:n}")
+        else:
+            message = self.tr("Project writing goal reached! {0}/{1} words").format(f"{current:n}", f"{target:n}")
+        self.setStatusMessage(message, "success")
 
     def updateTime(self, idleTime: float = 0.0) -> None:
         """Update the session clock."""

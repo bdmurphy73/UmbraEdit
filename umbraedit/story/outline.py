@@ -67,16 +67,18 @@ from PyQt6.QtWidgets import (
 from umbraedit import CONFIG, SHARED
 from umbraedit.common import simplified
 from umbraedit.constants import nwKeyWords, nwLabels, nwUnicode, trConst, trLabel, trUnit
-from umbraedit.enum import nwComment, nwDocMode, nwStdLabel, nwStdUnit, nwToolButton
+from umbraedit.enum import nwChange, nwComment, nwDocMode, nwStdLabel, nwStdUnit, nwToolButton
 from umbraedit.extensions.configlayout import NFixedPage
 from umbraedit.extensions.modified import NComboBox, NSpinBox, NTreeView
 from umbraedit.extensions.switch import NSwitch
 from umbraedit.models.outlinemodel import OutlineModel
 from umbraedit.story.storysettings import (
+    BeatSheetViewSettings,
     COMMENT_SYNOPSIS,
     MAX_COLUMN_KEYS,
     OutlineColumn,
     OutlineViewSettings,
+    PlotBoardViewSettings,
     newColumnID,
 )
 from umbraedit.story.storyviewbase import GuiStorySettingsBase, GuiStoryViewBase
@@ -162,6 +164,30 @@ class GuiStoryOutlineView(GuiStoryViewBase):
     def setHighlight(self, tags: set[str]) -> None:
         """Set the reference tag keys to highlight."""
         self.outlineContent.setHighlight(tags)
+
+    def indexHasAppeared(self) -> None:
+        """Handle index availability."""
+        self.outlineContent.indexHasAppeared()
+
+    def indexWasCleared(self) -> None:
+        """Handle index clearing."""
+        self.outlineContent.indexWasCleared()
+
+    def updateChangedTags(self, tagKeys: set[str]) -> None:
+        """Handle tag changes."""
+        self.outlineContent.updateChangedTags(tagKeys)
+
+    def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
+        """Handle project item changes."""
+        self.outlineContent.onProjectItemChanged(tHandle, change)
+
+    def openProjectTasks(self) -> None:
+        """Run open project tasks."""
+        self.outlineContent.openProjectTasks()
+
+    def closeProjectTasks(self) -> None:
+        """Run close project tasks."""
+        self.outlineContent.closeProjectTasks()
 
     def settingsDialog(self) -> type[GuiStorySettingsBase]:
         """Return the settings dialog class of the view."""
@@ -347,6 +373,647 @@ class GuiOutlineViewSettings(GuiStorySettingsBase):
         # Columns
         if isinstance(settings, OutlineViewSettings):  # pragma: no branch
             settings.setColumns(self.columnsPage.columns())
+
+
+class GuiBeatSheetSettings(GuiStorySettingsBase):
+    """GUI: Beat Sheet View Settings Dialog."""
+
+    def __init__(self, parent: GuiMain, settings: BeatSheetViewSettings) -> None:
+        super().__init__(parent, settings)
+        self.setTitle(self.tr("Beat Sheet View Settings"))
+
+    def buildForm(self) -> None:
+        """Build the form."""
+        section = self.FORM_SECTION
+        settings = self._settings
+
+        iPx = SHARED.theme.baseIconHeight
+        self.sidebar.addLabel(self.tr("General"))
+
+        # Appearance
+        # ==========
+
+        title = settings.getLabel("beatsheet.grpAppearance")
+        section += 1
+        self.sidebar.addButton(title, section)
+        self.form.addGroupLabel(title, section)
+
+        self.showProgress = NSwitch(self, height=iPx)
+        self.showStatus = NSwitch(self, height=iPx)
+        self.showSceneLinks = NSwitch(self, height=iPx)
+        self.showNotes = NSwitch(self, height=iPx)
+
+        self.form.addRow(settings.getLabel("beatsheet.showProgress"), self.showProgress)
+        self.form.addRow(settings.getLabel("beatsheet.showStatus"), self.showStatus)
+        self.form.addRow(settings.getLabel("beatsheet.showSceneLinks"), self.showSceneLinks)
+        self.form.addRow(settings.getLabel("beatsheet.showNotes"), self.showNotes)
+
+        # Finalise
+        self.form.finalise()
+
+    def loadSettings(self) -> None:
+        """Populate the settings."""
+        settings = self._settings
+
+        self.showProgress.setChecked(settings.getBool("beatsheet.showProgress"))
+        self.showStatus.setChecked(settings.getBool("beatsheet.showStatus"))
+        self.showSceneLinks.setChecked(settings.getBool("beatsheet.showSceneLinks"))
+        self.showNotes.setChecked(settings.getBool("beatsheet.showNotes"))
+
+    def saveSettings(self) -> None:
+        """Save the settings."""
+        settings = self._settings
+
+        settings.setValue("beatsheet.showProgress", self.showProgress.isChecked())
+        settings.setValue("beatsheet.showStatus", self.showStatus.isChecked())
+        settings.setValue("beatsheet.showSceneLinks", self.showSceneLinks.isChecked())
+        settings.setValue("beatsheet.showNotes", self.showNotes.isChecked())
+
+
+class GuiPlotBoardSettings(GuiStorySettingsBase):
+    """GUI: Plot Board View Settings Dialog."""
+
+    def __init__(self, parent: GuiMain, settings: PlotBoardViewSettings) -> None:
+        super().__init__(parent, settings)
+        self.setTitle(self.tr("Plot Board View Settings"))
+
+    def buildForm(self) -> None:
+        """Build the form."""
+        section = self.FORM_SECTION
+        settings = self._settings
+
+        iPx = SHARED.theme.baseIconHeight
+        self.sidebar.addLabel(self.tr("General"))
+
+        # Appearance
+        # ==========
+
+        title = settings.getLabel("plotboard.grpAppearance")
+        section += 1
+        self.sidebar.addButton(title, section)
+        self.form.addGroupLabel(title, section)
+
+        self.showItemCount = NSwitch(self, height=iPx)
+        self.compactMode = NSwitch(self, height=iPx)
+
+        self.form.addRow(settings.getLabel("plotboard.showItemCount"), self.showItemCount)
+        self.form.addRow(settings.getLabel("plotboard.compactMode"), self.compactMode)
+
+        # Finalise
+        self.form.finalise()
+
+    def loadSettings(self) -> None:
+        """Populate the settings."""
+        settings = self._settings
+
+        self.showItemCount.setChecked(settings.getBool("plotboard.showItemCount"))
+        self.compactMode.setChecked(settings.getBool("plotboard.compactMode"))
+
+    def saveSettings(self) -> None:
+        """Save the settings."""
+        settings = self._settings
+
+        settings.setValue("plotboard.showItemCount", self.showItemCount.isChecked())
+        settings.setValue("plotboard.compactMode", self.compactMode.isChecked())
+
+
+class GuiTimelineSettings(GuiStorySettingsBase):
+    """GUI: Timeline View Settings Dialog."""
+
+    def __init__(self, parent: GuiMain, settings: TimelineViewSettings) -> None:
+        super().__init__(parent, settings)
+        self.setTitle(self.tr("Timeline View Settings"))
+
+    def buildForm(self) -> None:
+        """Build the form."""
+        section = self.FORM_SECTION
+        settings = self._settings
+
+        iPx = SHARED.theme.baseIconHeight
+        self.sidebar.addLabel(self.tr("General"))
+
+        # Appearance
+        # ==========
+
+        title = settings.getLabel("timeline.grpAppearance")
+        section += 1
+        self.sidebar.addButton(title, section)
+        self.form.addGroupLabel(title, section)
+
+        self.timeScale = QComboBox(self)
+        self.timeScale.addItems([self.tr("Days"), self.tr("Chapters"), self.tr("Scenes")])
+        self.timeScale.setCurrentText(settings.getValue("timeline.timeScale", "days").capitalize())
+        self.timeScale.currentTextChanged.connect(lambda t: settings.setValue("timeline.timeScale", t.lower()))
+
+        self.showTrackLabels = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.showTrackLabels.setChecked(settings.getBool("timeline.showTrackLabels"))
+
+        self.form.addRow(settings.getLabel("timeline.timeScale"), self.timeScale)
+        self.form.addRow(settings.getLabel("timeline.showTrackLabels"), self.showTrackLabels)
+
+        # Finalise
+        self.form.finalise()
+
+    def loadSettings(self) -> None:
+        """Populate the settings."""
+        settings = self._settings
+
+        self.timeScale.setCurrentText(settings.getValue("timeline.timeScale", "days").capitalize())
+        self.showTrackLabels.setChecked(settings.getBool("timeline.showTrackLabels"))
+
+    def saveSettings(self) -> None:
+        """Save the settings."""
+        settings = self._settings
+
+        settings.setValue("timeline.timeScale", self.timeScale.currentText().lower())
+        settings.setValue("timeline.showTrackLabels", self.showTrackLabels.isChecked())
+
+
+class GuiCharacterArcSettings(GuiStorySettingsBase):
+    """GUI: Character Arc View Settings Dialog."""
+
+    def __init__(self, parent: GuiMain, settings: CharacterArcViewSettings) -> None:
+        super().__init__(parent, settings)
+        self.setTitle(self.tr("Character Arc View Settings"))
+
+    def buildForm(self) -> None:
+        """Build the form."""
+        section = self.FORM_SECTION
+        settings = self._settings
+
+        iPx = SHARED.theme.baseIconHeight
+        self.sidebar.addLabel(self.tr("General"))
+
+        # Appearance
+        # ==========
+
+        title = settings.getLabel("characterarc.grpAppearance")
+        section += 1
+        self.sidebar.addButton(title, section)
+        self.form.addGroupLabel(title, section)
+
+        self.showArcs = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.showEmotionalBeats = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.highlightConflicts = NSwitch(self, height=SHARED.theme.baseIconHeight)
+
+        self.form.addRow(settings.getLabel("characterarc.showArcs"), self.showArcs)
+        self.form.addRow(settings.getLabel("characterarc.showEmotionalBeats"), self.showEmotionalBeats)
+        self.form.addRow(settings.getLabel("characterarc.highlightConflicts"), self.highlightConflicts)
+
+        # Finalise
+        self.form.finalise()
+
+    def loadSettings(self) -> None:
+        """Populate the settings."""
+        settings = self._settings
+
+        self.showArcs.setChecked(settings.getBool("characterarc.showArcs"))
+        self.showEmotionalBeats.setChecked(settings.getBool("characterarc.showEmotionalBeats"))
+        self.highlightConflicts.setChecked(settings.getBool("characterarc.highlightConflicts"))
+
+    def saveSettings(self) -> None:
+        """Save the settings."""
+        settings = self._settings
+
+        settings.setValue("characterarc.showArcs", self.showArcs.isChecked())
+        settings.setValue("characterarc.showEmotionalBeats", self.showEmotionalBeats.isChecked())
+        settings.setValue("characterarc.highlightConflicts", self.highlightConflicts.isChecked())
+
+
+class GuiConflictDetectorSettings(GuiStorySettingsBase):
+    """GUI: Conflict Detector View Settings Dialog."""
+
+    def __init__(self, parent: GuiMain, settings: ConflictDetectorViewSettings) -> None:
+        super().__init__(parent, settings)
+        self.setTitle(self.tr("Conflict Detector View Settings"))
+
+    def buildForm(self) -> None:
+        """Build the form."""
+        section = self.FORM_SECTION
+        settings = self._settings
+
+        iPx = SHARED.theme.baseIconHeight
+        self.sidebar.addLabel(self.tr("General"))
+
+        # Appearance
+        # ==========
+
+        title = settings.getLabel("conflictdetector.grpAppearance")
+        section += 1
+        self.sidebar.addButton(title, section)
+        self.form.addGroupLabel(title, section)
+
+        self.enabled = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.showOverlaps = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.showLocationConflicts = NSwitch(self, height=SHARED.theme.baseIconHeight)
+
+        self.form.addRow(settings.getLabel("conflictdetector.enabled"), self.enabled)
+        self.form.addRow(settings.getLabel("conflictdetector.showOverlaps"), self.showOverlaps)
+        self.form.addRow(settings.getLabel("conflictdetector.showLocationConflicts"), self.showLocationConflicts)
+
+        # Finalise
+        self.form.finalise()
+
+    def loadSettings(self) -> None:
+        """Populate the settings."""
+        settings = self._settings
+
+        self.enabled.setChecked(settings.getBool("conflictdetector.enabled"))
+        self.showOverlaps.setChecked(settings.getBool("conflictdetector.showOverlaps"))
+        self.showLocationConflicts.setChecked(settings.getBool("conflictdetector.showLocationConflicts"))
+
+    def saveSettings(self) -> None:
+        """Save the settings."""
+        settings = self._settings
+
+        settings.setValue("conflictdetector.enabled", self.enabled.isChecked())
+        settings.setValue("conflictdetector.showOverlaps", self.showOverlaps.isChecked())
+        settings.setValue("conflictdetector.showLocationConflicts", self.showLocationConflicts.isChecked())
+
+
+class GuiTimelineSettings(GuiStorySettingsBase):
+    """GUI: Timeline View Settings Dialog."""
+
+    def __init__(self, parent: GuiMain, settings: TimelineViewSettings) -> None:
+        super().__init__(parent, settings)
+        self.setTitle(self.tr("Timeline View Settings"))
+
+    def buildForm(self) -> None:
+        """Build the form."""
+        section = self.FORM_SECTION
+        settings = self._settings
+
+        iPx = SHARED.theme.baseIconHeight
+        self.sidebar.addLabel(self.tr("General"))
+
+        # Appearance
+        # ==========
+
+        title = settings.getLabel("timeline.grpAppearance")
+        section += 1
+        self.sidebar.addButton(title, section)
+        self.form.addGroupLabel(title, section)
+
+        self.timeScale = QComboBox(self)
+        self.timeScale.addItems([self.tr("Days"), self.tr("Chapters"), self.tr("Scenes")])
+        self.timeScale.setCurrentText(settings.getValue("timeline.timeScale", "days").capitalize())
+        self.timeScale.currentTextChanged.connect(lambda t: settings.setValue("timeline.timeScale", t.lower()))
+
+        self.showTrackLabels = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.showTrackLabels.setChecked(settings.getBool("timeline.showTrackLabels"))
+
+        self.form.addRow(settings.getLabel("timeline.timeScale"), self.timeScale)
+        self.form.addRow(settings.getLabel("timeline.showTrackLabels"), self.showTrackLabels)
+
+        # Finalise
+        self.form.finalise()
+
+    def loadSettings(self) -> None:
+        """Populate the settings."""
+        settings = self._settings
+
+        self.timeScale.setCurrentText(settings.getValue("timeline.timeScale", "days").capitalize())
+        self.showTrackLabels.setChecked(settings.getBool("timeline.showTrackLabels"))
+
+    def saveSettings(self) -> None:
+        """Save the settings."""
+        settings = self._settings
+
+        settings.setValue("timeline.timeScale", self.timeScale.currentText().lower())
+        settings.setValue("timeline.showTrackLabels", self.showTrackLabels.isChecked())
+
+
+class GuiCharacterArcSettings(GuiStorySettingsBase):
+    """GUI: Character Arc View Settings Dialog."""
+
+    def __init__(self, parent: GuiMain, settings: CharacterArcViewSettings) -> None:
+        super().__init__(parent, settings)
+        self.setTitle(self.tr("Character Arc View Settings"))
+
+    def buildForm(self) -> None:
+        """Build the form."""
+        section = self.FORM_SECTION
+        settings = self._settings
+
+        iPx = SHARED.theme.baseIconHeight
+        self.sidebar.addLabel(self.tr("General"))
+
+        # Appearance
+        # ==========
+
+        title = settings.getLabel("characterarc.grpAppearance")
+        section += 1
+        self.sidebar.addButton(title, section)
+        self.form.addGroupLabel(title, section)
+
+        self.showArcs = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.showEmotionalBeats = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.highlightConflicts = NSwitch(self, height=SHARED.theme.baseIconHeight)
+
+        self.form.addRow(settings.getLabel("characterarc.showArcs"), self.showArcs)
+        self.form.addRow(settings.getLabel("characterarc.showEmotionalBeats"), self.showEmotionalBeats)
+        self.form.addRow(settings.getLabel("characterarc.highlightConflicts"), self.highlightConflicts)
+
+        # Finalise
+        self.form.finalise()
+
+    def loadSettings(self) -> None:
+        """Populate the settings."""
+        settings = self._settings
+
+        self.showArcs.setChecked(settings.getBool("characterarc.showArcs"))
+        self.showEmotionalBeats.setChecked(settings.getBool("characterarc.showEmotionalBeats"))
+        self.highlightConflicts.setChecked(settings.getBool("characterarc.highlightConflicts"))
+
+    def saveSettings(self) -> None:
+        """Save the settings."""
+        settings = self._settings
+
+        settings.setValue("characterarc.showArcs", self.showArcs.isChecked())
+        settings.setValue("characterarc.showEmotionalBeats", self.showEmotionalBeats.isChecked())
+        settings.setValue("characterarc.highlightConflicts", self.highlightConflicts.isChecked())
+
+
+class GuiConflictDetectorSettings(GuiStorySettingsBase):
+    """GUI: Conflict Detector View Settings Dialog."""
+
+    def __init__(self, parent: GuiMain, settings: ConflictDetectorViewSettings) -> None:
+        super().__init__(parent, settings)
+        self.setTitle(self.tr("Conflict Detector View Settings"))
+
+    def buildForm(self) -> None:
+        """Build the form."""
+        section = self.FORM_SECTION
+        settings = self._settings
+
+        iPx = SHARED.theme.baseIconHeight
+        self.sidebar.addLabel(self.tr("General"))
+
+        # Appearance
+        # ==========
+
+        title = settings.getLabel("conflictdetector.grpAppearance")
+        section += 1
+        self.sidebar.addButton(title, section)
+        self.form.addGroupLabel(title, section)
+
+        self.enabled = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.showOverlaps = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.showLocationConflicts = NSwitch(self, height=SHARED.theme.baseIconHeight)
+
+        self.form.addRow(settings.getLabel("conflictdetector.enabled"), self.enabled)
+        self.form.addRow(settings.getLabel("conflictdetector.showOverlaps"), self.showOverlaps)
+        self.form.addRow(settings.getLabel("conflictdetector.showLocationConflicts"), self.showLocationConflicts)
+
+        # Finalise
+        self.form.finalise()
+
+    def loadSettings(self) -> None:
+        """Populate the settings."""
+        settings = self._settings
+
+        self.enabled.setChecked(settings.getBool("conflictdetector.enabled"))
+        self.showOverlaps.setChecked(settings.getBool("conflictdetector.showOverlaps"))
+        self.showLocationConflicts.setChecked(settings.getBool("conflictdetector.showLocationConflicts"))
+
+    def saveSettings(self) -> None:
+        """Save the settings."""
+        settings = self._settings
+
+        settings.setValue("conflictdetector.enabled", self.enabled.isChecked())
+        settings.setValue("conflictdetector.showOverlaps", self.showOverlaps.isChecked())
+        settings.setValue("conflictdetector.showLocationConflicts", self.showLocationConflicts.isChecked())
+
+
+class GuiRelationshipMapSettings(GuiStorySettingsBase):
+    """GUI: Relationship Map View Settings Dialog."""
+
+    def __init__(self, parent: GuiMain, settings: RelationshipMapViewSettings) -> None:
+        super().__init__(parent, settings)
+        self.setTitle(self.tr("Relationship Map View Settings"))
+
+    def buildForm(self) -> None:
+        """Build the form."""
+        section = self.FORM_SECTION
+        settings = self._settings
+
+        iPx = SHARED.theme.baseIconHeight
+        self.sidebar.addLabel(self.tr("General"))
+
+        # Appearance
+        # ==========
+
+        title = settings.getLabel("relationshipmap.grpAppearance")
+        section += 1
+        self.sidebar.addButton(title, section)
+        self.form.addGroupLabel(title, section)
+
+        self.showNodes = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.showEdges = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.autoLayout = NSwitch(self, height=SHARED.theme.baseIconHeight)
+
+        self.form.addRow(settings.getLabel("relationshipmap.showNodes"), self.showNodes)
+        self.form.addRow(settings.getLabel("relationshipmap.showEdges"), self.showEdges)
+        self.form.addRow(settings.getLabel("relationshipmap.autoLayout"), self.autoLayout)
+
+        # Finalise
+        self.form.finalise()
+
+    def loadSettings(self) -> None:
+        """Populate the settings."""
+        settings = self._settings
+
+        self.showNodes.setChecked(settings.getBool("relationshipmap.showNodes"))
+        self.showEdges.setChecked(settings.getBool("relationshipmap.showEdges"))
+        self.autoLayout.setChecked(settings.getBool("relationshipmap.autoLayout"))
+
+    def saveSettings(self) -> None:
+        """Save the settings."""
+        settings = self._settings
+
+        settings.setValue("relationshipmap.showNodes", self.showNodes.isChecked())
+        settings.setValue("relationshipmap.showEdges", self.showEdges.isChecked())
+        settings.setValue("relationshipmap.autoLayout", self.autoLayout.isChecked())
+
+
+class GuiStoryBibleSettings(GuiStorySettingsBase):
+    """GUI: Story Bible View Settings Dialog."""
+
+    def __init__(self, parent: GuiMain, settings: StoryBibleViewSettings) -> None:
+        super().__init__(parent, settings)
+        self.setTitle(self.tr("Story Bible View Settings"))
+
+    def buildForm(self) -> None:
+        """Build the form."""
+        section = self.FORM_SECTION
+        settings = self._settings
+
+        iPx = SHARED.theme.baseIconHeight
+        self.sidebar.addLabel(self.tr("General"))
+
+        # Appearance
+        # ==========
+
+        title = settings.getLabel("storybible.grpAppearance")
+        section += 1
+        self.sidebar.addButton(title, section)
+        self.form.addGroupLabel(title, section)
+
+        self.showCharacters = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.showLocations = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.showEntities = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.showObjects = NSwitch(self, height=SHARED.theme.baseIconHeight)
+
+        self.form.addRow(settings.getLabel("storybible.showCharacters"), self.showCharacters)
+        self.form.addRow(settings.getLabel("storybible.showLocations"), self.showLocations)
+        self.form.addRow(settings.getLabel("storybible.showEntities"), self.showEntities)
+        self.form.addRow(settings.getLabel("storybible.showObjects"), self.showObjects)
+
+        # Finalise
+        self.form.finalise()
+
+    def loadSettings(self) -> None:
+        """Populate the settings."""
+        settings = self._settings
+
+        self.showCharacters.setChecked(settings.getBool("storybible.showCharacters"))
+        self.showLocations.setChecked(settings.getBool("storybible.showLocations"))
+        self.showEntities.setChecked(settings.getBool("storybible.showEntities"))
+        self.showObjects.setChecked(settings.getBool("storybible.showObjects"))
+
+    def saveSettings(self) -> None:
+        """Save the settings."""
+        settings = self._settings
+
+        settings.setValue("storybible.showCharacters", self.showCharacters.isChecked())
+        settings.setValue("storybible.showLocations", self.showLocations.isChecked())
+        settings.setValue("storybible.showEntities", self.showEntities.isChecked())
+        settings.setValue("storybible.showObjects", self.showObjects.isChecked())
+
+
+class GuiPlotThreadHeatmapSettings(GuiStorySettingsBase):
+    """GUI: Plot Thread Heatmap View Settings Dialog."""
+
+    def __init__(self, parent: GuiMain, settings: PlotThreadHeatmapViewSettings) -> None:
+        super().__init__(parent, settings)
+        self.setTitle(self.tr("Plot Thread Heatmap View Settings"))
+
+    def buildForm(self) -> None:
+        """Build the form."""
+        section = self.FORM_SECTION
+        settings = self._settings
+
+        iPx = SHARED.theme.baseIconHeight
+        self.sidebar.addLabel(self.tr("General"))
+
+        # Appearance
+        # ==========
+
+        title = settings.getLabel("plotthreadheatmap.grpAppearance")
+        section += 1
+        self.sidebar.addButton(title, section)
+        self.form.addGroupLabel(title, section)
+
+        self.showDensity = NSwitch(self, height=SHARED.theme.baseIconHeight)
+        self.colorScheme = QComboBox(self)
+        self.colorScheme.addItems(["Viridis", "Plasma", "Inferno", "Magma", "Cividis", "Hot", "Cool"])
+        self.colorScheme.setCurrentText(settings.getValue("plotthreadheatmap.colorScheme", "viridis").capitalize())
+        self.colorScheme.currentTextChanged.connect(lambda s: settings.setValue("plotthreadheatmap.colorScheme", s.lower()))
+
+        self.form.addRow(settings.getLabel("plotthreadheatmap.showDensity"), self.showDensity)
+        self.form.addRow(settings.getLabel("plotthreadheatmap.colorScheme"), self.colorScheme)
+
+        # Finalise
+        self.form.finalise()
+
+    def loadSettings(self) -> None:
+        """Populate the settings."""
+        settings = self._settings
+
+        self.showDensity.setChecked(settings.getBool("plotthreadheatmap.showDensity"))
+        self.colorScheme.setCurrentText(settings.getValue("plotthreadheatmap.colorScheme", "viridis").capitalize())
+
+    def saveSettings(self) -> None:
+        """Save the settings."""
+        settings = self._settings
+
+        settings.setValue("plotthreadheatmap.showDensity", self.showDensity.isChecked())
+        settings.setValue("plotthreadheatmap.colorScheme", self.colorScheme.currentText().lower())
+
+
+class _PlotBoardColumn(QWidget):
+    """A single Kanban column widget."""
+
+    def __init__(self, parent: QWidget, colData: dict, boardView) -> None:
+        super().__init__(parent)
+
+        self._colData = colData
+        self._boardView = boardView
+
+        self.setMinimumWidth(250)
+        self.setMaximumWidth(350)
+
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(4, 4, 4, 4)
+        self._layout.setSpacing(4)
+
+        # Column header
+        self._header = QLabel(colData.get("title", ""))
+        self._header.setFont(SHARED.theme.guiFontB)
+        self._header.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._header.setStyleSheet("""
+            QLabel {
+                background-color: palette(alternate-base);
+                border: 1px solid palette(mid);
+                border-radius: 4px;
+                padding: 4px;
+            }
+        """)
+        self._layout.addWidget(self._header)
+
+        # Items list
+        self._list = QTreeWidget()
+        self._list.setHeaderHidden(True)
+        self._list.setRootIsDecorated(False)
+        self._list.setIndentation(0)
+        self._list.setSelectionMode(QTreeWidget.SelectionMode.SingleSelection)
+        self._list.setDragDropMode(QTreeWidget.DragDropMode.InternalMove)
+        self._list.setAcceptDrops(True)
+        self._list.setDragEnabled(True)
+        self._list.setDefaultDropAction(Qt.DropAction.MoveAction)
+
+        self._layout.addWidget(self._list, 1)
+
+        # Add item button
+        self._btnAdd = NPushButton(self, self.tr("+ Add Item"), SHARED.theme.toolButtonIconSize, "add:add")
+        self._btnAdd.clicked.connect(self._addItem)
+        self._layout.addWidget(self._btnAdd)
+
+        # Populate items
+        for itemData in colData.get("items", []):
+            self._addItemToList(itemData)
+
+    @property
+    def widget(self) -> QWidget:
+        return self
+
+    def _addItem(self) -> None:
+        """Add a new item to this column."""
+        from umbraedit.dialogs.editlabel import GuiEditLabel
+        label, ok = GuiEditLabel.getLabel(self, self.tr("New Item"), self.tr("Item Name:"))
+        if ok and label:
+            item = QTreeWidgetItem()
+            item.setText(0, label)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsDragEnabled)
+            self._list.addTopLevelItem(item)
+            self._colData.setdefault("items", []).append({"label": label})
+            self._boardView._settings._changed = True
+
+    def _addItemToList(self, itemData: dict) -> None:
+        item = QTreeWidgetItem()
+        item.setText(0, itemData.get("label", ""))
+        item.setFlags(item.flags() | Qt.ItemFlag.ItemIsDragEnabled)
+        self._list.addTopLevelItem(item)
 
 
 class _ColumnsPage(NFixedPage):
@@ -814,6 +1481,36 @@ class GuiStoryOutlineTree(NTreeView):
             painter.fillRect(edge, node.style.border)
 
         super().drawRow(painter, option, index)
+
+    ##
+    #  Signal Handlers
+    ##
+
+    def indexHasAppeared(self) -> None:
+        """Handle index availability."""
+        self._built = False
+        self.refresh(None, force=True)
+
+    def indexWasCleared(self) -> None:
+        """Handle index clearing."""
+        self.clear()
+
+    def updateChangedTags(self, tagKeys: set[str]) -> None:
+        """Handle tag changes."""
+        self.setHighlight(tagKeys)
+
+    def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
+        """Handle project item changes."""
+        self._built = False
+        self.refresh(None, force=True)
+
+    def openProjectTasks(self) -> None:
+        """Run open project tasks."""
+        self.refresh(None, force=True)
+
+    def closeProjectTasks(self) -> None:
+        """Run close project tasks."""
+        self.clear()
 
     ##
     #  Internal Functions

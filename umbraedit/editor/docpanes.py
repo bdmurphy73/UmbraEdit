@@ -53,6 +53,8 @@ from umbraedit.editor.editor import GuiDocEditor
 from umbraedit.editor.viewer import GuiDocViewer
 from umbraedit.editor.viewerpanel import GuiDocViewerPanel
 from umbraedit.enum import nwDocAction, nwDocInsert, nwDocMode, nwView
+from umbraedit.story.outline import GuiStoryOutlineView
+from umbraedit.story.storysettings import OutlineViewSettings, StoryViewCollection
 
 if TYPE_CHECKING:
     from umbraedit.core.imageimport import ImportedImage
@@ -73,13 +75,22 @@ class GuiDocPanes(QWidget):
 
         # Internal State
         self._switchingDocument = False
+        self._rightPaneMode = "viewer"  # "viewer" or "outline"
 
         # Components
         self.docEditor = GuiDocEditor(self)
         self.docViewer = GuiDocViewer(self)
         self.docViewerPanel = GuiDocViewerPanel(self)
 
-        # Viewer Splitter
+        # Outline view settings
+        views = StoryViewCollection(SHARED.project)
+        outlineSettings = views.getStoryView("outline")
+        if outlineSettings is None:
+            outlineSettings = OutlineViewSettings()
+            views.setStoryView(outlineSettings)
+        self.outlineView = GuiStoryOutlineView(self, outlineSettings)
+
+        # Viewer Splitter (vertical: viewer + viewer panel)
         self.splitView = QSplitter(Qt.Orientation.Vertical, self)
         self.splitView.addWidget(self.docViewer)
         self.splitView.addWidget(self.docViewerPanel)
@@ -89,10 +100,20 @@ class GuiDocPanes(QWidget):
         self.splitView.setCollapsible(0, False)
         self.splitView.setCollapsible(1, False)
 
-        # Main Splitter
+        # Outline Splitter (vertical: outline + viewer panel)
+        self.splitOutline = QSplitter(Qt.Orientation.Vertical, self)
+        self.splitOutline.addWidget(self.outlineView)
+        self.splitOutline.addWidget(self.docViewerPanel)
+        self.splitOutline.setHandleWidth(4)
+        self.splitOutline.setOpaqueResize(False)
+        self.splitOutline.setSizes(CONFIG.viewPanePos)
+        self.splitOutline.setCollapsible(0, False)
+        self.splitOutline.setCollapsible(1, False)
+
+        # Main Splitter (horizontal: editor + right pane)
         self.splitMain = QSplitter(Qt.Orientation.Horizontal, self)
         self.splitMain.addWidget(self.docEditor)
-        self.splitMain.addWidget(self.splitView)
+        self.splitMain.addWidget(self.splitView)  # Start with viewer
         self.splitMain.setOpaqueResize(False)
         self.splitMain.setHandleWidth(4)
         self.splitMain.setCollapsible(0, False)
@@ -100,6 +121,7 @@ class GuiDocPanes(QWidget):
 
         # Editor / Viewer Default State
         self.splitView.setVisible(False)
+        self.splitOutline.setVisible(False)
         self.docEditor.closeSearch()
 
         # Assemble
@@ -113,14 +135,18 @@ class GuiDocPanes(QWidget):
         SHARED.indexAvailable.connect(self.docEditor.indexHasAppeared)
         SHARED.indexAvailable.connect(self.docViewer.indexHasAppeared)
         SHARED.indexAvailable.connect(self.docViewerPanel.indexHasAppeared)
+        SHARED.indexAvailable.connect(self.outlineView.indexHasAppeared)
         SHARED.indexChangedRefs.connect(self.docViewerPanel.updateChangedRefs)
         SHARED.indexChangedTags.connect(self.docEditor.updateChangedTags)
         SHARED.indexChangedTags.connect(self.docViewer.updateChangedTags)
         SHARED.indexChangedTags.connect(self.docViewerPanel.updateChangedTags)
+        SHARED.indexChangedTags.connect(self.outlineView.updateChangedTags)
         SHARED.indexCleared.connect(self.docViewerPanel.indexWasCleared)
+        SHARED.indexCleared.connect(self.outlineView.indexWasCleared)
         SHARED.projectItemChanged.connect(self.docEditor.onProjectItemChanged)
         SHARED.projectItemChanged.connect(self.docViewer.onProjectItemChanged)
         SHARED.projectItemChanged.connect(self.docViewerPanel.onProjectItemChanged)
+        SHARED.projectItemChanged.connect(self.outlineView.onProjectItemChanged)
         SHARED.spellLanguageChanged.connect(self.docEditor.processSpellCheckChange)
         SHARED.statusLabelsChanged.connect(self.docViewerPanel.updateStatusLabels)
 
@@ -139,6 +165,8 @@ class GuiDocPanes(QWidget):
 
         self.docViewerPanel.loadDocumentTagRequest.connect(self._followTag)
         self.docViewerPanel.openDocumentRequest.connect(self.openDocumentInMode)
+
+        self.outlineView.openDocumentRequest.connect(self.openDocumentInMode)
 
     ##
     #  Class Methods
@@ -163,6 +191,7 @@ class GuiDocPanes(QWidget):
             self.docEditor.initEditor()
         if update.viewer or update.syntax or update.theme:
             self.docViewer.initViewer()
+            self.outlineView.initSettings()
         if update.viewport:
             if not update.editor:
                 self.docEditor.initViewport()
@@ -172,30 +201,44 @@ class GuiDocPanes(QWidget):
             self.docEditor.initSettings(updateVimMode=update.vim)
         if not update.viewer:
             self.docViewer.initSettings()
+            self.outlineView.initSettings()
 
     def saveLayout(self) -> None:
         """Save the layout state to config."""
         if not SHARED.focusMode and self.docViewerPanel.isVisible():
-            CONFIG.viewPanePos = self.splitView.sizes()
+            if self._rightPaneMode == "viewer":
+                CONFIG.viewPanePos = self.splitView.sizes()
+            else:
+                CONFIG.viewPanePos = self.splitOutline.sizes()
         CONFIG.showViewerPanel = self.docViewerPanel.isVisible()
 
     def setFocusMode(self, focusMode: bool) -> None:
         """Show or hide pane elements for focus mode."""
         self.docEditor.docFooter.setVisible(not (focusMode and CONFIG.hideFocusFooter))
         self.docEditor.docHeader.setFocusMode(focusMode)
-        self.splitView.setVisible(not focusMode and self.docViewer.docHandle is not None)
+        if self._rightPaneMode == "viewer":
+            self.splitView.setVisible(not focusMode and self.docViewer.docHandle is not None)
+        else:
+            self.splitOutline.setVisible(not focusMode and self.outlineView.isVisible())
 
     def cycleFocus(self) -> None:
-        """Move focus to the viewer if the editor has it, otherwise to the editor."""
-        if self.splitView.isVisible() and self.docEditor.anyFocus():
-            self.docViewer.setFocus()
+        """Move focus to the viewer/outline if the editor has it, otherwise to the editor."""
+        if self._rightPaneMode == "viewer":
+            if self.splitView.isVisible() and self.docEditor.anyFocus():
+                self.docViewer.setFocus()
+            else:
+                self.docEditor.setFocus()
         else:
-            self.docEditor.setFocus()
+            if self.splitOutline.isVisible() and self.docEditor.anyFocus():
+                self.outlineView.setFocus()
+            else:
+                self.docEditor.setFocus()
 
     def openProjectTasks(self) -> None:
         """Run open project tasks, and restore the last open documents."""
         self.docEditor.toggleSpellCheck(SHARED.project.data.spellCheck)
         self.docViewerPanel.openProjectTasks()
+        self.outlineView.openProjectTasks()
         self.mainGui.imageAssets.refreshAssets()
 
         # If no document was recorded, open the first one found
@@ -220,6 +263,7 @@ class GuiDocPanes(QWidget):
         self.docViewer.clearNavHistory()
         self.closeViewerPanel(byUser=False)
         self.docViewerPanel.closeProjectTasks()
+        self.outlineView.closeProjectTasks()
         self.mainGui.imageAssets.clearAssets()
 
     ##
@@ -702,7 +746,7 @@ class GuiDocPanes(QWidget):
     def viewDocument(
         self, tHandle: Optional[str] = None, sTitle: Optional[str] = None, changeFocus: bool = False
     ) -> None:
-        """Load a document for viewing in the view panel."""
+        """Load a document for viewing in the view panel (viewer or outline)."""
         if not SHARED.hasProject:
             logger.error("No project open")
             return
@@ -733,11 +777,35 @@ class GuiDocPanes(QWidget):
             self.saveDocument()
 
         logger.debug("Viewing document with handle '%s'", tHandle)
-        updateHistory = tHandle != self.docViewer.docHandle
-        if self.docViewer.loadText(tHandle, updateHistory=updateHistory):
-            if not self.splitView.isVisible():
+
+        if self._rightPaneMode == "viewer":
+            # Ensure viewer panel is in the viewer splitter
+            if self.docViewerPanel.parent() is not self.splitView:
+                self._moveViewerPanelTo(self.splitView)
+            updateHistory = tHandle != self.docViewer.docHandle
+            if self.docViewer.loadText(tHandle, updateHistory=updateHistory):
+                if not self.splitView.isVisible():
+                    cursorVisible = self.docEditor.cursorIsVisible()
+                    self.splitView.setVisible(True)
+                    self.splitOutline.setVisible(False)
+                    self.splitMain.setSizes([1, 1])
+                    self.docViewerPanel.setVisible(CONFIG.showViewerPanel)
+
+                    # Since editor width changes, we need to make sure we
+                    # restore cursor visibility in the editor. See #1302
+                    if cursorVisible:
+                        self.docEditor.ensureCursorVisible(centre=False)
+
+                if sTitle:
+                    self.docViewer.navigateTo(f"#{tHandle}:{sTitle}")
+                if changeFocus:
+                    self.docViewer.setFocus()
+        else:
+            # Outline mode
+            if not self.splitOutline.isVisible():
                 cursorVisible = self.docEditor.cursorIsVisible()
-                self.splitView.setVisible(True)
+                self.splitOutline.setVisible(True)
+                self.splitView.setVisible(False)
                 self.splitMain.setSizes([1, 1])
                 self.docViewerPanel.setVisible(CONFIG.showViewerPanel)
 
@@ -746,14 +814,39 @@ class GuiDocPanes(QWidget):
                 if cursorVisible:
                     self.docEditor.ensureCursorVisible(centre=False)
 
-            if sTitle:
-                self.docViewer.navigateTo(f"#{tHandle}:{sTitle}")
+            self.outlineView.refresh(self.outlineView._settings.rootHandle, force=True)
             if changeFocus:
-                self.docViewer.setFocus()
+                self.outlineView.setFocus()
+
+    def showOutlineView(self) -> None:
+        """Switch to outline view mode."""
+        if self._rightPaneMode != "outline":
+            self._rightPaneMode = "outline"
+            # Move viewer panel to outline splitter
+            self._moveViewerPanelTo(self.splitOutline)
+            # Hide viewer, show outline
+            self.splitView.setVisible(False)
+            if self.docViewer.docHandle:
+                self.splitOutline.setVisible(True)
+                self.splitMain.setSizes([1, 1])
+            self.outlineView.refresh(self.outlineView._settings.rootHandle, force=True)
+
+    def showViewerMode(self) -> None:
+        """Switch to viewer mode."""
+        if self._rightPaneMode != "viewer":
+            self._rightPaneMode = "viewer"
+            # Move viewer panel to viewer splitter
+            self._moveViewerPanelTo(self.splitView)
+            # Hide outline, show viewer
+            self.splitOutline.setVisible(False)
+            if self.docViewer.docHandle:
+                self.splitView.setVisible(True)
+                self.splitMain.setSizes([1, 1])
 
     def closeViewerPanel(self, byUser: bool = True) -> None:
-        """Close the document view panel."""
-        self.docViewer.clearViewer()
+        """Close the document view panel (viewer or outline)."""
+        if self._rightPaneMode == "viewer":
+            self.docViewer.clearViewer()
         if byUser:
             # Only reset the last handle if the user called this
             SHARED.project.data.setLastHandle(None, "viewer")
@@ -761,6 +854,7 @@ class GuiDocPanes(QWidget):
         cursorVisible = self.docEditor.cursorIsVisible()
 
         self.splitView.setVisible(False)
+        self.splitOutline.setVisible(False)
         self.splitMain.refresh()  # Resize now, not on the next layout pass
 
         # Since editor width changes, we need to make sure we restore
@@ -987,4 +1081,12 @@ class GuiDocPanes(QWidget):
     def _toggleViewerPanelVisibility(self) -> None:
         """Toggle the visibility of the document viewer panel."""
         CONFIG.showViewerPanel = not CONFIG.showViewerPanel
+        self.docViewerPanel.setVisible(CONFIG.showViewerPanel)
+
+    def _moveViewerPanelTo(self, targetSplitter: QSplitter) -> None:
+        """Move the viewer panel to the specified splitter."""
+        # Remove from current parent
+        self.docViewerPanel.setParent(None)
+        # Add to target splitter
+        targetSplitter.addWidget(self.docViewerPanel)
         self.docViewerPanel.setVisible(CONFIG.showViewerPanel)

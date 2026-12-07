@@ -146,6 +146,7 @@ class Config:
         "autoSaveProj",
         "autoScroll",
         "autoScrollPos",
+        "typewriterScroll",
         "autoSelect",
         "backupInterval",
         "backupOnClose",
@@ -180,6 +181,7 @@ class Config:
         "fontWinSize",
         "forceUnixLineEndings",
         "goalInFocusMode",
+        "goalNotifications",
         "guiFont",
         "guiForceRTL",
         "guiLocale",
@@ -341,6 +343,7 @@ class Config:
         self.lastNotes = "0x0"  # The latest release notes that have been shown
         self.nativeFont = True  # Use native font dialog
         self.goalInFocusMode = False  # Show project goal when in focus mode
+        self.goalNotifications = True  # Show notifications when writing goals are reached
         self.useCharCount = False  # Use character count as primary count
         self.countUnit = "words"  # Primary count unit
         self.vimMode = False  # Enable Vim mode
@@ -403,6 +406,7 @@ class Config:
 
         self.autoScroll = True  # Typewriter-like scrolling
         self.autoScrollPos = 30  # Start point for typewriter-like scrolling
+        self.typewriterScroll = False  # True typewriter scroll (center current line)
         self.scrollPastEnd = True  # Scroll past end of document, and centre cursor
 
         self.dialogStyle = 2  # Quote type to use for dialogue
@@ -919,6 +923,7 @@ class Config:
         self.hideFocusFooter = parser.getBool(sec, "hideFocusFooter", self.hideFocusFooter)
         self.cleanFocusHeader = parser.getBool(sec, "cleanFocusHeader", self.cleanFocusHeader)
         self.goalInFocusMode = parser.getBool(sec, "goalInFocusMode", self.goalInFocusMode)
+        self.goalNotifications = parser.getBool(sec, "goalNotifications", self.goalNotifications)
         self.useCharCount = parser.getBool(sec, "useCharCount", self.useCharCount)
         self.vimMode = parser.getBool(sec, "vimMode", self.vimMode)
 
@@ -970,6 +975,7 @@ class Config:
         self.doReplaceDots = parser.getBool(sec, "repDots", self.doReplaceDots)
         self.autoScroll = parser.getBool(sec, "autoScroll", self.autoScroll)
         self.autoScrollPos = parser.getInt(sec, "autoScrollPos", self.autoScrollPos)
+        self.typewriterScroll = parser.getBool(sec, "typewriterScroll", self.typewriterScroll)
         self.scrollPastEnd = parser.getBool(sec, "scrollPastEnd", self.scrollPastEnd)
         self.fmtSQuoteOpen = compact(parser.getStr(sec, "fmtSQuoteOpen", self.fmtSQuoteOpen))
         self.fmtSQuoteClose = compact(parser.getStr(sec, "fmtSQuoteClose", self.fmtSQuoteClose))
@@ -1073,6 +1079,7 @@ class Config:
             "hideFocusFooter": self.hideFocusFooter,
             "cleanFocusHeader": self.cleanFocusHeader,
             "goalInFocusMode": self.goalInFocusMode,
+            "goalNotifications": self.goalNotifications,
             "useCharCount": self.useCharCount,
             "vimMode": self.vimMode,
         }
@@ -1124,6 +1131,7 @@ class Config:
             "repDots": self.doReplaceDots,
             "autoScroll": self.autoScroll,
             "autoScrollPos": self.autoScrollPos,
+            "typewriterScroll": self.typewriterScroll,
             "scrollPastEnd": self.scrollPastEnd,
             "fmtSQuoteOpen": self.fmtSQuoteOpen,
             "fmtSQuoteClose": self.fmtSQuoteClose,

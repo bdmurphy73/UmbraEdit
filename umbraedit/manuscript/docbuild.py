@@ -42,7 +42,7 @@ from umbraedit.formats.toepub import ToEPub
 from umbraedit.formats.tohtml import ToHtml
 from umbraedit.formats.tomarkdown import ToMarkdown
 from umbraedit.formats.toodt import ToOdt
-from umbraedit.formats.toPandocEpub import build_epub_validated
+from umbraedit.formats.toPandocEpub import build_epub_validated, build_epub3_enhanced, build_epub3_accessible, build_pdf_latex, build_pdf_latex_accessible
 from umbraedit.formats.toPandocJson import ToPandocJson
 from umbraedit.formats.toqdoc import ToQTextDocument
 from umbraedit.formats.toraw import ToRaw
@@ -217,6 +217,38 @@ class DocumentBuilder:
             self._cache = makeObj
             return
 
+        elif bFormat == nwBuildFmt.EPUB3:
+            # Build EPUB 3 with Pandoc, enhanced CSS, cover, TOC, metadata, accessibility
+            makeObj = ToPandocJson(self._project)
+            filtered = self._setupBuild(makeObj)
+            makeObj.initDocument()
+            yield from self._iterBuild(makeObj, filtered)
+            makeObj.closeDocument()
+            success, result = build_epub3_enhanced(self._project, path, json_ast=makeObj.getJson())
+            if not success:
+                logger.error("EPUB 3 generation failed: %s", result)
+                self._error = result
+                return
+            self._error = None
+            self._cache = makeObj
+            return
+
+        elif bFormat == nwBuildFmt.EPUB3_ACCESSIBILITY:
+            # Build EPUB 3 with accessibility features (semantic markup, ARIA, etc.)
+            makeObj = ToPandocJson(self._project)
+            filtered = self._setupBuild(makeObj)
+            makeObj.initDocument()
+            yield from self._iterBuild(makeObj, filtered)
+            makeObj.closeDocument()
+            success, result = build_epub3_accessible(self._project, path, json_ast=makeObj.getJson())
+            if not success:
+                logger.error("EPUB 3 Accessible generation failed: %s", result)
+                self._error = result
+                return
+            self._error = None
+            self._cache = makeObj
+            return
+
         elif bFormat == nwBuildFmt.PRINT_PDF:
             # Build print PDF with Typst
             makeObj = ToTypst(self._project)
@@ -232,6 +264,38 @@ class DocumentBuilder:
             makeObj.initDocument()
             yield from self._iterBuild(makeObj, filtered)
             makeObj.closeDocument()
+
+        elif bFormat == nwBuildFmt.PDF_LATeX:
+            # Build PDF with LaTeX via Pandoc
+            makeObj = ToPandocJson(self._project)
+            filtered = self._setupBuild(makeObj)
+            makeObj.initDocument()
+            yield from self._iterBuild(makeObj, filtered)
+            makeObj.closeDocument()
+            success, result = build_pdf_latex(self._project, path, json_ast=makeObj.getJson())
+            if not success:
+                logger.error("LaTeX PDF generation failed: %s", result)
+                self._error = result
+                return
+            self._error = None
+            self._cache = makeObj
+            return
+
+        elif bFormat == nwBuildFmt.PDF_LATeX_ACCESSIBILITY:
+            # Build accessible PDF with LaTeX via Pandoc (tagged PDF, accessibility)
+            makeObj = ToPandocJson(self._project)
+            filtered = self._setupBuild(makeObj)
+            makeObj.initDocument()
+            yield from self._iterBuild(makeObj, filtered)
+            makeObj.closeDocument()
+            success, result = build_pdf_latex_accessible(self._project, path, json_ast=makeObj.getJson())
+            if not success:
+                logger.error("Accessible LaTeX PDF generation failed: %s", result)
+                self._error = result
+                return
+            self._error = None
+            self._cache = makeObj
+            return
 
         else:
             logger.error("Unsupported document format")

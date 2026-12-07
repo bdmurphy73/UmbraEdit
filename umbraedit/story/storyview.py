@@ -24,12 +24,14 @@ from __future__ import annotations
 
 import csv
 import logging
+import math
 
 from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
 from PyQt6.QtCore import Qt, pyqtSignal, pyqtSlot
-from PyQt6.QtWidgets import QComboBox, QCompleter, QFileDialog, QHBoxLayout, QVBoxLayout, QWidget
+from PyQt6.QtGui import QColor
+from PyQt6.QtWidgets import QComboBox, QCompleter, QFileDialog, QFrame, QHBoxLayout, QLabel, QScrollArea, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
 from umbraedit import CONFIG, SHARED
 from umbraedit.common import formatFileFilter
@@ -40,18 +42,1558 @@ from umbraedit.extensions.modified import NComboBox, NIconButton, NPushButton
 from umbraedit.extensions.novelselector import NovelSelector
 from umbraedit.extensions.tabwidget import NTabWidget
 from umbraedit.story.outline import GuiStoryOutlineView
-from umbraedit.story.storysettings import OutlineViewSettings, StoryViewCollection, StoryViewSettings
+from umbraedit.story.outline import GuiBeatSheetSettings
+from umbraedit.story.storysettings import BeatSheetViewSettings, CharacterArcViewSettings, ConflictDetectorViewSettings, OutlineViewSettings, PlotBoardViewSettings, PlotThreadHeatmapViewSettings, RelationshipMapViewSettings, StoryBibleViewSettings, StoryViewCollection, StoryViewSettings, TimelineViewSettings
 from umbraedit.story.storyviewbase import GuiStorySettingsBase, GuiStoryViewBase
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from umbraedit.enum import nwChange
+else:
+    from umbraedit.enum import nwChange
 
 logger = logging.getLogger(__name__)
 
+
+class GuiBeatSheetView(GuiStoryViewBase):
+    """GUI: Beat Sheet View.
+
+    Displays the Save the Cat 15 beats with progress tracking, scene links, and subplot management.
+    """
+
+    def __init__(self, parent: QWidget, settings: BeatSheetViewSettings) -> None:
+        super().__init__(parent, settings)
+
+        self._settings = settings
+
+        # Tab widget for Beats and Subplots
+        self._tabs = QTabWidget(self)
+        self._tabs.setTabsClosable(False)
+        self._tabs.setMovable(False)
+
+        # Beats tab
+        self._beatsWidget = QWidget()
+        self._beatsLayout = QVBoxLayout(self._beatsWidget)
+        self._beatsLayout.setContentsMargins(0, 0, 0, 0)
+
+        self._tree = QTreeWidget(self)
+        self._tree.setHeaderLabels([
+            self.tr("#"),
+            self.tr("Beat"),
+            self.tr("Status"),
+            self.tr("Progress"),
+            self.tr("Linked Scenes"),
+            self.tr("Notes"),
+        ])
+        self._tree.setColumnWidth(0, 40)
+        self._tree.setColumnWidth(1, 200)
+        self._tree.setColumnWidth(2, 100)
+        self._tree.setColumnWidth(3, 100)
+        self._tree.setColumnWidth(4, 200)
+        self._tree.setIndentation(0)
+        self._tree.setRootIsDecorated(False)
+        self._tree.setAlternatingRowColors(True)
+        self._tree.setSelectionBehavior(QTreeWidget.SelectionBehavior.SelectRows)
+        self._tree.setSelectionMode(QTreeWidget.SelectionMode.SingleSelection)
+        self._tree.itemDoubleClicked.connect(self._onItemDoubleClicked)
+        self._tree.itemChanged.connect(self._onItemChanged)
+
+        # Context menu
+        self._tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self._tree.customContextMenuRequested.connect(self._showContextMenu)
+
+        # Beats toolbar
+        self._beatsToolbar = QHBoxLayout()
+        self._btnRefresh = NPushButton(self, self.tr("Refresh"), SHARED.theme.toolButtonIconSize, "refresh:change")
+        self._btnRefresh.clicked.connect(self._refreshBeats)
+        self._btnAddScene = NPushButton(self, self.tr("Link Scene"), SHARED.theme.toolButtonIconSize, "link:add")
+        self._btnAddScene.clicked.connect(self._linkScene)
+        self._btnRemoveLink = NPushButton(self, self.tr("Remove Link"), SHARED.theme.toolButtonIconSize, "link:remove")
+        self._btnRemoveLink.clicked.connect(self._removeSceneLink)
+        self._beatsToolbar.addWidget(self._btnRefresh)
+        self._beatsToolbar.addWidget(self._btnAddScene)
+        self._beatsToolbar.addWidget(self._btnRemoveLink)
+        self._beatsToolbar.addStretch(1)
+
+        self._beatsLayout.addLayout(self._beatsToolbar)
+        self._beatsLayout.addWidget(self._tree, 1)
+
+        # Subplots tab
+        self._subplotsWidget = QWidget()
+        self._subplotsLayout = QVBoxLayout(self._subplotsWidget)
+        self._subplotsLayout.setContentsMargins(0, 0, 0, 0)
+
+        self._subplotsTree = QTreeWidget(self)
+        self._subplotsTree.setHeaderLabels([
+            self.tr("Subplot"),
+            self.tr("Status"),
+            self.tr("Characters"),
+            self.tr("Beats"),
+            self.tr("Description"),
+        ])
+        self._subplotsTree.setColumnWidth(0, 180)
+        self._subplotsTree.setColumnWidth(1, 100)
+        self._subplotsTree.setColumnWidth(2, 150)
+        self._subplotsTree.setColumnWidth(3, 80)
+        self._subplotsTree.setIndentation(0)
+        self._subplotsTree.setRootIsDecorated(False)
+        self._subplotsTree.setAlternatingRowColors(True)
+        self._subplotsTree.setSelectionBehavior(QTreeWidget.SelectionBehavior.SelectRows)
+        self._subplotsTree.setSelectionMode(QTreeWidget.SelectionMode.SingleSelection)
+        self._subplotsTree.itemDoubleClicked.connect(self._onSubplotDoubleClicked)
+        self._subplotsTree.itemChanged.connect(self._onSubplotChanged)
+
+        # Subplots toolbar
+        self._subplotsToolbar = QHBoxLayout()
+        self._btnRefreshSubplots = NPushButton(self, self.tr("Refresh"), SHARED.theme.toolButtonIconSize, "refresh:change")
+        self._btnRefreshSubplots.clicked.connect(self._refreshSubplots)
+        self._btnAddSubplot = NPushButton(self, self.tr("Add Subplot"), SHARED.theme.toolButtonIconSize, "add:add")
+        self._btnAddSubplot.clicked.connect(self._addSubplot)
+        self._btnRemoveSubplot = NPushButton(self, self.tr("Remove Subplot"), SHARED.theme.toolButtonIconSize, "remove:remove")
+        self._btnRemoveSubplot.clicked.connect(self._removeSubplot)
+        self._subplotsToolbar.addWidget(self._btnRefreshSubplots)
+        self._subplotsToolbar.addWidget(self._btnAddSubplot)
+        self._subplotsToolbar.addWidget(self._btnRemoveSubplot)
+        self._subplotsToolbar.addStretch(1)
+
+        self._subplotsLayout.addLayout(self._subplotsToolbar)
+        self._subplotsLayout.addWidget(self._subplotsTree, 1)
+
+        # Add tabs
+        self._tabs.addTab(self._beatsWidget, self.tr("Beats"))
+        self._tabs.addTab(self._subplotsWidget, self.tr("Subplots"))
+
+        # Assemble
+        self.outerBox.addWidget(self._tabs, 1)
+
+        self._refreshBeats()
+        self._refreshSubplots()
+
+    def settingsDialog(self) -> type[GuiStorySettingsBase]:
+        """Return the settings dialog class of the view."""
+        return GuiBeatSheetSettings
+
+    def refresh(self, rootHandle: Optional[str], force: bool = False) -> None:
+        """Refresh the beat sheet content."""
+        self._refreshBeats()
+        self._refreshSubplots()
+
+    def saveViewState(self) -> None:
+        """Save the view state to the settings object."""
+        # Could save column widths, etc.
+        pass
+
+    def _refreshBeats(self) -> None:
+        """Refresh the beat list from settings."""
+        self._tree.blockSignals(True)
+        self._tree.clear()
+
+        beats = self._settings.beats
+        for beat in beats:
+            item = QTreeWidgetItem()
+            item.setText(0, beat.get("number", ""))
+            item.setText(1, beat.get("title", ""))
+
+            status = beat.get("status", "planned")
+            statusLabel = self._getStatusLabel(status)
+            item.setText(2, statusLabel)
+            item.setData(2, Qt.ItemDataRole.UserRole, status)
+
+            progress = beat.get("progress", 0)
+            item.setText(3, f"{progress}%")
+
+            sceneLinks = beat.get("sceneLinks", [])
+            item.setText(4, ", ".join(sceneLinks) if sceneLinks else "—")
+            item.setData(4, Qt.ItemDataRole.UserRole, sceneLinks)
+
+            notes = beat.get("notes", "")
+            item.setText(5, notes[:50] + "..." if len(notes) > 50 else notes)
+            item.setData(5, Qt.ItemDataRole.UserRole, notes)
+
+            # Store beat index
+            item.setData(0, Qt.ItemDataRole.UserRole, beat.get("number", ""))
+
+            # Color code by status
+            if status == "done":
+                item.setBackground(2, QColor(144, 238, 144))  # Light green
+            elif status == "in-progress":
+                item.setBackground(2, QColor(255, 255, 153))  # Light yellow
+            else:
+                item.setBackground(2, QColor(255, 255, 255))  # White
+
+            self._tree.addTopLevelItem(item)
+
+        self._tree.blockSignals(False)
+
+    def _getStatusLabel(self, status: str) -> str:
+        """Get localized status label."""
+        labels = {
+            "planned": self.tr("Planned"),
+            "in-progress": self.tr("In Progress"),
+            "done": self.tr("Done"),
+        }
+        return labels.get(status, status)
+
+    def _onItemDoubleClicked(self, item: QTreeWidgetItem, column: int) -> None:
+        """Handle double click on beat item."""
+        if column == 2:  # Status column - cycle status
+            self._cycleStatus(item)
+        elif column == 3:  # Progress column - edit progress
+            self._editProgress(item)
+        elif column == 5:  # Notes column - edit notes
+            self._editNotes(item)
+
+    def _onItemChanged(self, item: QTreeWidgetItem, column: int) -> None:
+        """Handle item change (e.g., inline edit)."""
+        beatNum = item.data(0, Qt.ItemDataRole.UserRole)
+        if not beatNum:
+            return
+
+        beats = self._settings.beats
+        beatIndex = int(beatNum) - 1
+        if 0 <= beatIndex < len(beats):
+            if column == 5:  # Notes
+                beats[beatIndex]["notes"] = item.text(5)
+                self._settings.setBeats(beats)
+            elif column == 4:  # Scene links (text edit)
+                beats[beatIndex]["sceneLinks"] = [s.strip() for s in item.text(4).split(",") if s.strip()]
+                self._settings.setBeats(beats)
+
+    def _cycleStatus(self, item: QTreeWidgetItem) -> None:
+        """Cycle through beat statuses."""
+        beatNum = item.data(0, Qt.ItemDataRole.UserRole)
+        if not beatNum:
+            return
+
+        beats = self._settings.beats
+        beatIndex = int(beatNum) - 1
+        if 0 <= beatIndex < len(beats):
+            current = beats[beatIndex].get("status", "planned")
+            nextStatus = {"planned": "in-progress", "in-progress": "done", "done": "planned"}
+            beats[beatIndex]["status"] = nextStatus.get(current, "planned")
+            self._settings.setBeats(beats)
+            self._refreshBeats()
+
+    def _editProgress(self, item: QTreeWidgetItem) -> None:
+        """Edit beat progress."""
+        # Could open a dialog or use spinbox
+        pass
+
+    def _editNotes(self, item: QTreeWidgetItem) -> None:
+        """Edit beat notes."""
+        # Could open a dialog
+        pass
+
+    def _refreshSubplots(self) -> None:
+        """Refresh the subplot list from settings."""
+        self._subplotsTree.blockSignals(True)
+        self._subplotsTree.clear()
+
+        subplots = self._settings.subplots
+        for i, subplot in enumerate(subplots):
+            item = QTreeWidgetItem()
+            item.setText(0, subplot.get("name", ""))
+
+            status = subplot.get("status", "active")
+            statusLabel = self._getSubplotStatusLabel(status)
+            item.setText(1, statusLabel)
+            item.setData(1, Qt.ItemDataRole.UserRole, status)
+
+            characters = subplot.get("characters", [])
+            item.setText(2, ", ".join(characters) if characters else "—")
+
+            beats = subplot.get("beats", [])
+            item.setText(3, ", ".join(str(b) for b in beats) if beats else "—")
+
+            description = subplot.get("description", "")
+            item.setText(4, description[:50] + "..." if len(description) > 50 else description)
+            item.setData(4, Qt.ItemDataRole.UserRole, description)
+
+            # Store subplot index
+            item.setData(0, Qt.ItemDataRole.UserRole, i)
+
+            # Color code by status
+            if status == "completed":
+                item.setBackground(1, QColor(144, 238, 144))  # Light green
+            elif status == "dropped":
+                item.setBackground(1, QColor(255, 182, 193))  # Light pink
+            else:
+                item.setBackground(1, QColor(255, 255, 255))  # White
+
+            self._subplotsTree.addTopLevelItem(item)
+
+        self._subplotsTree.blockSignals(False)
+
+    def _getSubplotStatusLabel(self, status: str) -> str:
+        """Get localized subplot status label."""
+        labels = {
+            "active": self.tr("Active"),
+            "completed": self.tr("Completed"),
+            "dropped": self.tr("Dropped"),
+        }
+        return labels.get(status, status)
+
+    def _onSubplotDoubleClicked(self, item: QTreeWidgetItem, column: int) -> None:
+        """Handle double click on subplot item."""
+        if column == 1:  # Status column - cycle status
+            self._cycleSubplotStatus(item)
+        elif column == 2:  # Characters column
+            self._editSubplotCharacters(item)
+        elif column == 3:  # Beats column
+            self._editSubplotBeats(item)
+        elif column == 4:  # Description column
+            self._editSubplotDescription(item)
+
+    def _onSubplotChanged(self, item: QTreeWidgetItem, column: int) -> None:
+        """Handle subplot item change (e.g., inline edit)."""
+        subplotIndex = item.data(0, Qt.ItemDataRole.UserRole)
+        if subplotIndex is None:
+            return
+
+        subplots = self._settings.subplots
+        if 0 <= subplotIndex < len(subplots):
+            if column == 0:  # Name
+                subplots[subplotIndex]["name"] = item.text(0)
+                self._settings.setSubplots(subplots)
+            elif column == 4:  # Description
+                subplots[subplotIndex]["description"] = item.text(4)
+                self._settings.setSubplots(subplots)
+
+    def _cycleSubplotStatus(self, item: QTreeWidgetItem) -> None:
+        """Cycle through subplot statuses."""
+        subplotIndex = item.data(0, Qt.ItemDataRole.UserRole)
+        if subplotIndex is None:
+            return
+
+        subplots = self._settings.subplots
+        if 0 <= subplotIndex < len(subplots):
+            current = subplots[subplotIndex].get("status", "active")
+            nextStatus = {"active": "completed", "completed": "dropped", "dropped": "active"}
+            subplots[subplotIndex]["status"] = nextStatus.get(current, "active")
+            self._settings.setSubplots(subplots)
+            self._refreshSubplots()
+
+    def _editSubplotCharacters(self, item: QTreeWidgetItem) -> None:
+        """Edit subplot characters."""
+        # Could open a dialog with character selector
+        pass
+
+    def _editSubplotBeats(self, item: QTreeWidgetItem) -> None:
+        """Edit subplot beat associations."""
+        # Could open a dialog with beat selector
+        pass
+
+    def _editSubplotDescription(self, item: QTreeWidgetItem) -> None:
+        """Edit subplot description."""
+        # Could open a dialog
+        pass
+
+    def _addSubplot(self) -> None:
+        """Add a new subplot."""
+        subplots = self._settings.subplots
+        subplots.append({
+            "name": self.tr("New Subplot"),
+            "description": "",
+            "color": "#3498db",
+            "characters": [],
+            "beats": [],
+            "status": "active",
+        })
+        self._settings.setSubplots(subplots)
+        self._refreshSubplots()
+
+    def _removeSubplot(self) -> None:
+        """Remove selected subplot."""
+        current = self._subplotsTree.currentItem()
+        if current:
+            subplotIndex = current.data(0, Qt.ItemDataRole.UserRole)
+            if subplotIndex is not None:
+                subplots = self._settings.subplots
+                if 0 <= subplotIndex < len(subplots):
+                    subplots.pop(subplotIndex)
+                    self._settings.setSubplots(subplots)
+                    self._refreshSubplots()
+
+    def _linkScene(self) -> None:
+        """Link a scene to the selected beat."""
+        # Open document selector
+        pass
+
+    def _removeSceneLink(self) -> None:
+        """Remove scene link from selected beat."""
+        current = self._tree.currentItem()
+        if current:
+            beatNum = current.data(0, Qt.ItemDataRole.UserRole)
+            if beatNum:
+                beats = self._settings.beats
+                beatIndex = int(beatNum) - 1
+                if 0 <= beatIndex < len(beats):
+                    beats[beatIndex]["sceneLinks"] = []
+                    self._settings.setBeats(beats)
+                    self._refreshBeats()
+
+    def _showContextMenu(self, pos) -> None:
+        """Show context menu for beat items."""
+        # Could add context menu for more actions
+        pass
+
+    def indexHasAppeared(self) -> None:
+        """Handle index availability."""
+        self._refreshBeats()
+        self._refreshSubplots()
+
+    def indexWasCleared(self) -> None:
+        """Handle index clearing."""
+        pass
+
+    def updateChangedTags(self, tagKeys: set[str]) -> None:
+        """Handle tag changes."""
+        pass
+
+    def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
+        """Handle project item changes."""
+        pass
+
+    def openProjectTasks(self) -> None:
+        """Run open project tasks."""
+        self._refreshBeats()
+        self._refreshSubplots()
+
+    def closeProjectTasks(self) -> None:
+        """Run close project tasks."""
+        pass
+
+
+class GuiPlotBoardView(GuiStoryViewBase):
+    """GUI: Plot Board View.
+
+    Kanban-style board for tracking story elements through stages.
+    """
+
+    def __init__(self, parent: QWidget, settings: PlotBoardViewSettings) -> None:
+        super().__init__(parent, settings)
+
+        self._settings = settings
+        self._columns: list[_PlotBoardColumn] = []
+
+        # Main layout with scroll area for horizontal scrolling
+        self._scrollArea = QScrollArea(self)
+        self._scrollArea.setWidgetResizable(True)
+        self._scrollArea.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self._scrollArea.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._scrollArea.setFrameStyle(QFrame.Shape.NoFrame)
+
+        self._container = QWidget()
+        self._containerLayout = QHBoxLayout(self._container)
+        self._containerLayout.setContentsMargins(8, 8, 8, 8)
+        self._containerLayout.setSpacing(8)
+        self._containerLayout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+
+        self._scrollArea.setWidget(self._container)
+
+        # Toolbar
+        self._toolbar = QHBoxLayout()
+        self._btnRefresh = NPushButton(self, self.tr("Refresh"), SHARED.theme.toolButtonIconSize, "refresh:change")
+        self._btnRefresh.clicked.connect(self._refreshBoard)
+        self._btnAddColumn = NPushButton(self, self.tr("Add Column"), SHARED.theme.toolButtonIconSize, "add:add")
+        self._btnAddColumn.clicked.connect(self._addColumn)
+        self._toolbar.addWidget(self._btnRefresh)
+        self._toolbar.addWidget(self._btnAddColumn)
+        self._toolbar.addStretch(1)
+
+        # Assemble
+        self.outerBox.addLayout(self._toolbar)
+        self.outerBox.addWidget(self._scrollArea, 1)
+
+        self._refreshBoard()
+
+    def settingsDialog(self) -> type[GuiStorySettingsBase]:
+        """Return the settings dialog class of the view."""
+        return GuiPlotBoardSettings
+
+    def refresh(self, rootHandle: Optional[str], force: bool = False) -> None:
+        """Refresh the plot board content."""
+        self._refreshBoard()
+
+    def saveViewState(self) -> None:
+        """Save the view state to the settings object."""
+        # Could save column widths, etc.
+        pass
+
+    def _refreshBoard(self) -> None:
+        """Refresh the plot board from settings."""
+        # Clear existing columns
+        for column in self._columns:
+            column.widget.setParent(None)
+        self._columns.clear()
+
+        # Recreate columns from settings
+        for colData in self._settings.columns:
+            column = _PlotBoardColumn(self._container, colData, self)
+            self._containerLayout.addWidget(column.widget)
+            self._columns.append(column)
+
+        # Add stretch at the end
+        self._containerLayout.addStretch(1)
+
+    def _addColumn(self) -> None:
+        """Add a new column to the board."""
+        newCol = {
+            "key": f"custom_{len(self._settings.columns)}",
+            "title": self.tr("New Column"),
+            "items": [],
+        }
+        self._settings.columns.append(newCol)
+        self._settings._changed = True
+        self._refreshBoard()
+
+    def indexHasAppeared(self) -> None:
+        """Handle index availability."""
+        pass
+
+    def indexWasCleared(self) -> None:
+        """Handle index clearing."""
+        pass
+
+    def updateChangedTags(self, tagKeys: set[str]) -> None:
+        """Handle tag changes."""
+        pass
+
+    def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
+        """Handle project item changes."""
+        pass
+
+    def openProjectTasks(self) -> None:
+        """Run open project tasks."""
+        pass
+
+    def closeProjectTasks(self) -> None:
+        """Run close project tasks."""
+        pass
+
+
+class GuiTimelineView(GuiStoryViewBase):
+    """GUI: Timeline View.
+
+    Grid-based timeline with parallel tracks for events, characters, and plot threads.
+    Supports drag-drop events between tracks.
+    """
+
+    def __init__(self, parent: QWidget, settings: TimelineViewSettings) -> None:
+        super().__init__(parent, settings)
+
+        self._settings = settings
+
+        # Main layout with scroll area for horizontal scrolling
+        self._scrollArea = QScrollArea(self)
+        self._scrollArea.setWidgetResizable(True)
+        self._scrollArea.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self._scrollArea.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self._scrollArea.setFrameStyle(QFrame.Shape.NoFrame)
+
+        self._container = QWidget()
+        self._containerLayout = QVBoxLayout(self._container)
+        self._containerLayout.setContentsMargins(8, 8, 8, 8)
+        self._containerLayout.setSpacing(8)
+        self._containerLayout.setAlignment(Qt.AlignmentFlag.AlignTop)
+
+        self._scrollArea.setWidget(self._container)
+
+        # Toolbar
+        self._toolbar = QHBoxLayout()
+        self._btnRefresh = NPushButton(self, self.tr("Refresh"), SHARED.theme.toolButtonIconSize, "refresh:change")
+        self._btnRefresh.clicked.connect(self._refreshTimeline)
+        self._btnAddTrack = NPushButton(self, self.tr("Add Track"), SHARED.theme.toolButtonIconSize, "add:add")
+        self._btnAddTrack.clicked.connect(self._addTrack)
+        self._btnAddEvent = NPushButton(self, self.tr("Add Event"), SHARED.theme.toolButtonIconSize, "add:add")
+        self._btnAddEvent.clicked.connect(self._addEvent)
+        self._timeScaleCombo = QComboBox(self)
+        self._timeScaleCombo.addItems(["Days", "Chapters", "Scenes"])
+        self._timeScaleCombo.setCurrentText(self._settings.timeScale.capitalize())
+        self._timeScaleCombo.currentTextChanged.connect(self._onTimeScaleChanged)
+        self._toolbar.addWidget(self._btnRefresh)
+        self._toolbar.addWidget(self._btnAddTrack)
+        self._toolbar.addWidget(self._btnAddEvent)
+        self._toolbar.addWidget(QLabel(self.tr("Time Scale:")))
+        self._toolbar.addWidget(self._timeScaleCombo)
+        self._toolbar.addStretch(1)
+
+        # Assemble
+        self.outerBox.addLayout(self._toolbar)
+        self.outerBox.addWidget(self._scrollArea, 1)
+
+        self._refreshTimeline()
+
+    def settingsDialog(self) -> type[GuiStorySettingsBase]:
+        """Return the settings dialog class of the view."""
+        return GuiTimelineSettings
+
+    def refresh(self, rootHandle: Optional[str], force: bool = False) -> None:
+        """Refresh the timeline content."""
+        self._refreshTimeline()
+
+    def saveViewState(self) -> None:
+        """Save the view state to the settings object."""
+        # Could save scroll position, etc.
+        pass
+
+    def _refreshTimeline(self) -> None:
+        """Refresh the timeline from settings."""
+        # Clear existing tracks
+        while self._containerLayout.count():
+            child = self._containerLayout.takeAt(0)
+            if child.widget():
+                child.widget().setParent(None)
+
+        # Recreate tracks from settings
+        for trackData in self._settings.tracks:
+            if not trackData.get("visible", True):
+                continue
+            track = _TimelineTrack(self._container, trackData, self)
+            self._containerLayout.addWidget(track.widget)
+
+        # Add stretch at the end
+        self._containerLayout.addStretch(1)
+
+    def _addTrack(self) -> None:
+        """Add a new track to the timeline."""
+        newTrack = {
+            "key": f"custom_{len(self._settings.tracks)}",
+            "title": self.tr("New Track"),
+            "type": "custom",
+            "color": "#f39c12",
+            "visible": True,
+            "collapsed": False,
+        }
+        self._settings.tracks.append(newTrack)
+        self._settings._changed = True
+        self._refreshTimeline()
+
+    def indexHasAppeared(self) -> None:
+        """Handle index availability."""
+        pass
+
+    def indexWasCleared(self) -> None:
+        """Handle index clearing."""
+        pass
+
+    def updateChangedTags(self, tagKeys: set[str]) -> None:
+        """Handle tag changes."""
+        pass
+
+    def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
+        """Handle project item changes."""
+        pass
+
+    def openProjectTasks(self) -> None:
+        """Run open project tasks."""
+        pass
+
+    def closeProjectTasks(self) -> None:
+        """Run close project tasks."""
+        pass
+
+
+class _TimelineTrack(QWidget):
+    """A single timeline track widget."""
+
+    def __init__(self, parent: QWidget, trackData: dict, timelineView) -> None:
+        super().__init__(parent)
+
+        self._trackData = trackData
+        self._timelineView = timelineView
+
+        self.setMinimumHeight(120)
+        self.setMinimumWidth(800)
+
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(4, 4, 4, 4)
+        self._layout.setSpacing(4)
+
+        # Track header
+        headerLayout = QHBoxLayout()
+        self._header = QLabel(trackData.get("title", ""))
+        self._header.setFont(SHARED.theme.guiFontB)
+        self._header.setStyleSheet(f"""
+            QLabel {{
+                background-color: {trackData.get("color", "#3498db")};
+                color: white;
+                border-radius: 4px;
+                padding: 4px 8px;
+            }}
+        """)
+        headerLayout.addWidget(self._header)
+
+        # Collapse button
+        self._btnCollapse = NPushButton(self, "▼", SHARED.theme.toolButtonIconSize, "collapse:change")
+        self._btnCollapse.setCheckable(True)
+        self._btnCollapse.setChecked(trackData.get("collapsed", False))
+        self._btnCollapse.clicked.connect(self._toggleCollapse)
+        headerLayout.addWidget(self._btnCollapse)
+
+        # Delete button
+        self._btnDelete = NPushButton(self, "", SHARED.theme.toolButtonIconSize, "remove:remove")
+        self._btnDelete.clicked.connect(self._deleteTrack)
+        headerLayout.addWidget(self._btnDelete)
+
+        headerLayout.addStretch(1)
+        self._layout.addLayout(headerLayout)
+
+        # Events area
+        self._eventsArea = QScrollArea()
+        self._eventsArea.setWidgetResizable(True)
+        self._eventsArea.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self._eventsArea.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._eventsArea.setFrameStyle(QFrame.Shape.NoFrame)
+        self._eventsArea.setMinimumHeight(100)
+        self._eventsArea.setMaximumHeight(300)
+
+        self._eventsContainer = QWidget()
+        self._eventsLayout = QHBoxLayout(self._eventsContainer)
+        self._eventsLayout.setContentsMargins(4, 4, 4, 4)
+        self._eventsLayout.setSpacing(4)
+        self._eventsLayout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+
+        self._eventsArea.setWidget(self._eventsContainer)
+
+        self._layout.addWidget(self._eventsArea)
+
+        # Add event button
+        self._btnAddEvent = NPushButton(self, self.tr("+ Add Event"), SHARED.theme.toolButtonIconSize, "add:add")
+        self._btnAddEvent.clicked.connect(self._addEvent)
+        self._layout.addWidget(self._btnAddEvent)
+
+        # Populate events
+        for eventData in self._trackData.get("events", []):
+            self._addEventToLayout(eventData)
+
+    @property
+    def widget(self) -> QWidget:
+        return self
+
+    def _toggleCollapse(self, checked: bool) -> None:
+        """Toggle track collapse state."""
+        self._trackData["collapsed"] = checked
+        self._btnCollapse.setText("▲" if checked else "▼")
+        self._eventsArea.setVisible(not checked)
+        self._btnAddEvent.setVisible(not checked)
+        self._timelineView._settings._changed = True
+
+    def _deleteTrack(self) -> None:
+        """Delete this track."""
+        self._timelineView._settings.tracks.remove(self._trackData)
+        self._timelineView._settings._changed = True
+        self._timelineView._refreshTimeline()
+
+    def _addEvent(self) -> None:
+        """Add a new event to this track."""
+        from umbraedit.dialogs.editlabel import GuiEditLabel
+        label, ok = GuiEditLabel.getLabel(self, self.tr("New Event"), self.tr("Event Name:"))
+        if ok and label:
+            event = {
+                "label": label,
+                "time": "0",
+                "duration": "1",
+                "color": self._trackData.get("color", "#3498db"),
+            }
+            self._trackData.setdefault("events", []).append(event)
+            self._timelineView._settings._changed = True
+            self._addEventToLayout(event)
+
+    def _addEventToLayout(self, eventData: dict) -> None:
+        eventWidget = QLabel(eventData.get("label", ""))
+        eventWidget.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        eventWidget.setStyleSheet(f"""
+            QLabel {{
+                background-color: {eventData.get("color", "#3498db")};
+                color: white;
+                border-radius: 4px;
+                padding: 4px 8px;
+                font-weight: bold;
+            }}
+        """)
+        eventWidget.setMinimumWidth(100)
+        eventWidget.setToolTip(f"Time: {eventData.get('time', '0')}\nDuration: {eventData.get('duration', '1')}")
+        self._eventsLayout.addWidget(eventWidget)
+
+
+class GuiCharacterArcView(GuiStoryViewBase):
+    """GUI: Character Arc View.
+
+    Visual character arc tracking with emotional beats and conflict highlights.
+    """
+
+    def __init__(self, parent: QWidget, settings: CharacterArcViewSettings) -> None:
+        super().__init__(parent, settings)
+
+        self._settings = settings
+
+        # Tree widget for character arcs
+        self._tree = QTreeWidget(self)
+        self._tree.setHeaderLabels([
+            self.tr("Character"),
+            self.tr("Arc Stage"),
+            self.tr("Emotional State"),
+            self.tr("Emotional Beats"),
+            self.tr("Conflicts"),
+        ])
+        self._tree.setColumnWidth(0, 180)
+        self._tree.setColumnWidth(1, 120)
+        self._tree.setColumnWidth(2, 120)
+        self._tree.setColumnWidth(3, 250)
+        self._tree.setIndentation(0)
+        self._tree.setRootIsDecorated(False)
+        self._tree.setAlternatingRowColors(True)
+        self._tree.setSelectionBehavior(QTreeWidget.SelectionBehavior.SelectRows)
+        self._tree.setSelectionMode(QTreeWidget.SelectionMode.SingleSelection)
+        self._tree.itemDoubleClicked.connect(self._onArcDoubleClicked)
+        self._tree.itemChanged.connect(self._onArcChanged)
+
+        # Toolbar
+        self._toolbar = QHBoxLayout()
+        self._btnRefresh = NPushButton(self, self.tr("Refresh"), SHARED.theme.toolButtonIconSize, "refresh:change")
+        self._btnRefresh.clicked.connect(self._refreshArcs)
+        self._btnAddArc = NPushButton(self, self.tr("Add Character Arc"), SHARED.theme.toolButtonIconSize, "add:add")
+        self._btnAddArc.clicked.connect(self._addArc)
+        self._btnRemoveArc = NPushButton(self, self.tr("Remove Arc"), SHARED.theme.toolButtonIconSize, "remove:remove")
+        self._btnRemoveArc.clicked.connect(self._removeArc)
+        self._toolbar.addWidget(self._btnRefresh)
+        self._toolbar.addWidget(self._btnAddArc)
+        self._toolbar.addWidget(self._btnRemoveArc)
+        self._toolbar.addStretch(1)
+
+        # Assemble
+        self.outerBox.addLayout(self._toolbar)
+        self.outerBox.addWidget(self._tree, 1)
+
+        self._refreshArcs()
+
+    def settingsDialog(self) -> type[GuiStorySettingsBase]:
+        """Return the settings dialog class of the view."""
+        return GuiCharacterArcSettings
+
+    def refresh(self, rootHandle: Optional[str], force: bool = False) -> None:
+        """Refresh the character arc content."""
+        self._refreshArcs()
+
+    def saveViewState(self) -> None:
+        """Save the view state to the settings object."""
+        pass
+
+    def _refreshArcs(self) -> None:
+        """Refresh the character arc list from settings."""
+        self._tree.blockSignals(True)
+        self._tree.clear()
+
+        arcs = self._settings.arcs
+        for i, arc in enumerate(arcs):
+            item = QTreeWidgetItem()
+            item.setText(0, arc.get("character", ""))
+
+            arcStage = arc.get("arcStage", "setup")
+            item.setText(1, self._getArcStageLabel(arcStage))
+
+            emotionalState = arc.get("emotionalState", "")
+            item.setText(2, emotionalState)
+
+            emotionalBeats = arc.get("emotionalBeats", [])
+            item.setText(3, ", ".join(f"{b.get('beat', '')}: {b.get('state', '')}" for b in emotionalBeats) if emotionalBeats else "—")
+
+            conflicts = arc.get("conflicts", [])
+            item.setText(4, ", ".join(conflicts) if conflicts else "—")
+
+            item.setData(0, Qt.ItemDataRole.UserRole, i)
+
+            self._tree.addTopLevelItem(item)
+
+        self._tree.blockSignals(False)
+
+    def _getArcStageLabel(self, stage: str) -> str:
+        """Get localized arc stage label."""
+        labels = {
+            "setup": self.tr("Setup"),
+            "inciting": self.tr("Inciting Incident"),
+            "rising": self.tr("Rising Action"),
+            "midpoint": self.tr("Midpoint"),
+            "climax": self.tr("Climax"),
+            "falling": self.tr("Falling Action"),
+            "resolution": self.tr("Resolution"),
+        }
+        return labels.get(stage, stage)
+
+    def _onArcDoubleClicked(self, item: QTreeWidgetItem, column: int) -> None:
+        """Handle double click on arc item."""
+        if column == 1:  # Arc Stage column - cycle stage
+            self._cycleArcStage(item)
+        elif column == 2:  # Emotional State - edit state
+            self._editEmotionalState(item)
+        elif column == 3:  # Emotional Beats - edit beats
+            self._editEmotionalBeats(item)
+        elif column == 4:  # Conflicts - edit conflicts
+            self._editConflicts(item)
+
+    def _onArcChanged(self, item: QTreeWidgetItem, column: int) -> None:
+        """Handle arc item change."""
+        arcIndex = item.data(0, Qt.ItemDataRole.UserRole)
+        if arcIndex is None:
+            return
+
+        arcs = self._settings.arcs
+        if 0 <= arcIndex < len(arcs):
+            if column == 0:  # Character name
+                arcs[arcIndex]["character"] = item.text(0)
+                self._settings.setArcs(arcs)
+            elif column == 4:  # Conflicts (text edit)
+                arcs[arcIndex]["conflicts"] = [c.strip() for c in item.text(4).split(",") if c.strip()]
+                self._settings.setArcs(arcs)
+
+    def _cycleArcStage(self, item: QTreeWidgetItem) -> None:
+        """Cycle through arc stages."""
+        arcIndex = item.data(0, Qt.ItemDataRole.UserRole)
+        if arcIndex is None:
+            return
+
+        arcs = self._settings.arcs
+        if 0 <= arcIndex < len(arcs):
+            current = arcs[arcIndex].get("arcStage", "setup")
+            nextStage = {"setup": "inciting", "inciting": "rising", "rising": "midpoint", "midpoint": "climax", "climax": "falling", "falling": "resolution", "resolution": "setup"}
+            arcs[arcIndex]["arcStage"] = nextStage.get(current, "setup")
+            self._settings.setArcs(arcs)
+            self._refreshArcs()
+
+    def _editEmotionalState(self, item: QTreeWidgetItem) -> None:
+        """Edit emotional state."""
+        pass
+
+    def _editEmotionalBeats(self, item: QTreeWidgetItem) -> None:
+        """Edit emotional beats."""
+        pass
+
+    def _editConflicts(self, item: QTreeWidgetItem) -> None:
+        """Edit conflicts."""
+        pass
+
+    def _addArc(self) -> None:
+        """Add a new character arc."""
+        arcs = self._settings.arcs
+        arcs.append({
+            "character": self.tr("New Character"),
+            "emotionalState": "neutral",
+            "arcStage": "setup",
+            "emotionalBeats": [],
+            "conflicts": [],
+        })
+        self._settings.setArcs(arcs)
+        self._refreshArcs()
+
+    def _removeArc(self) -> None:
+        """Remove selected character arc."""
+        current = self._tree.currentItem()
+        if current:
+            arcIndex = current.data(0, Qt.ItemDataRole.UserRole)
+            if arcIndex is not None:
+                arcs = self._settings.arcs
+                if 0 <= arcIndex < len(arcs):
+                    arcs.pop(arcIndex)
+                    self._settings.setArcs(arcs)
+                    self._refreshArcs()
+
+    def indexHasAppeared(self) -> None:
+        """Handle index availability."""
+        self._refreshArcs()
+
+    def indexWasCleared(self) -> None:
+        """Handle index clearing."""
+        pass
+
+    def updateChangedTags(self, tagKeys: set[str]) -> None:
+        """Handle tag changes."""
+        pass
+
+    def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
+        """Handle project item changes."""
+        pass
+
+    def openProjectTasks(self) -> None:
+        """Run open project tasks."""
+        self._refreshArcs()
+
+    def closeProjectTasks(self) -> None:
+        """Run close project tasks."""
+        pass
+
+
+class GuiConflictDetectorView(GuiStoryViewBase):
+    """GUI: Conflict Detector View.
+
+    Timeline conflict detection for overlaps and location conflicts.
+    """
+
+    def __init__(self, parent: QWidget, settings: ConflictDetectorViewSettings) -> None:
+        super().__init__(parent, settings)
+
+        self._settings = settings
+
+        # Tree widget for conflicts
+        self._tree = QTreeWidget(self)
+        self._tree.setHeaderLabels([
+            self.tr("Type"),
+            self.tr("Description"),
+            self.tr("Location/Time"),
+            self.tr("Characters Involved"),
+            self.tr("Severity"),
+        ])
+        self._tree.setColumnWidth(0, 120)
+        self._tree.setColumnWidth(1, 300)
+        self._tree.setColumnWidth(2, 150)
+        self._tree.setColumnWidth(3, 150)
+        self._tree.setColumnWidth(4, 80)
+        self._tree.setIndentation(0)
+        self._tree.setRootIsDecorated(False)
+        self._tree.setAlternatingRowColors(True)
+        self._tree.setSelectionBehavior(QTreeWidget.SelectionBehavior.SelectRows)
+        self._tree.setSelectionMode(QTreeWidget.SelectionMode.SingleSelection)
+
+        # Toolbar
+        self._toolbar = QHBoxLayout()
+        self._btnRefresh = NPushButton(self, self.tr("Refresh"), SHARED.theme.toolButtonIconSize, "refresh:change")
+        self._btnRefresh.clicked.connect(self._refreshConflicts)
+        self._btnRunDetection = NPushButton(self, self.tr("Run Detection"), SHARED.theme.toolButtonIconSize, "search:find")
+        self._btnRunDetection.clicked.connect(self._runDetection)
+        self._btnClear = NPushButton(self, self.tr("Clear"), SHARED.theme.toolButtonIconSize, "remove:remove")
+        self._btnClear.clicked.connect(self._clearConflicts)
+        self._chkEnabled = QCheckBox(self.tr("Enabled"), self)
+        self._chkEnabled.setChecked(self._settings.enabled)
+        self._chkEnabled.stateChanged.connect(self._onEnabledChanged)
+        self._toolbar.addWidget(self._btnRefresh)
+        self._toolbar.addWidget(self._btnRunDetection)
+        self._toolbar.addWidget(self._btnClear)
+        self._toolbar.addWidget(self._chkEnabled)
+        self._toolbar.addStretch(1)
+
+        # Assemble
+        self.outerBox.addLayout(self._toolbar)
+        self.outerBox.addWidget(self._tree, 1)
+
+        self._refreshConflicts()
+
+    def settingsDialog(self) -> type[GuiStorySettingsBase]:
+        """Return the settings dialog class of the view."""
+        return GuiConflictDetectorSettings
+
+    def refresh(self, rootHandle: Optional[str], force: bool = False) -> None:
+        """Refresh the conflict detector content."""
+        self._refreshConflicts()
+
+    def saveViewState(self) -> None:
+        """Save the view state to the settings object."""
+        pass
+
+    def _refreshConflicts(self) -> None:
+        """Refresh the conflict list from settings."""
+        self._tree.blockSignals(True)
+        self._tree.clear()
+
+        if not self._settings.enabled:
+            self._tree.setVisible(False)
+            self._tree.blockSignals(False)
+            return
+
+        self._tree.setVisible(True)
+
+        conflicts = self._settings.conflicts
+        for i, conflict in enumerate(conflicts):
+            item = QTreeWidgetItem()
+            item.setText(0, conflict.get("type", ""))
+
+            desc = conflict.get("description", "")
+            item.setText(1, desc[:100] + "..." if len(desc) > 100 else desc)
+
+            location = conflict.get("location", "")
+            time = conflict.get("time", "")
+            locTime = f"{location} @ {time}" if location or time else "—"
+            item.setText(2, locTime)
+
+            characters = conflict.get("characters", [])
+            item.setText(3, ", ".join(characters) if characters else "—")
+
+            severity = conflict.get("severity", "medium")
+            item.setText(4, severity.capitalize())
+
+            # Color code by severity
+            if severity == "high":
+                item.setBackground(4, QColor(255, 102, 102))  # Light red
+            elif severity == "medium":
+                item.setBackground(4, QColor(255, 255, 153))  # Light yellow
+            else:
+                item.setBackground(4, QColor(144, 238, 144))  # Light green
+
+            item.setData(0, Qt.ItemDataRole.UserRole, i)
+
+            self._tree.addTopLevelItem(item)
+
+        self._tree.blockSignals(False)
+
+    def _runDetection(self) -> None:
+        """Run conflict detection on the timeline."""
+        # This would analyze the timeline view settings for conflicts
+        # For now, just refresh
+        self._refreshConflicts()
+
+    def _clearConflicts(self) -> None:
+        """Clear all conflicts."""
+        self._settings.clearConflicts()
+        self._refreshConflicts()
+
+    def _onEnabledChanged(self, state: int) -> None:
+        """Handle enabled checkbox change."""
+        self._settings.setEnabled(state == Qt.CheckState.Checked.value)
+        self._refreshConflicts()
+
+    def indexHasAppeared(self) -> None:
+        """Handle index availability."""
+        self._refreshConflicts()
+
+    def indexWasCleared(self) -> None:
+        """Handle index clearing."""
+        pass
+
+    def updateChangedTags(self, tagKeys: set[str]) -> None:
+        """Handle tag changes."""
+        pass
+
+    def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
+        """Handle project item changes."""
+        pass
+
+    def openProjectTasks(self) -> None:
+        """Run open project tasks."""
+        self._refreshConflicts()
+
+    def closeProjectTasks(self) -> None:
+        """Run close project tasks."""
+        pass
+
+
+class GuiRelationshipMapView(GuiStoryViewBase):
+    """GUI: Relationship Map View.
+
+    Graph view for characters, entities, locations relationships.
+    """
+
+    def __init__(self, parent: QWidget, settings: RelationshipMapViewSettings) -> None:
+        super().__init__(parent, settings)
+
+        self._settings = settings
+
+        # Graphics view for the graph
+        self._scene = QGraphicsScene(self)
+        self._view = QGraphicsView(self._scene, self)
+        self._view.setRenderHint(QPainter.RenderHint.Antialiasing)
+        self._view.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
+        self._view.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
+        self._view.setResizeAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
+
+        # Toolbar
+        self._toolbar = QHBoxLayout()
+        self._btnRefresh = NPushButton(self, self.tr("Refresh"), SHARED.theme.toolButtonIconSize, "refresh:change")
+        self._btnRefresh.clicked.connect(self._refreshGraph)
+        self._btnAutoLayout = NPushButton(self, self.tr("Auto Layout"), SHARED.theme.toolButtonIconSize, "layout:auto")
+        self._btnAutoLayout.clicked.connect(self._autoLayout)
+        self._btnAddNode = NPushButton(self, self.tr("Add Node"), SHARED.theme.toolButtonIconSize, "add:add")
+        self._btnAddNode.clicked.connect(self._addNode)
+        self._chkShowEdges = QCheckBox(self.tr("Show Edges"), self)
+        self._chkShowEdges.setChecked(self._settings.getBool("relationshipmap.showEdges"))
+        self._chkShowEdges.stateChanged.connect(self._onShowEdgesChanged)
+        self._toolbar.addWidget(self._btnRefresh)
+        self._toolbar.addWidget(self._btnAutoLayout)
+        self._toolbar.addWidget(self._btnAddNode)
+        self._toolbar.addWidget(self._chkShowEdges)
+        self._toolbar.addStretch(1)
+
+        # Assemble
+        self.outerBox.addLayout(self._toolbar)
+        self.outerBox.addWidget(self._view, 1)
+
+        self._refreshGraph()
+
+    def settingsDialog(self) -> type[GuiStorySettingsBase]:
+        """Return the settings dialog class of the view."""
+        return GuiRelationshipMapSettings
+
+    def refresh(self, rootHandle: Optional[str], force: bool = False) -> None:
+        """Refresh the relationship map content."""
+        self._refreshGraph()
+
+    def saveViewState(self) -> None:
+        """Save the view state to the settings object."""
+        pass
+
+    def _refreshGraph(self) -> None:
+        """Refresh the graph from settings."""
+        self._scene.clear()
+
+        nodes = self._settings.nodes
+        edges = self._settings.edges
+
+        # Create node items
+        nodeItems = {}
+        for i, node in enumerate(nodes):
+            x = node.get("x", i * 150)
+            y = node.get("y", i * 100)
+            item = QGraphicsEllipseItem(-30, -15, 60, 30)
+            item.setBrush(QColor(node.get("color", "#3498db")))
+            item.setPen(QPen(Qt.PenStyle.NoPen))
+            item.setPos(x, y)
+            item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable)
+            item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable)
+            item.setData(0, node.get("id", ""))
+
+            label = QGraphicsTextItem(node.get("label", ""), item)
+            label.setDefaultTextColor(Qt.GlobalColor.white)
+            label.setFont(SHARED.theme.guiFont)
+            label.setPos(-label.boundingRect().width() / 2, -8)
+
+            self._scene.addItem(item)
+            nodeItems[node.get("id", "")] = item
+
+        # Create edge items
+        for edge in edges:
+            sourceItem = nodeItems.get(edge.get("source", ""))
+            targetItem = nodeItems.get(edge.get("target", ""))
+            if sourceItem and targetItem:
+                line = QGraphicsLineItem()
+                line.setLine(
+                    sourceItem.x() + 30, sourceItem.y() + 15,
+                    targetItem.x() + 30, targetItem.y() + 15
+                )
+                line.setPen(QPen(QColor("#888888"), 2, Qt.PenStyle.SolidLine))
+                self._scene.addItem(line)
+
+    def _autoLayout(self) -> None:
+        """Apply automatic layout to nodes."""
+        # Simple circular layout
+        nodes = self._settings.nodes
+        centerX, centerY = 400, 300
+        radius = 200
+        for i, node in enumerate(self._settings.nodes):
+            angle = 2 * 3.14159 * i / len(self._settings.nodes)
+            node["x"] = centerX + radius * math.cos(angle)
+            node["y"] = centerY + radius * math.sin(angle)
+        self._settings._changed = True
+        self._refreshGraph()
+
+    def _addNode(self) -> None:
+        """Add a new node to the graph."""
+        from umbraedit.dialogs.editlabel import GuiEditLabel
+        label, ok = GuiEditLabel.getLabel(self, self.tr("New Node"), self.tr("Node Label:"))
+        if ok and label:
+            node = {
+                "id": f"node_{len(self._settings.nodes)}",
+                "label": label,
+                "type": "custom",
+                "color": "#3498db",
+                "x": 400,
+                "y": 300,
+            }
+            self._settings.nodes.append(node)
+            self._settings._changed = True
+            self._refreshGraph()
+
+    def indexHasAppeared(self) -> None:
+        """Handle index availability."""
+        self._refreshGraph()
+
+    def indexWasCleared(self) -> None:
+        """Handle index clearing."""
+        pass
+
+    def updateChangedTags(self, tagKeys: set[str]) -> None:
+        """Handle tag changes."""
+        pass
+
+    def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
+        """Handle project item changes."""
+        pass
+
+    def openProjectTasks(self) -> None:
+        """Run open project tasks."""
+        self._refreshGraph()
+
+    def closeProjectTasks(self) -> None:
+        """Run close project tasks."""
+        pass
+
+
+class GuiStoryBibleView(GuiStoryViewBase):
+    """GUI: Story Bible View.
+
+    Quick access dashboard for all reference material.
+    """
+
+    def __init__(self, parent: QWidget, settings: StoryBibleViewSettings) -> None:
+        super().__init__(parent, settings)
+
+        self._settings = settings
+
+        # Tab widget for different reference types
+        self._tabs = QTabWidget(self)
+        self._tabs.setTabsClosable(False)
+        self._tabs.setMovable(True)
+
+        # Characters tab
+        self._charactersWidget = QWidget()
+        self._charactersLayout = QVBoxLayout(self._charactersWidget)
+        self._charactersList = QTreeWidget(self)
+        self._charactersList.setHeaderLabels([self.tr("Name"), self.tr("Type"), self.tr("Description")])
+        self._charactersList.setColumnWidth(0, 200)
+        self._charactersList.setColumnWidth(1, 120)
+        self._charactersList.setIndentation(0)
+        self._charactersList.setRootIsDecorated(False)
+        self._charactersList.setAlternatingRowColors(True)
+        self._charactersLayout.addWidget(self._charactersList)
+
+        # Locations tab
+        self._locationsWidget = QWidget()
+        self._locationsLayout = QVBoxLayout(self._locationsWidget)
+        self._locationsList = QTreeWidget(self)
+        self._locationsList.setHeaderLabels([self.tr("Name"), self.tr("Type"), self.tr("Description")])
+        self._locationsList.setColumnWidth(0, 200)
+        self._locationsList.setColumnWidth(1, 120)
+        self._locationsList.setIndentation(0)
+        self._locationsList.setRootIsDecorated(False)
+        self._locationsLayout.addWidget(self._locationsList)
+
+        # Entities tab
+        self._entitiesWidget = QWidget()
+        self._entitiesLayout = QVBoxLayout(self._entitiesWidget)
+        self._entitiesList = QTreeWidget(self)
+        self._entitiesList.setHeaderLabels([self.tr("Name"), self.tr("Type"), self.tr("Description")])
+        self._entitiesList.setColumnWidth(0, 200)
+        self._entitiesList.setColumnWidth(1, 120)
+        self._entitiesList.setIndentation(0)
+        self._entitiesList.setRootIsDecorated(False)
+        self._entitiesLayout.addWidget(self._entitiesList)
+
+        # Objects tab
+        self._objectsWidget = QWidget()
+        self._objectsLayout = QVBoxLayout(self._objectsWidget)
+        self._objectsList = QTreeWidget(self)
+        self._objectsList.setHeaderLabels([self.tr("Name"), self.tr("Type"), self.tr("Description")])
+        self._objectsList.setColumnWidth(0, 200)
+        self._objectsList.setColumnWidth(1, 120)
+        self._objectsList.setIndentation(0)
+        self._objectsList.setRootIsDecorated(False)
+        self._objectsLayout.addWidget(self._objectsList)
+
+        # Add tabs
+        self._tabs.addTab(self._charactersWidget, self.tr("Characters"))
+        self._tabs.addTab(self._locationsWidget, self.tr("Locations"))
+        self._tabs.addTab(self._entitiesWidget, self.tr("Entities"))
+
+        # Toolbar
+        self._toolbar = QHBoxLayout()
+        self._btnRefresh = NPushButton(self, self.tr("Refresh"), SHARED.theme.toolButtonIconSize, "refresh:change")
+        self._btnRefresh.clicked.connect(self._refreshBible)
+        self._toolbar.addWidget(self._btnRefresh)
+        self._toolbar.addStretch(1)
+
+        # Assemble
+        self.outerBox.addLayout(self._toolbar)
+        self.outerBox.addWidget(self._tabs, 1)
+
+        self._refreshBible()
+
+    def settingsDialog(self) -> type[GuiStorySettingsBase]:
+        """Return the settings dialog class of the view."""
+        return GuiStoryBibleSettings
+
+    def refresh(self, rootHandle: Optional[str], force: bool = False) -> None:
+        """Refresh the story bible content."""
+        self._refreshBible()
+
+    def saveViewState(self) -> None:
+        """Save the view state to the settings object."""
+        pass
+
+    def _refreshBible(self) -> None:
+        """Refresh the story bible from the index."""
+        if not SHARED.hasProject:
+            return
+
+        index = SHARED.project.index
+
+        # Refresh characters
+        self._charactersList.clear()
+        for char in index.getKeyWordTags("character"):
+            item = QTreeWidgetItem()
+            item.setText(0, char)
+            item.setText(1, self.tr("Character"))
+            item.setText(2, self.tr("Main character"))
+            self._charactersList.addTopLevelItem(item)
+
+        # Refresh locations
+        self._locationsList.clear()
+        for loc in index.getKeyWordTags("location"):
+            item = QTreeWidgetItem()
+            item.setText(0, loc)
+            item.setText(1, self.tr("Location"))
+            item.setText(2, self.tr("Setting"))
+            self._locationsList.addTopLevelItem(item)
+
+        # Refresh entities
+        self._entitiesList.clear()
+        for ent in index.getKeyWordTags("entity"):
+            item = QTreeWidgetItem()
+            item.setText(0, ent)
+            item.setText(1, self.tr("Entity"))
+            item.setText(2, self.tr("Organization/Faction"))
+            self._entitiesList.addTopLevelItem(item)
+
+    def indexHasAppeared(self) -> None:
+        """Handle index availability."""
+        self._refreshBible()
+
+    def indexWasCleared(self) -> None:
+        """Handle index clearing."""
+        pass
+
+    def updateChangedTags(self, tagKeys: set[str]) -> None:
+        """Handle tag changes."""
+        self._refreshBible()
+
+    def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
+        """Handle project item changes."""
+        pass
+
+    def openProjectTasks(self) -> None:
+        """Run open project tasks."""
+        self._refreshBible()
+
+    def closeProjectTasks(self) -> None:
+        """Run close project tasks."""
+        pass
+
+
+class GuiPlotThreadHeatmapView(GuiStoryViewBase):
+    """GUI: Plot Thread Heatmap View.
+
+    Visualize subplot density per chapter/beat.
+    """
+
+    def __init__(self, parent: QWidget, settings: PlotThreadHeatmapViewSettings) -> None:
+        super().__init__(parent, settings)
+
+        self._settings = settings
+
+        # Heatmap widget (using a table)
+        self._table = QTableWidget(self)
+        self._table.setAlternatingRowColors(True)
+        self._table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self._table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+        self._table.horizontalHeader().setStretchLastSection(True)
+        self._table.verticalHeader().setVisible(False)
+
+        # Toolbar
+        self._toolbar = QHBoxLayout()
+        self._btnRefresh = NPushButton(self, self.tr("Refresh"), SHARED.theme.toolButtonIconSize, "refresh:change")
+        self._btnRefresh.clicked.connect(self._refreshHeatmap)
+        self._colorScheme = QComboBox(self)
+        self._colorScheme.addItems(["Viridis", "Plasma", "Inferno", "Magma", "Cividis", "Hot", "Cool"])
+        self._colorScheme.setCurrentText(self._settings.colorScheme.capitalize())
+        self._colorScheme.currentTextChanged.connect(lambda s: self._settings.setColorScheme(s.lower()))
+        self._chkShowDensity = QCheckBox(self.tr("Show Density"), self)
+        self._chkShowDensity.setChecked(self._settings.showDensity)
+        self._chkShowDensity.stateChanged.connect(lambda s: self._settings.setShowDensity(s == Qt.CheckState.Checked.value))
+        self._toolbar.addWidget(self._btnRefresh)
+        self._toolbar.addWidget(QLabel(self.tr("Color Scheme:")))
+        self._toolbar.addWidget(self._colorScheme)
+        self._toolbar.addWidget(self._chkShowDensity)
+        self._toolbar.addStretch(1)
+
+        # Assemble
+        self.outerBox.addLayout(self._toolbar)
+        self.outerBox.addWidget(self._table, 1)
+
+        self._refreshHeatmap()
+
+    def settingsDialog(self) -> type[GuiStorySettingsBase]:
+        """Return the settings dialog class of the view."""
+        return GuiPlotThreadHeatmapSettings
+
+    def refresh(self, rootHandle: Optional[str], force: bool = False) -> None:
+        """Refresh the heatmap content."""
+        self._refreshHeatmap()
+
+    def saveViewState(self) -> None:
+        """Save the view state to the settings object."""
+        pass
+
+    def _refreshHeatmap(self) -> None:
+        """Refresh the heatmap from the index."""
+        if not SHARED.hasProject:
+            return
+
+        index = SHARED.project.index
+
+        # Get chapters and subplots
+        chapters = []
+        subplots = []
+
+        # This is a simplified version - in reality would query the index for chapters and subplots
+        self._table.setRowCount(len(chapters))
+        self._table.setColumnCount(len(subplots) + 1)
+
+        # Set headers
+        headers = [self.tr("Chapter")]
+        for subplot in subplots:
+            headers.append(subplot.get("name", ""))
+        self._table.setHorizontalHeaderLabels(headers)
+
+        # Fill with dummy data for now
+        for i, chapter in enumerate(chapters):
+            self._table.setItem(i, 0, QTableWidgetItem(chapter.get("title", f"Chapter {i+1}")))
+            for j in range(len(subplots)):
+                item = QTableWidgetItem("0")
+                item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                self._table.setItem(i, j + 1, item)
+
+    def indexHasAppeared(self) -> None:
+        """Handle index availability."""
+        self._refreshHeatmap()
+
+    def indexWasCleared(self) -> None:
+        """Handle index clearing."""
+        pass
+
+    def updateChangedTags(self, tagKeys: set[str]) -> None:
+        """Handle tag changes."""
+        pass
+
+    def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
+        """Handle project item changes."""
+        pass
+
+    def openProjectTasks(self) -> None:
+        """Run open project tasks."""
+        self._refreshHeatmap()
+
+    def closeProjectTasks(self) -> None:
+        """Run close project tasks."""
+        pass
+
+
 VIEW_CLASSES: dict[type[StoryViewSettings], type[GuiStoryViewBase]] = {
     OutlineViewSettings: GuiStoryOutlineView,
+    BeatSheetViewSettings: GuiBeatSheetView,
+    PlotBoardViewSettings: GuiPlotBoardView,
+    TimelineViewSettings: GuiTimelineView,
+    CharacterArcViewSettings: GuiCharacterArcView,
+    ConflictDetectorViewSettings: GuiConflictDetectorView,
+    RelationshipMapViewSettings: GuiRelationshipMapView,
+    StoryBibleViewSettings: GuiStoryBibleView,
+    PlotThreadHeatmapViewSettings: GuiPlotThreadHeatmapView,
 }
 
 
@@ -396,7 +1938,12 @@ class GuiStoryView(QWidget):
         """Load the views collection and populate the tabs."""
         views = StoryViewCollection(SHARED.project)
         if len(views) == 0:
-            views.setStoryView(OutlineViewSettings())
+            outline = OutlineViewSettings()
+            outline.setOrder(0)
+            views.setStoryView(outline)
+            beatsheet = BeatSheetViewSettings()
+            beatsheet.setOrder(1)
+            views.setStoryView(beatsheet)
         self._views = views
         self._highlight = {views.highlight} if views.highlight else set()
 

@@ -1,0 +1,103 @@
+Documenting the idea for this large change. The first section is what the novelWriter team setup as Level 1 items. Then I started adding.
+
+Product features for UmbraEdit. The current feature set of the product needs to be updated and a plan created to add the capabilities in phases. To be clear the items with **item** are level one items. Those that need more detail or lower level items have it. When an example / new project is created all the level 1 items must be shown with sample info for the user. The user can edit, delete and/or add more.
+
+For the list below research what would be a best practice for an author creating a book should use for the category. The main text is simply markdown text and defined. The goal is to help authors create the story and turn it into a published book in multiple formats.
+
+**Novel** (Story)
+
+This is where you put the documents that are part of your story. You can create multiple Novel folders if you wish, but various parts of the application assumes each Novel folder belongs to only one novel.
+
+The Novel folder is somewhat special in that it can contain documents for chapters, scenes and story partitions. How this is indicated is covered in the .
+
+**Plot** (Notes)
+
+This is where you can keep notes and outlines of your story plots. Such notes can be particularly useful if you have outlines for sub plot. You can make references to these subplots from the scene documents, which makes it easier to track story progress.
+
+**Characters** (Notes)
+
+Character notes go in this root folder type. For your main characters, you may want to make one document for each character. For smaller characters you can put multiple into the same document. In your chapters and scenes you can reference these character notes as point-of-view or focus characters.
+
+**Locations/Worlds** (Notes)
+
+The locations where your story takes place can be documented here. This, together with Plot and Characters are the key story elements to track, and to reference from your chapter and scene documents.
+
+**Timeline** (Notes)
+
+If the story has multiple plot timelines or jumps in time within the same plot, this folder type can be used to track this. The default formation should be a grid or table to track parallel time issues.
+
+**Objects** (Notes)
+
+Important objects in the story, for instance physical objects that change hands often, can be tracked here.
+
+**Entities** (Notes)
+
+Does your plot have many powerful organisations or companies? Or other entities that are part of the plot? They can be organised here.
+
+**Custom** (Notes)
+
+The custom root folder type can be used for tracking anything else not covered by the above options.
+
+**Templates**
+
+Any document added under this root folder will be made available as template options when creating new documents. 
+
+**Archive**
+
+If you don’t want to delete a document, or put it in the **Trash** folder where it may be deleted, but still want it out of your main project, you can put it in this folder. The contents of the document will be ignored by the scanner that looks for tags, and it will be ignored in any outline view and in your manuscript.
+
+**Trash**
+
+This folder behaves like you expect. Anything dropped in here can be deleted permanently from the project, and the content doesn’t show up anywhere else in novelWriter.
+
+
+**Front matter**
+
+Front matter sections are not used in every format
+| Order | Section Name | Pagination Style | Display Number? | Page Placement | Header/Footer 
+| 1 | Audio Sample | N/A | N/A | N/A | N/A | 
+| 2 | Introduction - Title, author, narrator |   
+| 3 | Title Page	Roman (i)	Hidden	Recto	Suppressed
+| 4	| Copyright Page	Roman (ii)	Hidden	Verso	Suppressed
+| 5 | Dedication	Roman (iii)	Hidden	Recto	Suppressed
+| 6 | Epigraph	Roman (iv)	Hidden	Recto / Verso	Suppressed
+| 7 | Table of Contents	Roman	Visible	Recto	Standard Front
+| 8 | Foreword / Preface	Roman	Visible	Recto	Standard Front
+| 9 | Acknowledgments	Roman	Visible	Recto
+
+**Metadata**
+There are two sections, the common items that apply for all and the language section which will be specific for each language. Each item will be identified as format to use. Some will be graphics that need to be adjusted for size and placement in the final output. 
+
+Common
+1 Author
+2 Publisher Icon
+3 Author Icon
+4 Publisher
+5 Source Language
+6 Search Terms
+7 Categories / Genre
+8 BISAC
+
+Language
+1 Cover
+1.1 epub - image 1600x5200
+1.2 paperback - full wrap - ~3200x5200
+1.3 audio - 2400x2400
+2 Blurb
+3 Title
+3.5 Subtitle
+4 Maps/graphics
+
+
+**Back matter**
+
+| Order | Section Name | Pagination Style | Display Number? | Page Placement | Header/Footer 
+| 1 | Epilog | Arabic (Continued) | Visible | Recto | Standard Body |
+| 2 | Request for Review | Arabic (Continued) | Visible | Recto | Standard Body |
+| 3 | Appendix / Appendices | Arabic (Continued) | Visible | Recto | Standard Body |
+| 4 | Endnotes / Notes | Arabic (Continued) | Visible | Recto | Standard Body |
+| 5 | Glossary | Arabic (Continued) | Visible | Recto | Standard Body |
+| 6 | Bibliography / Ref | Arabic (Continued) | Visible | Recto | Standard Body |
+| 7 | Index | Arabic (Continued) | Visible | Recto | Two-Column Grid |
+| 8 | Audio Closing | audio only
+| 9 | About the Author | Arabic (Continued) | Visible | Recto | Suppressed/Standard |

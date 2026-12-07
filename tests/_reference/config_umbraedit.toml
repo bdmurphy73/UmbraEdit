@@ -18,6 +18,7 @@ nativeFont = true
 hideFocusFooter = false
 cleanFocusHeader = false
 goalInFocusMode = false
+goalNotifications = true
 useCharCount = false
 vimMode = false
 
@@ -66,6 +67,7 @@ repDash = true
 repDots = true
 autoScroll = true
 autoScrollPos = 30
+typewriterScroll = false
 scrollPastEnd = true
 fmtSQuoteOpen = "‘"
 fmtSQuoteClose = "’"

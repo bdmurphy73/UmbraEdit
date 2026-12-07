@@ -34,6 +34,7 @@ from typing import Optional
 
 from PyQt6 import sip
 from PyQt6.QtCore import (
+    QAbstractAnimation,
     QEvent,
     QMimeData,
     QPoint,
@@ -1319,6 +1320,19 @@ class GuiDocEditor(QTextEdit):
                     anim.start(QAnimDeleteWhenStopped)
         else:
             self._dispatchKeyPress(event)
+
+        # Typewriter scroll: center current line after cursor movement
+        if CONFIG.typewriterScroll and (viewport := self.viewport()) and (vBar := self.verticalScrollBar()):
+            cRect = self.cursorRect()
+            cY = (cRect.top() + cRect.bottom()) // 2
+            vH = viewport.height()
+            targetValue = vBar.value() + cY - vH // 2
+            if abs(targetValue - vBar.value()) > 2:  # Only animate if significant movement
+                anim = QPropertyAnimation(vBar, b"value", self)
+                anim.setDuration(80)
+                anim.setStartValue(vBar.value())
+                anim.setEndValue(targetValue)
+                anim.start(QAbstractAnimation.DeletionPolicy.DeleteWhenStopped)
 
         return
 

@@ -33,6 +33,7 @@ from umbraedit.constants import nwConst, nwStyles
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
+    from umbraedit.core.index import Index
     from umbraedit.core.item import ProjectItem
     from umbraedit.core.project import NWProject
 
@@ -56,11 +57,15 @@ class DocSearch:
         "_opts",
         "_regEx",
         "_skipRoots",
+        "_tagFilter",
         "_textBody",
         "_textComments",
         "_textHeadings",
         "_textMeta",
         "_words",
+        "_characterFilter",
+        "_dateFrom",
+        "_dateTo",
     )
 
     def __init__(self) -> None:
@@ -79,6 +84,11 @@ class DocSearch:
         self._textComments = True
         self._textBody = True
         self._fullText = True
+        # Additional filters for tags, characters, dates
+        self._tagFilter: set[str] = set()
+        self._characterFilter: set[str] = set()
+        self._dateFrom: float | None = None
+        self._dateTo: float | None = None
 
     ##
     #  Setters
@@ -114,6 +124,19 @@ class DocSearch:
         self._textBody = body
         self._fullText = headings and meta and comments and body
 
+    def setTagFilter(self, tags: set[str]) -> None:
+        """Set the tag filter (wiki links and @tags)."""
+        self._tagFilter = tags
+
+    def setCharacterFilter(self, characters: set[str]) -> None:
+        """Set the character filter."""
+        self._characterFilter = characters
+
+    def setDateRange(self, dateFrom: float | None, dateTo: float | None) -> None:
+        """Set the date range filter (timestamps)."""
+        self._dateFrom = dateFrom
+        self._dateTo = dateTo
+
     ##
     #  Methods
     ##
@@ -123,6 +146,7 @@ class DocSearch:
         self._regEx = re.compile(self._buildPattern(search), self._opts)
         logger.debug("Searching with pattern '%s'", self._regEx.pattern)
         storage = project.storage
+        index = project.index
         SHARED.initMainProgress(len(project.tree))
         for item in project.tree:
             SHARED.incMainProgress()
@@ -132,10 +156,78 @@ class DocSearch:
                 and ((self._docsNovel and item.isDocumentLayout()) or (self._docsNotes and item.isNoteLayout()))
                 and (item.isActive or (self._docsInactive and not item.isActive))
             ):
+                # Check tag filter
+                if self._tagFilter and not self._itemMatchesTagFilter(item.itemHandle, index):
+                    continue
+                # Check character filter
+                if self._characterFilter and not self._itemMatchesCharacterFilter(item.itemHandle, index):
+                    continue
+                # Check date range filter
+                if (self._dateFrom is not None or self._dateTo is not None) and not self._itemMatchesDateFilter(item.itemHandle, storage):
+                    continue
                 results, capped = self.searchText(storage.getDocumentText(item.itemHandle))
                 yield item, results, capped
         SHARED.clearMainProgress()
         return
+
+    def _itemMatchesTagFilter(self, tHandle: str, index: Index) -> bool:
+        """Check if the document has any of the filtered tags."""
+        if not self._tagFilter:
+            return True
+        itemData = index.getItemData(tHandle)
+        if not itemData:
+            return False
+        for _, heading in itemData.items():
+            refs = heading.references
+            for tagKey in refs:
+                tagName = index._tagsIndex.tagName(tagKey)
+                if tagName and tagName in self._tagFilter:
+                    return True
+            # Also check the heading's main tag
+            if heading.tag:
+                tagName = index._tagsIndex.tagName(heading.tag)
+                if tagName and tagName in self._tagFilter:
+                    return True
+        return False
+
+    def _itemMatchesCharacterFilter(self, tHandle: str, index: Index) -> bool:
+        """Check if the document references any of the filtered characters."""
+        if not self._characterFilter:
+            return True
+        itemData = index.getItemData(tHandle)
+        if not itemData:
+            return False
+        for _, heading in itemData.items():
+            refs = heading.references
+            # Check character references (character keyword)
+            if "character" in refs:
+                for tagKey in refs["character"]:
+                    tagName = index._tagsIndex.tagName(tagKey)
+                    if tagName and tagName in self._characterFilter:
+                        return True
+        return False
+
+    def _itemMatchesDateFilter(self, tHandle: str, storage) -> bool:
+        """Check if the document's modification time falls within the date range."""
+        doc = storage.getDocument(tHandle)
+        if not doc:
+            return False
+        # Get modification time from the document file
+        try:
+            contentPath = storage.contentPath
+            if not contentPath:
+                return True
+            docPath = contentPath / f"{tHandle}.md"
+            if not docPath.exists():
+                return True
+            mtime = docPath.stat().st_mtime
+            if self._dateFrom is not None and mtime < self._dateFrom:
+                return False
+            if self._dateTo is not None and mtime > self._dateTo:
+                return False
+            return True
+        except Exception:
+            return True
 
     def searchText(self, text: str) -> tuple[T_SearchResults, bool]:
         """Search a piece of text for RegEx matches."""

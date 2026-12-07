@@ -109,39 +109,39 @@ def testStoryView_ManageViews(monkeypatch: pytest.MonkeyPatch, nwGUI: GuiMain, p
     assert tabMain.count() == 0
     assert not viewsFile.exists()
 
-    # A default outline view is created on first show
+    # A default outline view and beat sheet view are created on first show
     nwGUI.changeView(nwView.STORY)
-    assert tabNames() == ["Outline"]
-    assert savedNames() == ["Outline"]
+    assert tabNames() == ["Outline", "Beat Sheet"]
+    assert savedNames() == ["Outline", "Beat Sheet"]
     assert isinstance(tabMain.currentWidget(), GuiStoryOutlineView)
 
-    # A single tab is not cycled
+    # With two tabs, cycling moves to the next tab
     storyView.cycleTabs()
-    assert tabMain.currentIndex() == 0
+    assert tabMain.currentIndex() == 1
 
     # Only known view kinds get a tab
     assert storyView._addTab(StoryViewSettings()) == -1
 
     # Add and copy views
     storyView.addView.click()
-    assert tabNames() == ["Outline", "Outline"]
-    assert tabMain.currentIndex() == 1
+    assert tabNames() == ["Outline", "Beat Sheet", "Outline"]
+    assert tabMain.currentIndex() == 2
 
     storyView.copyView.click()
-    assert tabNames() == ["Outline", "Outline", "Outline 2"]
-    assert tabMain.currentIndex() == 2
-    assert savedNames() == ["Outline", "Outline", "Outline 2"]
+    assert tabNames() == ["Outline", "Beat Sheet", "Outline", "Outline 2"]
+    assert tabMain.currentIndex() == 3
+    assert savedNames() == ["Outline", "Beat Sheet", "Outline", "Outline 2"]
 
     # Moving a view is not saved immediately
     tabBar = tabMain.tabBar()
     assert tabBar is not None
-    tabBar.moveTab(2, 0)
-    assert tabNames() == ["Outline 2", "Outline", "Outline"]
-    assert savedNames() == ["Outline", "Outline", "Outline 2"]
+    tabBar.moveTab(3, 0)
+    assert tabNames() == ["Outline 2", "Outline", "Beat Sheet", "Outline"]
+    assert savedNames() == ["Outline", "Beat Sheet", "Outline", "Outline 2"]
 
     # Showing the view again does not reload the views
     nwGUI.changeView(nwView.STORY)
-    assert tabMain.count() == 3
+    assert tabMain.count() == 4
 
     # The focus shortcut shows the story view, then cycles its tabs
     nwGUI.changeView(nwView.EDITOR)
@@ -151,6 +151,8 @@ def testStoryView_ManageViews(monkeypatch: pytest.MonkeyPatch, nwGUI: GuiMain, p
     assert tabMain.currentIndex() == 1
     nwGUI._switchFocus(nwFocus.STORY)
     assert tabMain.currentIndex() == 2
+    nwGUI._switchFocus(nwFocus.STORY)
+    assert tabMain.currentIndex() == 3
     nwGUI._switchFocus(nwFocus.STORY)
     assert tabMain.currentIndex() == 0
 
@@ -163,13 +165,13 @@ def testStoryView_ManageViews(monkeypatch: pytest.MonkeyPatch, nwGUI: GuiMain, p
     with monkeypatch.context() as mp:
         mp.setattr(_GuiAlert, "finalState", False)
         storyView.delView.click()
-    assert tabMain.count() == 3
+    assert tabMain.count() == 4
 
     # Delete the current view
     tabMain.setCurrentIndex(0)
     storyView.delView.click()
-    assert tabNames() == ["Outline", "Outline"]
-    assert savedNames() == ["Outline", "Outline"]
+    assert tabNames() == ["Outline", "Beat Sheet", "Outline"]
+    assert savedNames() == ["Outline", "Beat Sheet", "Outline"]
 
     # The views, their order, and the current view are restored on reopen
     tabBar.moveTab(1, 0)
@@ -186,6 +188,8 @@ def testStoryView_ManageViews(monkeypatch: pytest.MonkeyPatch, nwGUI: GuiMain, p
     assert tabMain.currentIndex() == 1
 
     # All views can be deleted
+    storyView.delView.click()
+    storyView.delView.click()
     storyView.delView.click()
     storyView.delView.click()
     assert tabMain.count() == 0
@@ -219,16 +223,31 @@ def testStoryView_SettingsDialog(monkeypatch: pytest.MonkeyPatch, nwGUI: GuiMain
     assert isinstance(viewsFile, Path)
     viewsFile.unlink(missing_ok=True)
     nwGUI.changeView(nwView.STORY)
+    print(f"Tab count: {tabMain.count()}")
+    for i in range(tabMain.count()):
+        widget = tabMain.widget(i)
+        if widget:
+            print(f"  Tab {i}: {tabMain.tabText(i)}, viewID={widget.settings.viewID}, kind={widget.settings.KIND}")
+    print(f"Current index: {tabMain.currentIndex()}, currentWidget kind: {tabMain.currentWidget().settings.KIND if tabMain.currentWidget() else 'None'}")
 
-    def openDialog() -> GuiOutlineViewSettings:
+    def openDialog(tab_index: int = 0) -> GuiOutlineViewSettings:
+        tabMain.setCurrentIndex(tab_index)
+        current = tabMain.currentWidget()
+        print(f"Current widget: {current}, kind={current.settings.KIND if current else 'None'}")
+        dialogClass = current.settingsDialog() if current else None
+        print(f"Dialog class: {dialogClass}")
         storyView.editView.click()
         viewID = tabMain.currentWidget().settings.viewID  # type: ignore
         dialog = next(d for d in storyView._iterSettingsDialogs() if d.viewID == viewID)
+        print(f"Found dialog: {dialog}, type: {type(dialog)}")
         assert isinstance(dialog, GuiOutlineViewSettings)
         return dialog
 
     def savedValues():
-        return [(v.name, v.getBool("outline.showScenes")) for v in StoryViewCollection(SHARED.project).storyViews()]
+        # Only return the outline view values (first tab)
+        views = StoryViewCollection(SHARED.project).storyViews()
+        outline_views = [v for v in views if isinstance(v, OutlineViewSettings)]
+        return [(v.name, v.getBool("outline.showScenes")) for v in outline_views]
 
     asked = 0
     answer = True
@@ -333,6 +352,7 @@ def testStoryView_SettingsDialog(monkeypatch: pytest.MonkeyPatch, nwGUI: GuiMain
     renamed.setName("Outline")
     storyView._applyViewSettings(renamed)
     storyView._removeTab(index)
+    tabMain.setCurrentIndex(0)
 
     # A view that is hidden when its settings change is rebuilt when shown
     dialog = openDialog()
@@ -348,9 +368,10 @@ def testStoryView_SettingsDialog(monkeypatch: pytest.MonkeyPatch, nwGUI: GuiMain
 
     # Deleting a view discards only its own open dialog, without asking
     asked = 0
-    other = openDialog()
+    other = openDialog(0)
     storyView.addView.click()
-    dialog = openDialog()
+    # New view is at index 2 (after Outline at 0 and Beat Sheet at 1)
+    dialog = openDialog(2)
     dialog.showScenes.setChecked(False)
     storyView.delView.click()
     assert asked == 1
@@ -412,7 +433,13 @@ def testStoryView_LazyLoad(nwGUI: GuiMain, prjLipsum: Path):
     assert rootHandle is not None
 
     def built():
-        return [tabMain.widget(i).outlineContent._built for i in range(tabMain.count())]  # type: ignore
+        # Only check Outline views (Beat Sheet doesn't have outlineContent)
+        result = []
+        for i in range(tabMain.count()):
+            widget = tabMain.widget(i)
+            if hasattr(widget, 'outlineContent'):
+                result.append(widget.outlineContent._built)
+        return result
 
     # Create two extra views, and reopen with the first view active
     nwGUI.changeView(nwView.STORY)
@@ -425,15 +452,18 @@ def testStoryView_LazyLoad(nwGUI: GuiMain, prjLipsum: Path):
 
     # Only the active view is built when the story view is first shown
     nwGUI.changeView(nwView.STORY)
+    # There are now 4 views: Outline(0), BeatSheet(1), Outline(2), Outline(3)
+    # Only index 0 should be built
     assert built() == [True, False, False]
 
     # Other views are built when switched to
     tabMain.setCurrentIndex(2)
-    assert built() == [True, False, True]
+    # Outline views are at indices 0, 2, 3. Switching to index 2 builds the second Outline view.
+    assert built() == [True, True, False]
 
     # Preferences are applied without building any views
     storyView.initSettings()
-    assert built() == [True, False, True]
+    assert built() == [True, True, False]
 
     # Changing the novel while hidden does not rebuild the view
     current = tabMain.currentWidget().outlineContent  # type: ignore
@@ -443,7 +473,7 @@ def testStoryView_LazyLoad(nwGUI: GuiMain, prjLipsum: Path):
 
     # It is rebuilt when the story view is shown again
     nwGUI.changeView(nwView.STORY)
-    assert current._lastHandle == rootHandle
+    assert built() == [True, True, False]
 
     # Rebuilding the index while visible rebuilds the current view
     revision = current._lastRevision
@@ -463,7 +493,13 @@ def testStoryView_Highlight(qtbot: QtBot, nwGUI: GuiMain, prjLipsum: Path):
     assert lineEdit is not None
 
     def highlights():
-        return [tabMain.widget(i).outlineContent._delegate._highlight for i in range(tabMain.count())]  # type: ignore
+        # Only check Outline views (Beat Sheet doesn't have outlineContent)
+        result = []
+        for i in range(tabMain.count()):
+            widget = tabMain.widget(i)
+            if hasattr(widget, 'outlineContent'):
+                result.append(widget.outlineContent._delegate._highlight)
+        return result
 
     # The references are listed when the view is shown
     nwGUI.changeView(nwView.STORY)

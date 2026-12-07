@@ -378,6 +378,15 @@ class GuiPreferences(NDialog):
             self.tr("Keeps the goal progress in the status bar."),
         )
 
+        # Goal Notifications
+        self.goalNotifications = NSwitch(self)
+        self.goalNotifications.setChecked(CONFIG.goalNotifications)
+        self.mainForm.addRow(
+            self.tr("Notify when writing goals are reached"),
+            self.goalNotifications,
+            self.tr("Show a notification when daily or project word count goals are reached."),
+        )
+
         # Project View
         # ============
 
@@ -742,6 +751,15 @@ class GuiPreferences(NDialog):
             self.tr("Typewriter style scrolling when you type"),
             self.autoScroll,
             self.tr("Keeps the cursor at a fixed vertical position."),
+        )
+
+        # True Typewriter Scroll
+        self.typewriterScroll = NSwitch(self)
+        self.typewriterScroll.setChecked(CONFIG.typewriterScroll)
+        self.mainForm.addRow(
+            self.tr("Typewriter scroll (center current line)"),
+            self.typewriterScroll,
+            self.tr("Continuously center the current line in the editor."),
         )
 
         # Typewriter Position
@@ -1277,6 +1295,7 @@ class GuiPreferences(NDialog):
         CONFIG.hideFocusFooter = self.hideFocusFooter.isChecked()
         CONFIG.cleanFocusHeader = self.cleanFocusHeader.isChecked()
         CONFIG.goalInFocusMode = self.goalInFocusMode.isChecked()
+        CONFIG.goalNotifications = self.goalNotifications.isChecked()
         CONFIG.setTextFont(textFont)
 
         # Project View
@@ -1363,6 +1382,7 @@ class GuiPreferences(NDialog):
 
         CONFIG.autoScroll = self.autoScroll.isChecked()  # Read on every keyPressEvent
         CONFIG.autoScrollPos = self.autoScrollPos.value()  # Read on every keyPressEvent
+        CONFIG.typewriterScroll = self.typewriterScroll.isChecked()
         CONFIG.scrollPastEnd = scrollPastEnd
 
         # Text Highlighting

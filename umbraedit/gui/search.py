@@ -61,7 +61,7 @@ from PyQt6.QtWidgets import (
 
 from umbraedit import CONFIG, SHARED
 from umbraedit.common import minmax
-from umbraedit.constants import nwLabels, trConst
+from umbraedit.constants import nwKeyWords, nwLabels, trConst
 from umbraedit.core.projectsearch import DocSearch
 from umbraedit.enum import nwChange, nwDocMode
 from umbraedit.extensions.expandpanel import NExpandablePanel, NExpandablePanelGroup
@@ -603,6 +603,14 @@ class _SearchFilters(NExpandablePanel):
             if rIdentifier.startswith("root:") and not rState
         ])
 
+        # Handle tag filter
+        tagFilter = {k.partition(":")[2] for k, v in switches.items() if k.startswith("tag:") and v}
+        self._search.setTagFilter(tagFilter)
+
+        # Handle character filter
+        charFilter = {k.partition(":")[2] for k, v in switches.items() if k.startswith("character:") and v}
+        self._search.setCharacterFilter(charFilter)
+
         self._parent.refreshCurrentSearch()
 
     ##
@@ -663,6 +671,35 @@ class _SearchFilters(NExpandablePanel):
             icon="unchecked:reject",
             default=True,
         )
+        self.filterOpt.addSeparator()
+
+        # Tags
+        self.filterOpt.addLabel(self.tr("Tags"))
+        index = SHARED.project.index
+        for tagKey in sorted(index.getAllTags()):
+            tagName = index._tagsIndex.tagName(tagKey)
+            tagClass = index._tagsIndex.tagClass(tagKey)
+            if tagName and tagClass in ("character", "location", "object", "entity"):
+                self.filterOpt.addItem(
+                    tagName,
+                    f"tag:{tagKey}",
+                    icon=SHARED.theme.getIcon(nwKeyWords.KEY_ICON.get(tagClass, "tag:tag")),
+                    default=False,
+                )
+        self.filterOpt.addSeparator()
+
+        # Characters
+        self.filterOpt.addLabel(self.tr("Characters"))
+        for tagKey in sorted(index.getAllTags()):
+            tagName = index._tagsIndex.tagName(tagKey)
+            tagClass = index._tagsIndex.tagClass(tagKey)
+            if tagName and tagClass == "character":
+                self.filterOpt.addItem(
+                    tagName,
+                    f"character:{tagKey}",
+                    icon=SHARED.theme.getIcon("character:character"),
+                    default=False,
+                )
         self.filterOpt.addSeparator()
 
         # Root Folders

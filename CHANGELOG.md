@@ -5,12 +5,13 @@ Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io)
 and is licenced under the same GPL v3.0 license.
 
-## Version 2026.11.0038 [2026-12-07] (Development)
+## Version 2026.11.0039 [2026-12-07] (Development)
 
 ### Release Notes
 
 Development release following the 2026.11 release cycle. This release clears the remaining
-lint, type and attribution defects of the code base.
+lint, type and attribution defects of the code base, and fixes the packaged builds so that
+they can start.
 
 ### Detailed Changelog
 
@@ -67,6 +68,21 @@ lint, type and attribution defects of the code base.
 * The attribution audit did not pass. The six new core modules carried no copyright notice at
   all, and the four files that were changed for this project carried no additional notice. The
   notices are now in place, and the audit passes all of its checks.
+  By B.D. Murphy.
+
+* The YAML parser was only listed as a build dependency, but the document module imports it when
+  it is loaded, and the document module is loaded when the application starts. The packaged
+  builds therefore failed to start with an import error. The parser is now a runtime dependency,
+  and a test checks that every module the package imports is declared as one.
+  By B.D. Murphy.
+
+* The documentation deployment built no documentation at all when it was triggered by a tag,
+  because the language input of the workflow is only set for a manual run. The build now falls
+  back to all the languages when the workflow is triggered by a tag.
+  By B.D. Murphy.
+
+* The test suite could not run on the Fedora runner image, because the YAML parser was not
+  installed there. The parser is now installed with the other dependencies of the test suite.
   By B.D. Murphy.
 
 ## Version 2026.11.0037 [2026-12-05] (Development)

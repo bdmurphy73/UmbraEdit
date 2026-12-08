@@ -62,22 +62,28 @@ jobs:
         run: uv sync --no-dev --group docs
 
       - name: Build HTML Documentation
+        env:
+          # The input is only set for a manual run. A tag push has no
+          # inputs, and must build all the languages.
+          LANGUAGE: ${{ github.event.inputs.language || 'all' }}
         run: |
           set -euo pipefail
           VERSION=$(python3 pkgutils.py version)
-          if [ "${{ github.event.inputs.language }}" = "all" ]; then
+          if [ "$LANGUAGE" = "all" ]; then
             uv run --no-sync pkgutils.py docs-html en
             if [ -d "docs/source/locales/fr" ]; then
               uv run --no-sync pkgutils.py docs-html fr
             fi
           else
-            uv run --no-sync pkgutils.py docs-html "${{ github.event.inputs.language }}"
+            uv run --no-sync pkgutils.py docs-html "$LANGUAGE"
           fi
 
       - name: Verify Build Output
+        env:
+          LANGUAGE: ${{ github.event.inputs.language || 'all' }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event.inputs.language }}" = "all" ]; then
+          if [ "$LANGUAGE" = "all" ]; then
             for lang in en fr; do
               if [ -d "dist_doc/html/${lang}" ] && [ -f "dist_doc/html/${lang}/index.html" ]; then
                 echo "OK: ${lang} documentation built"
@@ -86,7 +92,7 @@ jobs:
               fi
             done
           else
-            lang="${{ github.event.inputs.language }}"
+            lang="$LANGUAGE"
             if [ -d "dist_doc/html/${lang}" ] && [ -f "dist_doc/html/${lang}/index.html" ]; then
               echo "OK: ${lang} documentation built"
             else

@@ -3802,13 +3802,13 @@ dependencies = [
     { name = "pyqt6", version = "6.10.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10'" },
     { name = "pyqt6", version = "6.11.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.10'" },
     { name = "python-docx" },
+    { name = "pyyaml" },
     { name = "setproctitle", marker = "sys_platform == 'darwin'" },
     { name = "tomli", marker = "python_full_version < '3.11'" },
 ]
 
 [package.dev-dependencies]
 build = [
-    { name = "pyyaml" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 dev = [
@@ -3898,15 +3898,13 @@ requires-dist = [
     { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin'" },
     { name = "pyqt6", specifier = ">=6.4,!=6.12.1" },
     { name = "python-docx", specifier = ">=1.1.0" },
+    { name = "pyyaml", specifier = ">=6.0.0" },
     { name = "setproctitle", marker = "sys_platform == 'darwin'" },
     { name = "tomli", marker = "python_full_version < '3.11'", specifier = ">=2.0.1" },
 ]
 
 [package.metadata.requires-dev]
-build = [
-    { name = "pyyaml" },
-    { name = "tzdata", marker = "sys_platform == 'win32'" },
-]
+build = [{ name = "tzdata", marker = "sys_platform == 'win32'" }]
 dev = [
     { name = "coverage", specifier = ">=7.10.7" },
     { name = "docutils", specifier = ">=0.21.0" },

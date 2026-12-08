@@ -39,6 +39,10 @@ dependencies = [
     "lxml>=5.0.0",
     "httpx>=0.28.0",
     "pillow>=11.3.0",
+    # The YAML parser is imported by the document module, which is loaded
+    # when the application starts. It must therefore be a runtime
+    # dependency, or the packaged builds fail to start.
+    "pyyaml>=6.0.0",
     "setproctitle; sys_platform == 'darwin'",
     "tomli>=2.0.1; python_version < '3.11'",
 ]
@@ -50,7 +54,7 @@ dev = [
     { include-group = "test" },
     { include-group = "lint" },
 ]
-build = ["pyyaml", "tzdata; sys_platform == 'win32'"]
+build = ["tzdata; sys_platform == 'win32'"]
 docs = [
     "docutils>=0.21.0",
     "pygments>=2.18.0",

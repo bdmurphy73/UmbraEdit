@@ -343,6 +343,7 @@ jobs:
             "jsonschema>=4.25.1" \
             "lxml>=5.0.0" \
             "pillow>=11.3.0" \
+            "pyyaml>=6.0.0" \
             "fastapi>=0.115" \
             "uvicorn>=0.34"
 
@@ -397,14 +398,15 @@ jobs:
 
       - name: Install Python Dependencies
         # The remaining dependencies of the test suite are not available
-        # as Fedora packages, or are too old there, so they are installed
-        # from PyPI on top of the system packages.
+        # as Fedora packages, so they are installed from PyPI on top of
+        # the system packages.
         run: |
           python3 -m pip install --break-system-packages \
             "httpx>=0.28.0" \
             "jsonschema>=4.25.1" \
             "lxml>=5.0.0" \
             "pillow>=11.3.0" \
+            "pyyaml>=6.0.0" \
             "fastapi>=0.115" \
             "uvicorn>=0.34"
 

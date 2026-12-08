@@ -1818,7 +1818,6 @@ def _restoreQuarantinedEntry(
         quarantineStat = os.stat(quarantineName, dir_fd=quarantineFd, follow_symlinks=False)
     except OSError:
         return False
-    quarantineIdentity = fileIdentity(quarantineStat, Path(quarantineName), dirFd=quarantineFd)
     if not _identityMatchesObject(
         expectedIdentity,
         quarantineStat,
@@ -1841,7 +1840,6 @@ def _restoreQuarantinedEntry(
         restoredStat = os.stat(sourceName, dir_fd=parentFd, follow_symlinks=False)
     except OSError:
         return False
-    restoredIdentity = fileIdentity(restoredStat, Path(sourceName), dirFd=parentFd)
     return _identityMatchesObject(
         expectedIdentity,
         restoredStat,
@@ -1884,10 +1882,6 @@ def _quarantineOwnedEntry(
             ownQuarantineParentFd = True
             quarantineParentPath = quarantineParent
             quarantineParentStat = os.fstat(quarantineParentFd)
-            quarantineParentIdentity = fileIdentity(
-                quarantineParentStat,
-                fileDescriptor=quarantineParentFd,
-            )
             if expectedQuarantineParent is not None and not _identityMatchesObject(
                 expectedQuarantineParent,
                 quarantineParentStat,

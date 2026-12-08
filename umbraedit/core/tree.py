@@ -21,7 +21,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 Additional Copyright (C) 2026 B.D. Murphy.
 Changes: The table of contents is written atomically, and the write is bound to the validated
-project root.
+project root. A public handle generator and a get() accessor are added so that custom project
+item subclasses can be added to the tree, and so that lookups do not log an error.
 """  # noqa
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ import os
 import random
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, Optional, Union, overload
+from typing import TYPE_CHECKING, Literal, Optional, overload
 
 from PyQt6.QtCore import QModelIndex
 
@@ -102,6 +103,16 @@ class ProjectTree:
     def __contains__(self, tHandle: str) -> bool:
         """Check if a handle exists in the tree."""
         return tHandle in self._items
+
+    def get(self, tHandle: Optional[str], default: Optional[ProjectItem] = None) -> Optional[ProjectItem]:
+        """Return a project item based on its handle, or a default value.
+
+        Unlike ``__getitem__``, this does not log an error when the handle
+        does not exist in the project.
+        """
+        if tHandle and tHandle in self._items:
+            return self._items[tHandle]
+        return default
 
     def __iter__(self) -> Iterator[ProjectItem]:
         """Iterate through project items."""
@@ -600,6 +611,14 @@ class ProjectTree:
                 self._items[handle] = item
                 self._nodes[handle] = node
         return remains
+
+    def newHandle(self) -> str:
+        """Generate a unique item handle.
+
+        This is exposed so that callers that build their own project item
+        subclasses can add them to the tree.
+        """
+        return self._makeHandle()
 
     def _makeHandle(self) -> str:
         """Generate a unique item handle. In the event that the key

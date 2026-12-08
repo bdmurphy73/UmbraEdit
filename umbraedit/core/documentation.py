@@ -4,6 +4,8 @@ UmbraEdit - Documentation System
 
 This file is a part of UmbraEdit.
 
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
+
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
@@ -22,25 +24,18 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
-import subprocess
-import tempfile
-import webbrowser
+
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Optional
 
-from PyQt6.QtCore import QObject, pyqtSignal, QUrl
-from PyQt6.QtGui import QDesktopServices, QPixmap
-from PyQt6.QtWidgets import QWidget
-
-from umbraedit import CONFIG, SHARED
+from PyQt6.QtCore import QObject, QUrl, pyqtSignal
+from PyQt6.QtGui import QDesktopServices
 
 if TYPE_CHECKING:
     from umbraedit.core.project import NWProject
-    from umbraedit.guimain import GuiMain
 
 logger = logging.getLogger(__name__)
 
@@ -190,12 +185,13 @@ class DocumentationManager(QObject):
     def _loadBuiltinDocs(self) -> None:
         """Load built-in documentation pages."""
         # Getting Started
-        self._addPage(DocPage(
-            id="getting_started",
-            title="Getting Started",
-            section=DocSection.GETTING_STARTED,
-            order=0,
-            markdown="""# Getting Started with UmbraEdit
+        self._addPage(
+            DocPage(
+                id="getting_started",
+                title="Getting Started",
+                section=DocSection.GETTING_STARTED,
+                order=0,
+                markdown="""# Getting Started with UmbraEdit
 
 Welcome to UmbraEdit, the professional novel writing and publishing software.
 
@@ -232,16 +228,18 @@ UmbraEdit's interface consists of several key areas:
 - Watch the [Getting Started Tutorial](tutorial_getting_started)
 - Check out [Keyboard Shortcuts](keyboard_shortcuts)
 """,
-            tags=["beginner", "intro"],
-            version_added="1.0",
-        ))
+                tags=["beginner", "intro"],
+                version_added="1.0",
+            )
+        )
 
-        self._addPage(DocPage(
-            id="user_guide",
-            title="User Guide",
-            section=DocSection.USER_GUIDE,
-            order=1,
-            markdown="""# User Guide
+        self._addPage(
+            DocPage(
+                id="user_guide",
+                title="User Guide",
+                section=DocSection.USER_GUIDE,
+                order=1,
+                markdown="""# User Guide
 
 Comprehensive guide to all UmbraEdit features.
 
@@ -309,17 +307,19 @@ Comprehensive guide to all UmbraEdit features.
 ### Cloud Backup
 ### Accessibility
 """,
-            tags=["guide", "comprehensive"],
-            version_added="1.0",
-        ))
+                tags=["guide", "comprehensive"],
+                version_added="1.0",
+            )
+        )
 
         # Reference pages
-        self._addPage(DocPage(
-            id="keyboard_shortcuts",
-            title="Keyboard Shortcuts",
-            section=DocSection.REFERENCE,
-            order=2,
-            markdown="""# Keyboard Shortcuts
+        self._addPage(
+            DocPage(
+                id="keyboard_shortcuts",
+                title="Keyboard Shortcuts",
+                section=DocSection.REFERENCE,
+                order=2,
+                markdown="""# Keyboard Shortcuts
 
 Complete list of keyboard shortcuts in UmbraEdit.
 
@@ -389,21 +389,23 @@ Complete list of keyboard shortcuts in UmbraEdit.
 
 Go to Preferences > Keyboard Shortcuts to customize any shortcut.
 """,
-            tags=["reference", "shortcuts"],
-            version_added="1.0",
-        ))
+                tags=["reference", "shortcuts"],
+                version_added="1.0",
+            )
+        )
 
         # Tutorials
-        self._addTutorial(Tutorial(
-            id="tutorial_getting_started",
-            title="Getting Started with UmbraEdit",
-            description="Learn the basics of UmbraEdit in 10 minutes",
-            video_url="https://youtube.com/umbraedit/getting_started",
-            duration_seconds=600,
-            difficulty="beginner",
-            category="getting_started",
-            tags=["intro", "basics"],
-            script="""
+        self._addTutorial(
+            Tutorial(
+                id="tutorial_getting_started",
+                title="Getting Started with UmbraEdit",
+                description="Learn the basics of UmbraEdit in 10 minutes",
+                video_url="https://youtube.com/umbraedit/getting_started",
+                duration_seconds=600,
+                difficulty="beginner",
+                category="getting_started",
+                tags=["intro", "basics"],
+                script="""
             [0:00] Introduction to UmbraEdit
             [0:30] Creating your first project
             [1:00] Understanding the interface
@@ -414,25 +416,30 @@ Go to Preferences > Keyboard Shortcuts to customize any shortcut.
             [3:30] Exporting your manuscript
             [4:00] Next steps and resources
             """,
-            steps=[
-                {"title": "Create Project", "description": "Click New Project and enter details"},
-                {"title": "Explore Interface", "description": "Familiarize yourself with the three panes"},
-                {"title": "Write First Scene", "description": "Navigate to Chapter 1, Scene 1 and start writing"},
-                {"title": "Set Goals", "description": "Open Project Settings and set daily/project word count goals"},
-                {"title": "Try Focus Mode", "description": "Press F10 to enter distraction-free writing mode"},
-            ],
-        ))
+                steps=[
+                    {"title": "Create Project", "description": "Click New Project and enter details"},
+                    {"title": "Explore Interface", "description": "Familiarize yourself with the three panes"},
+                    {"title": "Write First Scene", "description": "Navigate to Chapter 1, Scene 1 and start writing"},
+                    {
+                        "title": "Set Goals",
+                        "description": "Open Project Settings and set daily/project word count goals",
+                    },
+                    {"title": "Try Focus Mode", "description": "Press F10 to enter distraction-free writing mode"},
+                ],
+            )
+        )
 
-        self._addTutorial(Tutorial(
-            id="tutorial_beat_sheet",
-            title="Using the Beat Sheet",
-            description="Learn to structure your story with the Save the Cat beat sheet",
-            video_url="https://youtube.com/umbraedit/beat_sheet",
-            duration_seconds=900,
-            difficulty="beginner",
-            category="planning",
-            tags=["beat_sheet", "planning", "structure"],
-            script="""
+        self._addTutorial(
+            Tutorial(
+                id="tutorial_beat_sheet",
+                title="Using the Beat Sheet",
+                description="Learn to structure your story with the Save the Cat beat sheet",
+                video_url="https://youtube.com/umbraedit/beat_sheet",
+                duration_seconds=900,
+                difficulty="beginner",
+                category="planning",
+                tags=["beat_sheet", "planning", "structure"],
+                script="""
             [0:00] Introduction to Save the Cat beats
             [1:00] Opening the Beat Sheet view
             [1:30] Understanding the 15 beats
@@ -441,24 +448,26 @@ Go to Preferences > Keyboard Shortcuts to customize any shortcut.
             [4:00] Using subplots
             [5:00] Exporting beat sheet
             """,
-            steps=[
-                {"title": "Open Beat Sheet", "description": "Navigate to Plot > Beat Sheet in the Project Tree"},
-                {"title": "Review Beats", "description": "Read through all 15 beats and their descriptions"},
-                {"title": "Link Scenes", "description": "Connect each beat to relevant scenes in your manuscript"},
-                {"title": "Track Progress", "description": "Mark beats as Planned, In Progress, or Done"},
-            ],
-        ))
+                steps=[
+                    {"title": "Open Beat Sheet", "description": "Navigate to Plot > Beat Sheet in the Project Tree"},
+                    {"title": "Review Beats", "description": "Read through all 15 beats and their descriptions"},
+                    {"title": "Link Scenes", "description": "Connect each beat to relevant scenes in your manuscript"},
+                    {"title": "Track Progress", "description": "Mark beats as Planned, In Progress, or Done"},
+                ],
+            )
+        )
 
-        self._addTutorial(Tutorial(
-            id="tutorial_character_arcs",
-            title="Tracking Character Arcs",
-            description="Visualize and track character development across your story",
-            video_url="https://youtube.com/umbraedit/character_arcs",
-            duration_seconds=600,
-            difficulty="intermediate",
-            category="planning",
-            tags=["characters", "arcs", "development"],
-            script="""
+        self._addTutorial(
+            Tutorial(
+                id="tutorial_character_arcs",
+                title="Tracking Character Arcs",
+                description="Visualize and track character development across your story",
+                video_url="https://youtube.com/umbraedit/character_arcs",
+                duration_seconds=600,
+                difficulty="intermediate",
+                category="planning",
+                tags=["characters", "arcs", "development"],
+                script="""
             [0:00] Introduction to character arcs
             [1:00] Creating character profiles
             [2:00] Defining arc stages
@@ -466,13 +475,14 @@ Go to Preferences > Keyboard Shortcuts to customize any shortcut.
             [4:00] Visualizing the arc
             [5:00] Exporting arc data
             """,
-            steps=[
-                {"title": "Create Characters", "description": "Add character profiles in the Characters folder"},
-                {"title": "Define Arc Stages", "description": "Set up emotional beats for each character"},
-                {"title": "Visualize Arc", "description": "Use the Character Arc Tracker view"},
-                {"title": "Export", "description": "Export arc data for reference"},
-            ],
-        ))
+                steps=[
+                    {"title": "Create Characters", "description": "Add character profiles in the Characters folder"},
+                    {"title": "Define Arc Stages", "description": "Set up emotional beats for each character"},
+                    {"title": "Visualize Arc", "description": "Use the Character Arc Tracker view"},
+                    {"title": "Export", "description": "Export arc data for reference"},
+                ],
+            )
+        )
 
     def _loadCustomDocs(self) -> None:
         """Load custom documentation from user directory."""
@@ -481,17 +491,21 @@ Go to Preferences > Keyboard Shortcuts to customize any shortcut.
             return
 
         for doc_file in doc_dir.glob("*.json"):
-            try:
-                with open(doc_file, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    if "pages" in data:
-                        for page_data in data["pages"]:
-                            self._pages[page_data["id"]] = DocPage.from_dict(page_data)
-                    if "tutorials" in data:
-                        for tutorial_data in data["tutorials"]:
-                            self._tutorials[tutorial_data["id"]] = Tutorial.from_dict(tutorial_data)
-            except Exception as e:
-                logger.error(f"Failed to load custom docs from {doc_file}: {e}")
+            self._loadCustomDocFile(doc_file)
+
+    def _loadCustomDocFile(self, doc_file: Path) -> None:
+        """Load pages and tutorials from a single custom documentation file."""
+        try:
+            with open(doc_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if "pages" in data:
+                    for page_data in data["pages"]:
+                        self._pages[page_data["id"]] = DocPage.from_dict(page_data)
+                if "tutorials" in data:
+                    for tutorial_data in data["tutorials"]:
+                        self._tutorials[tutorial_data["id"]] = Tutorial.from_dict(tutorial_data)
+        except Exception as e:
+            logger.error("Failed to load custom docs from %s: %s", doc_file, e)
 
     def _addPage(self, page: DocPage) -> None:
         self._pages[page.id] = page
@@ -511,15 +525,17 @@ Go to Preferences > Keyboard Shortcuts to customize any shortcut.
 
     def searchPages(self, query: str) -> list[DocPage]:
         query = query.lower()
-        results = []
-        for page in self._pages.values():
-            if (query in page.title.lower() or
-                query in page.markdown.lower() or
-                query in page.content.lower() or
-                any(query in tag.lower() for tag in page.tags) or
-                any(query in kw.lower() for kw in page.keywords)):
-                results.append(page)
-        return results
+        return [
+            page
+            for page in self._pages.values()
+            if (
+                query in page.title.lower()
+                or query in page.markdown.lower()
+                or query in page.content.lower()
+                or any(query in tag.lower() for tag in page.tags)
+                or any(query in kw.lower() for kw in page.keywords)
+            )
+        ]
 
     def getPageById(self, page_id: str) -> Optional[DocPage]:
         return self._pages.get(page_id)
@@ -538,7 +554,9 @@ Go to Preferences > Keyboard Shortcuts to customize any shortcut.
         return [t for t in self._tutorials.values() if t.difficulty == difficulty]
 
     # Building documentation
-    def buildDocumentation(self, format: DocFormat = DocFormat.HTML, output_dir: Optional[Path] = None) -> tuple[bool, str]:
+    def buildDocumentation(
+        self, docFormat: DocFormat = DocFormat.HTML, output_dir: Optional[Path] = None
+    ) -> tuple[bool, str]:
         """Build documentation in the specified format."""
         if output_dir is None:
             output_dir = Path.home() / "UmbraEdit_Docs"
@@ -547,16 +565,16 @@ Go to Preferences > Keyboard Shortcuts to customize any shortcut.
         output_dir.mkdir(parents=True, exist_ok=True)
 
         try:
-            if format == DocFormat.HTML:
+            if docFormat == DocFormat.HTML:
                 return self._buildHTML(output_dir)
-            elif format == DocFormat.PDF:
+            elif docFormat == DocFormat.PDF:
                 return self._buildPDF(output_dir)
-            elif format == DocFormat.MARKDOWN:
+            elif docFormat == DocFormat.MARKDOWN:
                 return self._buildMarkdown(output_dir)
-            elif format == DocFormat.EPUB:
+            elif docFormat == DocFormat.EPUB:
                 return self._buildEPUB(output_dir)
             else:
-                return False, f"Unsupported format: {format.value}"
+                return False, f"Unsupported format: {docFormat.value}"
         except Exception as e:
             logger.exception("Documentation build failed")
             return False, str(e)
@@ -630,13 +648,13 @@ Go to Preferences > Keyboard Shortcuts to customize any shortcut.
             section_html = f'<section id="{section.value}"><h2>{section.value.replace("_", " ").title()}</h2><ul>'
             for page in sorted(pages, key=lambda p: p.order):
                 section_html += f'<li><a href="{page.id}.html">{page.title}</a></li>'
-            section_html += '</ul></section>'
+            section_html += "</ul></section>"
             sections_html.append(section_html)
 
         tutorials_html = '<section id="tutorials"><h2>Tutorials</h2><ul>'
         for tutorial in self.getAllTutorials():
             tutorials_html += f'<li><a href="tutorial_{tutorial.id}.html">{tutorial.title}</a> ({tutorial.duration_seconds // 60} min)</li>'
-        tutorials_html += '</ul></section>'
+        tutorials_html += "</ul></section>"
 
         return f"""<!DOCTYPE html>
 <html lang="en">
@@ -660,7 +678,7 @@ Go to Preferences > Keyboard Shortcuts to customize any shortcut.
         <section id="getting_started">
             <h2>Getting Started</h2>
             <p>Welcome to UmbraEdit! Choose a topic below to get started.</            </section>
-        {''.join(sections_html)}
+        {"".join(sections_html)}
         {tutorials_html}
     </main>
     <footer>
@@ -683,7 +701,7 @@ Go to Preferences > Keyboard Shortcuts to customize any shortcut.
     <header>
         <h1>{page.title}</h1>
         <nav>
-            <a href="index.html">Home</a> / <a href="#{page.section.value}">{page.section.value.replace('_', ' ').title()}</a> / {page.title}
+            <a href="index.html">Home</a> / <a href="#{page.section.value}">{page.section.value.replace("_", " ").title()}</a> / {page.title}
         </nav>
     </header>
     <main>
@@ -698,6 +716,14 @@ Go to Preferences > Keyboard Shortcuts to customize any shortcut.
 </html>"""
 
     def _generateTutorialHTML(self, tutorial: Tutorial) -> str:
+        """Generate the HTML page for a tutorial."""
+        steps = "".join(
+            f"<li><strong>{step.get('title', '')}</strong>: {step.get('description', '')}</li>"
+            for step in tutorial.steps
+        )
+        video = ""
+        if tutorial.video_url:
+            video = f'<p><a href="{tutorial.video_url}" target="_blank">Watch Video</a></p>'
         return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -711,13 +737,13 @@ Go to Preferences > Keyboard Shortcuts to customize any shortcut.
         <h1>{tutorial.title}</h1>
         <p>{tutorial.description}</p>
         <p><strong>Duration:</strong> {tutorial.duration_seconds // 60} minutes | <strong>Difficulty:</strong> {tutorial.difficulty.capitalize()}</p>
-        {f'<p><a href="{tutorial.video_url}" target="_blank">Watch Video</a></p>' if tutorial.video_url else ''}
+        {video}
     </header>
     <main>
         <section>
             <h2>Steps</h2>
             <ol>
-                {''.join(f'<li><strong>{step["title"]}</strong>: {step["description"]}</li>' for step in tutorial.steps)}
+                {steps}
             </ol>
         </section>
     </main>
@@ -729,23 +755,22 @@ Go to Preferences > Keyboard Shortcuts to customize any shortcut.
         # In a real implementation, use a proper markdown parser
         html = markdown
         # Headers
-        html = re.sub(r'^### (.*$)', r'<h3>\1</h3>', html, flags=re.MULTILINE)
-        html = re.sub(r'^## (.*$)', r'<h2>\1</h2>', html, flags=re.MULTILINE)
-        html = re.sub(r'^# (.*$)', r'<h1>\1</h1>', html, flags=re.MULTILINE)
+        html = re.sub(r"^### (.*$)", r"<h3>\1</h3>", html, flags=re.MULTILINE)
+        html = re.sub(r"^## (.*$)", r"<h2>\1</h2>", html, flags=re.MULTILINE)
+        html = re.sub(r"^# (.*$)", r"<h1>\1</h1>", html, flags=re.MULTILINE)
         # Bold
-        html = re.sub(r'\*\*(.*?)\*\*', r'<strong>\1</strong>', html)
+        html = re.sub(r"\*\*(.*?)\*\*", r"<strong>\1</strong>", html)
         # Italic
-        html = re.sub(r'\*(.*?)\*', r'<em>\1</em>', html)
+        html = re.sub(r"\*(.*?)\*", r"<em>\1</em>", html)
         # Links
-        html = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', r'<a href="\2">\1</a>', html)
+        html = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', html)
         # Code
-        html = re.sub(r'`([^`]+)`', r'<code>\1</code>', html)
+        html = re.sub(r"`([^`]+)`", r"<code>\1</code>", html)
         # Lists
-        html = re.sub(r'^\- (.*$)', r'<li>\1</li>', html, flags=re.MULTILINE)
-        html = re.sub(r'(<li>.*</li>)', r'<ul>\1</ul>', html, flags=re.DOTALL)
+        html = re.sub(r"^\- (.*$)", r"<li>\1</li>", html, flags=re.MULTILINE)
+        html = re.sub(r"(<li>.*</li>)", r"<ul>\1</ul>", html, flags=re.DOTALL)
         # Paragraphs
-        html = re.sub(r'^(?!<[hulp])(.+)$', r'<p>\1</p>', html, flags=re.MULTILINE)
-        return html
+        return re.sub(r"^(?!<[hulp])(.+)$", r"<p>\1</p>", html, flags=re.MULTILINE)
 
     def _copyAssets(self, output_dir: Path) -> None:
         """Copy CSS and other assets."""
@@ -892,9 +917,9 @@ th {
 
         # Build HTML if needed
         output_dir = Path.home() / ".umbraedit" / "docs_built"
-        self.buildDocumentation(DocFormat.HTML, Path.home() / ".umbraedit" / "docs_built")
+        self.buildDocumentation(DocFormat.HTML, output_dir)
 
-        page_file = Path.home() / ".umbraedit" / "docs_built" / f"{page_id}.html"
+        page_file = output_dir / f"{page_id}.html"
         if page_file.exists():
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(page_file)))
             self.documentationOpened.emit(page_id)
@@ -913,16 +938,10 @@ th {
 
         # Build and open tutorial page
         output_dir = Path.home() / ".umbraedit" / "docs_built"
-        self.buildDocumentation(DocFormat.HTML, Path.home() / ".umbraedit" / "docs_built")
+        self.buildDocumentation(DocFormat.HTML, output_dir)
 
-        tutorial_file = Path.home() / ".umbraedit" / "docs_built" / f"tutorial_{tutorial_id}.html"
+        tutorial_file = output_dir / f"tutorial_{tutorial_id}.html"
         if tutorial_file.exists():
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(tutorial_file)))
             return True
         return False
-
-    def getAllPages(self) -> list[DocPage]:
-        return list(self._pages.values())
-
-    def getAllTutorials(self) -> list[Tutorial]:
-        return list(self._tutorials.values())

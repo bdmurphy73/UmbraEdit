@@ -4,6 +4,8 @@ UmbraEdit - Theme System
 
 This file is a part of UmbraEdit.
 
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
+
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
@@ -22,18 +24,24 @@ from __future__ import annotations
 
 import json
 import logging
+
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Optional
+from typing import Optional
 
-from PyQt6.QtCore import QObject, pyqtSignal, Qt
-from PyQt6.QtGui import QColor, QFont, QPalette, QPen, QBrush, QTextDocument
-from PyQt6.QtWidgets import QWidget, QApplication, QVBoxLayout, QHBoxLayout, QPushButton, QTreeWidget, QTreeWidgetItem, QAbstractItemView, QDialogButtonBox, QLabel, QLineEdit, QComboBox, QCheckBox, QTextEdit, QGraphicsScene, QGraphicsView, QGraphicsEllipseItem, QGraphicsTextItem, QGraphicsLineItem, QGraphicsItem, QPen, QBrush
-
-from umbraedit import CONFIG, SHARED
-
-if TYPE_CHECKING:
-    from umbraedit.core.project import NWProject
+from PyQt6.QtCore import QObject, Qt, pyqtSignal
+from PyQt6.QtGui import QColor, QFont, QPalette
+from PyQt6.QtWidgets import (
+    QAbstractItemView,
+    QApplication,
+    QDialogButtonBox,
+    QHBoxLayout,
+    QPushButton,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -117,7 +125,7 @@ class ThemeColors:
     info: str = "#61afef"
 
     def to_dict(self) -> dict:
-        return {k: v for k, v in self.__dict__.items()}
+        return dict(self.__dict__.items())
 
     @classmethod
     def from_dict(cls, data: dict) -> "ThemeColors":
@@ -158,7 +166,7 @@ class ThemeFonts:
     letter_spacing: float = 0.0
 
     def to_dict(self) -> dict:
-        return {k: v for k, v in self.__dict__.items()}
+        return dict(self.__dict__.items())
 
     @classmethod
     def from_dict(cls, data: dict) -> "ThemeFonts":
@@ -573,13 +581,17 @@ class ThemeManager(QObject):
             return
 
         for theme_file in theme_dir.glob("*.json"):
-            try:
-                with open(theme_file, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    theme = Theme.from_dict(data)
-                    self._themes[theme.metadata.id] = theme
-            except Exception as e:
-                logger.error(f"Failed to load theme from {theme_file}: {e}")
+            self._loadCustomTheme(theme_file)
+
+    def _loadCustomTheme(self, theme_file: Path) -> None:
+        """Load a single custom theme from a JSON file."""
+        try:
+            with open(theme_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                theme = Theme.from_dict(data)
+                self._themes[theme.metadata.id] = theme
+        except Exception as e:
+            logger.error("Failed to load theme from %s: %s", theme_file, e)
 
     def getTheme(self, theme_id: str) -> Optional[Theme]:
         """Get a theme by ID."""
@@ -644,11 +656,11 @@ class ThemeManager(QObject):
         theme_dir.mkdir(parents=True, exist_ok=True)
         theme_file = theme_dir / f"{theme.metadata.id}.json"
         try:
-            with open(theme_dir / f"{theme.metadata.id}.json", "w", encoding="utf-8") as f:
+            with open(theme_file, "w", encoding="utf-8") as f:
                 json.dump(theme.to_dict(), f, indent=2, ensure_ascii=False)
             return True
         except Exception as e:
-            logger.error(f"Failed to save theme: {e}")
+            logger.error("Failed to save theme: %s", e)
             return False
 
     def _removeCustomTheme(self, theme_id: str) -> bool:
@@ -658,7 +670,7 @@ class ThemeManager(QObject):
             theme_file.unlink(missing_ok=True)
             return True
         except Exception as e:
-            logger.error(f"Failed to remove theme file: {e}")
+            logger.error("Failed to remove theme file: %s", e)
             return False
 
     def createTheme(self, name: str, based_on: str = "default", is_dark: bool = False) -> Theme:
@@ -696,7 +708,7 @@ class ThemeManager(QObject):
                 json.dump(theme.to_dict(), f, indent=2, ensure_ascii=False)
             return True
         except Exception as e:
-            logger.error(f"Failed to export theme: {e}")
+            logger.error("Failed to export theme: %s", e)
             return False
 
     def importTheme(self, path: Path) -> Optional[Theme]:
@@ -706,13 +718,15 @@ class ThemeManager(QObject):
                 data = json.load(f)
             theme = Theme.from_dict(data)
             if theme.metadata.id in self._themes:
-                theme.metadata.id = f"custom_{len([t for t in self._themes.values() if t.metadata.id.startswith('custom_')]) + 1}"
+                theme.metadata.id = (
+                    f"custom_{len([t for t in self._themes.values() if t.metadata.id.startswith('custom_')]) + 1}"
+                )
             self._themes[theme.metadata.id] = theme
             self._saveCustomTheme(theme)
             self.themeAdded.emit(theme.metadata.id)
             return theme
         except Exception as e:
-            logger.error(f"Failed to import theme: {e}")
+            logger.error("Failed to import theme: %s", e)
             return None
 
 
@@ -744,8 +758,11 @@ class ThemeDialog(QWidget):
         # Theme list
         self.themeList = QTreeWidget()
         self.themeList.setHeaderLabels([
-            self.tr("Name"), self.tr("Author"), self.tr("Version"),
-            self.tr("Type"), self.tr("Status")
+            self.tr("Name"),
+            self.tr("Author"),
+            self.tr("Version"),
+            self.tr("Type"),
+            self.tr("Status"),
         ])
         self.themeList.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.themeList.itemDoubleClicked.connect(self._onThemeDoubleClicked)
@@ -781,13 +798,12 @@ class ThemeDialog(QWidget):
     def _newTheme(self) -> None:
         """Create a new theme."""
         # Could open a dialog to configure new theme
-        pass
 
     def _importTheme(self) -> None:
         """Import a theme from file."""
         from PyQt6.QtWidgets import QFileDialog
-        file_path, _ = QFileDialog.getOpenFileName(
-            self, self.tr("Import Theme"), "", "JSON Files (*.json)")
+
+        file_path, _ = QFileDialog.getOpenFileName(self, self.tr("Import Theme"), "", "JSON Files (*.json)")
         if file_path:
             theme = self._manager.importTheme(Path(file_path))
             if theme:
@@ -796,10 +812,10 @@ class ThemeDialog(QWidget):
     def _exportTheme(self) -> None:
         """Export selected theme."""
         from PyQt6.QtWidgets import QFileDialog
+
         current = self.themeList.currentItem()
         if current:
             theme_id = current.data(0, Qt.ItemDataRole.UserRole)
-            file_path, _ = QFileDialog.getSaveFileName(
-                self, self.tr("Export Theme"), "", "JSON Files (*.json)")
+            file_path, _ = QFileDialog.getSaveFileName(self, self.tr("Export Theme"), "", "JSON Files (*.json)")
             if file_path:
                 self._manager.exportTheme(theme_id, Path(file_path))

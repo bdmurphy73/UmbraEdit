@@ -29,7 +29,7 @@ import logging
 
 from contextlib import suppress
 from enum import Enum
-from typing import Optional, Union
+from typing import Optional
 
 from PyQt6.QtCore import QModelIndex, QPoint, Qt, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QAction, QIcon, QMouseEvent, QPainter, QPalette, QShortcut

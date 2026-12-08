@@ -28,7 +28,7 @@ import random
 import uuid
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NamedTuple, Optional, TypeVar, Union
+from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, Optional, TypeVar, Union
 
 from PyQt6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication
 
@@ -365,6 +365,11 @@ class StoryViewSettings:
         value = self._settings.get(key, SETTINGS_TEMPLATE.get(key, (None, None))[1])
         return int(value) if isinstance(value, (int, float)) else 0
 
+    def getValue(self, key: str, default: str = "") -> str:
+        """Type safe value access for strings."""
+        value = self._settings.get(key, default)
+        return value if isinstance(value, str) else default
+
     ##
     #  Methods
     ##
@@ -373,6 +378,10 @@ class StoryViewSettings:
         """Reset the changed status of the settings object."""
         self._changed = False
         self._stateChanged = False
+
+    def markChanged(self) -> None:
+        """Flag the settings as changed."""
+        self._changed = True
 
     def updateSettings(self, source: StoryViewSettings) -> None:
         """Update the name and settings values from another object."""
@@ -549,7 +558,7 @@ class BeatSheetViewSettings(StoryViewSettings):
     KIND = "beatsheet"
 
     # Save the Cat 15 Beats
-    BEATS = [
+    BEATS: ClassVar[list[tuple[str, str]]] = [
         ("01", "Opening Image"),
         ("02", "Theme Stated"),
         ("03", "Set-Up"),
@@ -711,7 +720,7 @@ class PlotBoardViewSettings(StoryViewSettings):
     KIND = "plotboard"
 
     # Default Kanban columns
-    DEFAULT_COLUMNS = [
+    DEFAULT_COLUMNS: ClassVar[list[tuple[str, str]]] = [
         ("idea", "Idea"),
         ("outline", "Outline"),
         ("draft", "Draft"),
@@ -794,11 +803,11 @@ class TimelineViewSettings(StoryViewSettings):
     Grid-based timeline with parallel tracks for events, characters, and plot threads.
     """
 
-    __slots__ = ("_tracks", "_events", "_timeScale", "_showTrackLabels")
+    __slots__ = ("_events", "_showTrackLabels", "_timeScale", "_tracks")
 
     KIND = "timeline"
 
-    DEFAULT_TRACKS = [
+    DEFAULT_TRACKS: ClassVar[list[dict]] = [
         {"key": "main", "title": "Main Plot", "type": "plot", "color": "#3498db"},
         {"key": "characters", "title": "Characters", "type": "character", "color": "#e74c3c"},
         {"key": "locations", "title": "Locations", "type": "location", "color": "#2ecc71"},
@@ -940,11 +949,46 @@ class TimelineViewSettings(StoryViewSettings):
     def _defaultTracks(self) -> list[dict]:
         """Return the default track structure."""
         return [
-            {"key": "main", "title": "Main Plot", "type": "plot", "color": "#3498db", "visible": True, "collapsed": False},
-            {"key": "characters", "title": "Characters", "type": "character", "color": "#e74c3c", "visible": True, "collapsed": False},
-            {"key": "locations", "title": "Locations", "type": "location", "color": "#2ecc71", "visible": True, "collapsed": False},
-            {"key": "subplots", "title": "Subplots", "type": "subplot", "color": "#9b59b6", "visible": True, "collapsed": False},
-            {"key": "custom", "title": "Custom", "type": "custom", "color": "#f39c12", "visible": True, "collapsed": False},
+            {
+                "key": "main",
+                "title": "Main Plot",
+                "type": "plot",
+                "color": "#3498db",
+                "visible": True,
+                "collapsed": False,
+            },
+            {
+                "key": "characters",
+                "title": "Characters",
+                "type": "character",
+                "color": "#e74c3c",
+                "visible": True,
+                "collapsed": False,
+            },
+            {
+                "key": "locations",
+                "title": "Locations",
+                "type": "location",
+                "color": "#2ecc71",
+                "visible": True,
+                "collapsed": False,
+            },
+            {
+                "key": "subplots",
+                "title": "Subplots",
+                "type": "subplot",
+                "color": "#9b59b6",
+                "visible": True,
+                "collapsed": False,
+            },
+            {
+                "key": "custom",
+                "title": "Custom",
+                "type": "custom",
+                "color": "#f39c12",
+                "visible": True,
+                "collapsed": False,
+            },
         ]
 
     def _defaultEvents(self) -> list[dict]:
@@ -1057,7 +1101,7 @@ class ConflictDetectorViewSettings(StoryViewSettings):
     Timeline conflict detection for overlaps and location conflicts.
     """
 
-    __slots__ = ("_conflicts", "_enabled", "_showOverlaps", "_showLocationConflicts")
+    __slots__ = ("_conflicts", "_enabled", "_showLocationConflicts", "_showOverlaps")
 
     KIND = "conflictdetector"
 
@@ -1163,7 +1207,7 @@ class RelationshipMapViewSettings(StoryViewSettings):
     Graph view for characters, entities, locations relationships.
     """
 
-    __slots__ = ("_nodes", "_edges")
+    __slots__ = ("_edges", "_nodes")
 
     KIND = "relationshipmap"
 
@@ -1297,7 +1341,7 @@ class StoryBibleViewSettings(StoryViewSettings):
     Quick access dashboard for all reference material.
     """
 
-    __slots__ = ("_showCharacters", "_showLocations", "_showEntities", "_showObjects")
+    __slots__ = ("_showCharacters", "_showEntities", "_showLocations", "_showObjects")
 
     KIND = "storybible"
 
@@ -1393,7 +1437,7 @@ class PlotThreadHeatmapViewSettings(StoryViewSettings):
     Visualize subplot density per chapter/beat.
     """
 
-    __slots__ = ("_showDensity", "_colorScheme")
+    __slots__ = ("_colorScheme", "_showDensity")
 
     KIND = "plotthreadheatmap"
 

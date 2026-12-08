@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from time import time
-from typing import TYPE_CHECKING, Optional, Protocol, TextIO, TypeVar, Union
+from typing import TYPE_CHECKING, Optional, Protocol, TextIO, TypeVar
 
 from umbraedit.common import formatTimeStamp, isHandle, stripUnsafe
 from umbraedit.core.safeio import (

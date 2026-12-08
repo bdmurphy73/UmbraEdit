@@ -25,7 +25,7 @@ from __future__ import annotations
 import logging
 
 from enum import Enum
-from typing import Optional, Union
+from typing import Optional
 
 from PyQt6.QtCore import QModelIndex, QPoint, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QActionGroup, QPainter, QPalette, QResizeEvent, QShortcut

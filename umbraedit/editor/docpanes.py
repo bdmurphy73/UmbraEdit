@@ -85,7 +85,7 @@ class GuiDocPanes(QWidget):
         # Outline view settings
         views = StoryViewCollection(SHARED.project)
         outlineSettings = views.getStoryView("outline")
-        if outlineSettings is None:
+        if not isinstance(outlineSettings, OutlineViewSettings):
             outlineSettings = OutlineViewSettings()
             views.setStoryView(outlineSettings)
         self.outlineView = GuiStoryOutlineView(self, outlineSettings)
@@ -814,7 +814,7 @@ class GuiDocPanes(QWidget):
                 if cursorVisible:
                     self.docEditor.ensureCursorVisible(centre=False)
 
-            self.outlineView.refresh(self.outlineView._settings.rootHandle, force=True)
+            self.outlineView.refresh(None, force=True)
             if changeFocus:
                 self.outlineView.setFocus()
 
@@ -829,7 +829,7 @@ class GuiDocPanes(QWidget):
             if self.docViewer.docHandle:
                 self.splitOutline.setVisible(True)
                 self.splitMain.setSizes([1, 1])
-            self.outlineView.refresh(self.outlineView._settings.rootHandle, force=True)
+            self.outlineView.refresh(None, force=True)
 
     def showViewerMode(self) -> None:
         """Switch to viewer mode."""

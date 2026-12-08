@@ -18,6 +18,10 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The timeline, relationship map and heatmap views add the event, time scale and edge handlers
+they connect to, and the settings objects are updated through their public API.
 """  # noqa
 
 from __future__ import annotations
@@ -29,9 +33,31 @@ import math
 from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
-from PyQt6.QtCore import Qt, pyqtSignal, pyqtSlot
-from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QComboBox, QCompleter, QFileDialog, QFrame, QHBoxLayout, QLabel, QScrollArea, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+from PyQt6.QtCore import QPoint, Qt, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QCompleter,
+    QFileDialog,
+    QFrame,
+    QGraphicsEllipseItem,
+    QGraphicsItem,
+    QGraphicsLineItem,
+    QGraphicsScene,
+    QGraphicsTextItem,
+    QGraphicsView,
+    QHBoxLayout,
+    QLabel,
+    QScrollArea,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
 from umbraedit import CONFIG, SHARED
 from umbraedit.common import formatFileFilter
@@ -41,13 +67,35 @@ from umbraedit.extensions.configlayout import NColorLabel
 from umbraedit.extensions.modified import NComboBox, NIconButton, NPushButton
 from umbraedit.extensions.novelselector import NovelSelector
 from umbraedit.extensions.tabwidget import NTabWidget
-from umbraedit.story.outline import GuiStoryOutlineView
-from umbraedit.story.outline import GuiBeatSheetSettings
-from umbraedit.story.storysettings import BeatSheetViewSettings, CharacterArcViewSettings, ConflictDetectorViewSettings, OutlineViewSettings, PlotBoardViewSettings, PlotThreadHeatmapViewSettings, RelationshipMapViewSettings, StoryBibleViewSettings, StoryViewCollection, StoryViewSettings, TimelineViewSettings
+from umbraedit.story.outline import (
+    GuiBeatSheetSettings,
+    GuiCharacterArcSettings,
+    GuiConflictDetectorSettings,
+    GuiPlotBoardSettings,
+    GuiPlotThreadHeatmapSettings,
+    GuiRelationshipMapSettings,
+    GuiStoryBibleSettings,
+    GuiStoryOutlineView,
+    GuiTimelineSettings,
+    _PlotBoardColumn,
+)
+from umbraedit.story.storysettings import (
+    BeatSheetViewSettings,
+    CharacterArcViewSettings,
+    ConflictDetectorViewSettings,
+    OutlineViewSettings,
+    PlotBoardViewSettings,
+    PlotThreadHeatmapViewSettings,
+    RelationshipMapViewSettings,
+    StoryBibleViewSettings,
+    StoryViewCollection,
+    StoryViewSettings,
+    TimelineViewSettings,
+)
 from umbraedit.story.storyviewbase import GuiStorySettingsBase, GuiStoryViewBase
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
 
     from umbraedit.enum import nwChange
 else:
@@ -146,11 +194,15 @@ class GuiBeatSheetView(GuiStoryViewBase):
 
         # Subplots toolbar
         self._subplotsToolbar = QHBoxLayout()
-        self._btnRefreshSubplots = NPushButton(self, self.tr("Refresh"), SHARED.theme.toolButtonIconSize, "refresh:change")
+        self._btnRefreshSubplots = NPushButton(
+            self, self.tr("Refresh"), SHARED.theme.toolButtonIconSize, "refresh:change"
+        )
         self._btnRefreshSubplots.clicked.connect(self._refreshSubplots)
         self._btnAddSubplot = NPushButton(self, self.tr("Add Subplot"), SHARED.theme.toolButtonIconSize, "add:add")
         self._btnAddSubplot.clicked.connect(self._addSubplot)
-        self._btnRemoveSubplot = NPushButton(self, self.tr("Remove Subplot"), SHARED.theme.toolButtonIconSize, "remove:remove")
+        self._btnRemoveSubplot = NPushButton(
+            self, self.tr("Remove Subplot"), SHARED.theme.toolButtonIconSize, "remove:remove"
+        )
         self._btnRemoveSubplot.clicked.connect(self._removeSubplot)
         self._subplotsToolbar.addWidget(self._btnRefreshSubplots)
         self._subplotsToolbar.addWidget(self._btnAddSubplot)
@@ -182,7 +234,6 @@ class GuiBeatSheetView(GuiStoryViewBase):
     def saveViewState(self) -> None:
         """Save the view state to the settings object."""
         # Could save column widths, etc.
-        pass
 
     def _refreshBeats(self) -> None:
         """Refresh the beat list from settings."""
@@ -278,12 +329,10 @@ class GuiBeatSheetView(GuiStoryViewBase):
     def _editProgress(self, item: QTreeWidgetItem) -> None:
         """Edit beat progress."""
         # Could open a dialog or use spinbox
-        pass
 
     def _editNotes(self, item: QTreeWidgetItem) -> None:
         """Edit beat notes."""
         # Could open a dialog
-        pass
 
     def _refreshSubplots(self) -> None:
         """Refresh the subplot list from settings."""
@@ -377,17 +426,14 @@ class GuiBeatSheetView(GuiStoryViewBase):
     def _editSubplotCharacters(self, item: QTreeWidgetItem) -> None:
         """Edit subplot characters."""
         # Could open a dialog with character selector
-        pass
 
     def _editSubplotBeats(self, item: QTreeWidgetItem) -> None:
         """Edit subplot beat associations."""
         # Could open a dialog with beat selector
-        pass
 
     def _editSubplotDescription(self, item: QTreeWidgetItem) -> None:
         """Edit subplot description."""
         # Could open a dialog
-        pass
 
     def _addSubplot(self) -> None:
         """Add a new subplot."""
@@ -418,7 +464,6 @@ class GuiBeatSheetView(GuiStoryViewBase):
     def _linkScene(self) -> None:
         """Link a scene to the selected beat."""
         # Open document selector
-        pass
 
     def _removeSceneLink(self) -> None:
         """Remove scene link from selected beat."""
@@ -433,10 +478,9 @@ class GuiBeatSheetView(GuiStoryViewBase):
                     self._settings.setBeats(beats)
                     self._refreshBeats()
 
-    def _showContextMenu(self, pos) -> None:
+    def _showContextMenu(self, pos: QPoint) -> None:
         """Show context menu for beat items."""
         # Could add context menu for more actions
-        pass
 
     def indexHasAppeared(self) -> None:
         """Handle index availability."""
@@ -445,15 +489,12 @@ class GuiBeatSheetView(GuiStoryViewBase):
 
     def indexWasCleared(self) -> None:
         """Handle index clearing."""
-        pass
 
     def updateChangedTags(self, tagKeys: set[str]) -> None:
         """Handle tag changes."""
-        pass
 
     def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
         """Handle project item changes."""
-        pass
 
     def openProjectTasks(self) -> None:
         """Run open project tasks."""
@@ -462,7 +503,6 @@ class GuiBeatSheetView(GuiStoryViewBase):
 
     def closeProjectTasks(self) -> None:
         """Run close project tasks."""
-        pass
 
 
 class GuiPlotBoardView(GuiStoryViewBase):
@@ -519,7 +559,6 @@ class GuiPlotBoardView(GuiStoryViewBase):
     def saveViewState(self) -> None:
         """Save the view state to the settings object."""
         # Could save column widths, etc.
-        pass
 
     def _refreshBoard(self) -> None:
         """Refresh the plot board from settings."""
@@ -530,7 +569,7 @@ class GuiPlotBoardView(GuiStoryViewBase):
 
         # Recreate columns from settings
         for colData in self._settings.columns:
-            column = _PlotBoardColumn(self._container, colData, self)
+            column = _PlotBoardColumn(self._container, colData, self._settings)
             self._containerLayout.addWidget(column.widget)
             self._columns.append(column)
 
@@ -545,32 +584,26 @@ class GuiPlotBoardView(GuiStoryViewBase):
             "items": [],
         }
         self._settings.columns.append(newCol)
-        self._settings._changed = True
+        self._settings.markChanged()
         self._refreshBoard()
 
     def indexHasAppeared(self) -> None:
         """Handle index availability."""
-        pass
 
     def indexWasCleared(self) -> None:
         """Handle index clearing."""
-        pass
 
     def updateChangedTags(self, tagKeys: set[str]) -> None:
         """Handle tag changes."""
-        pass
 
     def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
         """Handle project item changes."""
-        pass
 
     def openProjectTasks(self) -> None:
         """Run open project tasks."""
-        pass
 
     def closeProjectTasks(self) -> None:
         """Run close project tasks."""
-        pass
 
 
 class GuiTimelineView(GuiStoryViewBase):
@@ -636,21 +669,22 @@ class GuiTimelineView(GuiStoryViewBase):
     def saveViewState(self) -> None:
         """Save the view state to the settings object."""
         # Could save scroll position, etc.
-        pass
 
     def _refreshTimeline(self) -> None:
         """Refresh the timeline from settings."""
         # Clear existing tracks
         while self._containerLayout.count():
             child = self._containerLayout.takeAt(0)
-            if child.widget():
-                child.widget().setParent(None)
+            if child is None:
+                continue
+            if widget := child.widget():
+                widget.setParent(None)
 
         # Recreate tracks from settings
         for trackData in self._settings.tracks:
             if not trackData.get("visible", True):
                 continue
-            track = _TimelineTrack(self._container, trackData, self)
+            track = _TimelineTrack(self._container, trackData, self._settings, self._refreshTimeline)
             self._containerLayout.addWidget(track.widget)
 
         # Add stretch at the end
@@ -666,43 +700,68 @@ class GuiTimelineView(GuiStoryViewBase):
             "visible": True,
             "collapsed": False,
         }
-        self._settings.tracks.append(newTrack)
-        self._settings._changed = True
+        self._settings.addTrack(newTrack)
+        self._refreshTimeline()
+
+    def _addEvent(self) -> None:
+        """Add a new event to the first track of the timeline."""
+        tracks = self._settings.tracks
+        if not tracks:
+            return
+
+        from umbraedit.dialogs.editlabel import GuiEditLabel
+
+        label, ok = GuiEditLabel.getLabel(self, self.tr("New Event"), self.tr("Event Name:"))
+        if ok and label:
+            event = {
+                "label": label,
+                "time": "0",
+                "duration": "1",
+                "color": tracks[0].get("color", "#3498db"),
+            }
+            tracks[0].setdefault("events", []).append(event)
+            self._settings.markChanged()
+            self._refreshTimeline()
+
+    def _onTimeScaleChanged(self, text: str) -> None:
+        """Handle a change of the time scale."""
+        self._settings.setTimeScale(text.lower())
         self._refreshTimeline()
 
     def indexHasAppeared(self) -> None:
         """Handle index availability."""
-        pass
 
     def indexWasCleared(self) -> None:
         """Handle index clearing."""
-        pass
 
     def updateChangedTags(self, tagKeys: set[str]) -> None:
         """Handle tag changes."""
-        pass
 
     def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
         """Handle project item changes."""
-        pass
 
     def openProjectTasks(self) -> None:
         """Run open project tasks."""
-        pass
 
     def closeProjectTasks(self) -> None:
         """Run close project tasks."""
-        pass
 
 
 class _TimelineTrack(QWidget):
     """A single timeline track widget."""
 
-    def __init__(self, parent: QWidget, trackData: dict, timelineView) -> None:
+    def __init__(
+        self,
+        parent: QWidget,
+        trackData: dict,
+        settings: TimelineViewSettings,
+        refreshCallback: Callable[[], None],
+    ) -> None:
         super().__init__(parent)
 
         self._trackData = trackData
-        self._timelineView = timelineView
+        self._settings = settings
+        self._refreshCallback = refreshCallback
 
         self.setMinimumHeight(120)
         self.setMinimumWidth(800)
@@ -778,17 +837,20 @@ class _TimelineTrack(QWidget):
         self._btnCollapse.setText("▲" if checked else "▼")
         self._eventsArea.setVisible(not checked)
         self._btnAddEvent.setVisible(not checked)
-        self._timelineView._settings._changed = True
+        self._settings.markChanged()
 
     def _deleteTrack(self) -> None:
         """Delete this track."""
-        self._timelineView._settings.tracks.remove(self._trackData)
-        self._timelineView._settings._changed = True
-        self._timelineView._refreshTimeline()
+        tracks = self._settings.tracks
+        if self._trackData in tracks:
+            self._settings.removeTrack(tracks.index(self._trackData))
+        self._settings.markChanged()
+        self._refreshCallback()
 
     def _addEvent(self) -> None:
         """Add a new event to this track."""
         from umbraedit.dialogs.editlabel import GuiEditLabel
+
         label, ok = GuiEditLabel.getLabel(self, self.tr("New Event"), self.tr("Event Name:"))
         if ok and label:
             event = {
@@ -798,7 +860,7 @@ class _TimelineTrack(QWidget):
                 "color": self._trackData.get("color", "#3498db"),
             }
             self._trackData.setdefault("events", []).append(event)
-            self._timelineView._settings._changed = True
+            self._settings.markChanged()
             self._addEventToLayout(event)
 
     def _addEventToLayout(self, eventData: dict) -> None:
@@ -879,7 +941,6 @@ class GuiCharacterArcView(GuiStoryViewBase):
 
     def saveViewState(self) -> None:
         """Save the view state to the settings object."""
-        pass
 
     def _refreshArcs(self) -> None:
         """Refresh the character arc list from settings."""
@@ -898,7 +959,12 @@ class GuiCharacterArcView(GuiStoryViewBase):
             item.setText(2, emotionalState)
 
             emotionalBeats = arc.get("emotionalBeats", [])
-            item.setText(3, ", ".join(f"{b.get('beat', '')}: {b.get('state', '')}" for b in emotionalBeats) if emotionalBeats else "—")
+            item.setText(
+                3,
+                ", ".join(f"{b.get('beat', '')}: {b.get('state', '')}" for b in emotionalBeats)
+                if emotionalBeats
+                else "—",
+            )
 
             conflicts = arc.get("conflicts", [])
             item.setText(4, ", ".join(conflicts) if conflicts else "—")
@@ -957,22 +1023,27 @@ class GuiCharacterArcView(GuiStoryViewBase):
         arcs = self._settings.arcs
         if 0 <= arcIndex < len(arcs):
             current = arcs[arcIndex].get("arcStage", "setup")
-            nextStage = {"setup": "inciting", "inciting": "rising", "rising": "midpoint", "midpoint": "climax", "climax": "falling", "falling": "resolution", "resolution": "setup"}
+            nextStage = {
+                "setup": "inciting",
+                "inciting": "rising",
+                "rising": "midpoint",
+                "midpoint": "climax",
+                "climax": "falling",
+                "falling": "resolution",
+                "resolution": "setup",
+            }
             arcs[arcIndex]["arcStage"] = nextStage.get(current, "setup")
             self._settings.setArcs(arcs)
             self._refreshArcs()
 
     def _editEmotionalState(self, item: QTreeWidgetItem) -> None:
         """Edit emotional state."""
-        pass
 
     def _editEmotionalBeats(self, item: QTreeWidgetItem) -> None:
         """Edit emotional beats."""
-        pass
 
     def _editConflicts(self, item: QTreeWidgetItem) -> None:
         """Edit conflicts."""
-        pass
 
     def _addArc(self) -> None:
         """Add a new character arc."""
@@ -1005,15 +1076,12 @@ class GuiCharacterArcView(GuiStoryViewBase):
 
     def indexWasCleared(self) -> None:
         """Handle index clearing."""
-        pass
 
     def updateChangedTags(self, tagKeys: set[str]) -> None:
         """Handle tag changes."""
-        pass
 
     def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
         """Handle project item changes."""
-        pass
 
     def openProjectTasks(self) -> None:
         """Run open project tasks."""
@@ -1021,7 +1089,6 @@ class GuiCharacterArcView(GuiStoryViewBase):
 
     def closeProjectTasks(self) -> None:
         """Run close project tasks."""
-        pass
 
 
 class GuiConflictDetectorView(GuiStoryViewBase):
@@ -1059,7 +1126,9 @@ class GuiConflictDetectorView(GuiStoryViewBase):
         self._toolbar = QHBoxLayout()
         self._btnRefresh = NPushButton(self, self.tr("Refresh"), SHARED.theme.toolButtonIconSize, "refresh:change")
         self._btnRefresh.clicked.connect(self._refreshConflicts)
-        self._btnRunDetection = NPushButton(self, self.tr("Run Detection"), SHARED.theme.toolButtonIconSize, "search:find")
+        self._btnRunDetection = NPushButton(
+            self, self.tr("Run Detection"), SHARED.theme.toolButtonIconSize, "search:find"
+        )
         self._btnRunDetection.clicked.connect(self._runDetection)
         self._btnClear = NPushButton(self, self.tr("Clear"), SHARED.theme.toolButtonIconSize, "remove:remove")
         self._btnClear.clicked.connect(self._clearConflicts)
@@ -1088,7 +1157,6 @@ class GuiConflictDetectorView(GuiStoryViewBase):
 
     def saveViewState(self) -> None:
         """Save the view state to the settings object."""
-        pass
 
     def _refreshConflicts(self) -> None:
         """Refresh the conflict list from settings."""
@@ -1157,15 +1225,12 @@ class GuiConflictDetectorView(GuiStoryViewBase):
 
     def indexWasCleared(self) -> None:
         """Handle index clearing."""
-        pass
 
     def updateChangedTags(self, tagKeys: set[str]) -> None:
         """Handle tag changes."""
-        pass
 
     def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
         """Handle project item changes."""
-        pass
 
     def openProjectTasks(self) -> None:
         """Run open project tasks."""
@@ -1173,7 +1238,6 @@ class GuiConflictDetectorView(GuiStoryViewBase):
 
     def closeProjectTasks(self) -> None:
         """Run close project tasks."""
-        pass
 
 
 class GuiRelationshipMapView(GuiStoryViewBase):
@@ -1228,7 +1292,6 @@ class GuiRelationshipMapView(GuiStoryViewBase):
 
     def saveViewState(self) -> None:
         """Save the view state to the settings object."""
-        pass
 
     def _refreshGraph(self) -> None:
         """Refresh the graph from settings."""
@@ -1236,6 +1299,8 @@ class GuiRelationshipMapView(GuiStoryViewBase):
 
         nodes = self._settings.nodes
         edges = self._settings.edges
+        showNodes = self._settings.getBool("relationshipmap.showNodes")
+        showEdges = self._settings.getBool("relationshipmap.showEdges")
 
         # Create node items
         nodeItems = {}
@@ -1249,6 +1314,7 @@ class GuiRelationshipMapView(GuiStoryViewBase):
             item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable)
             item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable)
             item.setData(0, node.get("id", ""))
+            item.setVisible(showNodes)
 
             label = QGraphicsTextItem(node.get("label", ""), item)
             label.setDefaultTextColor(Qt.GlobalColor.white)
@@ -1259,34 +1325,37 @@ class GuiRelationshipMapView(GuiStoryViewBase):
             nodeItems[node.get("id", "")] = item
 
         # Create edge items
-        for edge in edges:
-            sourceItem = nodeItems.get(edge.get("source", ""))
-            targetItem = nodeItems.get(edge.get("target", ""))
-            if sourceItem and targetItem:
-                line = QGraphicsLineItem()
-                line.setLine(
-                    sourceItem.x() + 30, sourceItem.y() + 15,
-                    targetItem.x() + 30, targetItem.y() + 15
-                )
-                line.setPen(QPen(QColor("#888888"), 2, Qt.PenStyle.SolidLine))
-                self._scene.addItem(line)
+        if showEdges:
+            for edge in edges:
+                sourceItem = nodeItems.get(edge.get("source", ""))
+                targetItem = nodeItems.get(edge.get("target", ""))
+                if sourceItem and targetItem:
+                    line = QGraphicsLineItem()
+                    line.setLine(sourceItem.x() + 30, sourceItem.y() + 15, targetItem.x() + 30, targetItem.y() + 15)
+                    line.setPen(QPen(QColor("#888888"), 2, Qt.PenStyle.SolidLine))
+                    self._scene.addItem(line)
+
+    def _onShowEdgesChanged(self, state: int) -> None:
+        """Handle a change of the show edges setting."""
+        self._settings.setValue("relationshipmap.showEdges", state == Qt.CheckState.Checked.value)
+        self._refreshGraph()
 
     def _autoLayout(self) -> None:
         """Apply automatic layout to nodes."""
         # Simple circular layout
-        nodes = self._settings.nodes
         centerX, centerY = 400, 300
         radius = 200
         for i, node in enumerate(self._settings.nodes):
             angle = 2 * 3.14159 * i / len(self._settings.nodes)
             node["x"] = centerX + radius * math.cos(angle)
             node["y"] = centerY + radius * math.sin(angle)
-        self._settings._changed = True
+        self._settings.markChanged()
         self._refreshGraph()
 
     def _addNode(self) -> None:
         """Add a new node to the graph."""
         from umbraedit.dialogs.editlabel import GuiEditLabel
+
         label, ok = GuiEditLabel.getLabel(self, self.tr("New Node"), self.tr("Node Label:"))
         if ok and label:
             node = {
@@ -1297,8 +1366,8 @@ class GuiRelationshipMapView(GuiStoryViewBase):
                 "x": 400,
                 "y": 300,
             }
-            self._settings.nodes.append(node)
-            self._settings._changed = True
+            self._settings.addNode(node)
+            self._settings.markChanged()
             self._refreshGraph()
 
     def indexHasAppeared(self) -> None:
@@ -1307,15 +1376,12 @@ class GuiRelationshipMapView(GuiStoryViewBase):
 
     def indexWasCleared(self) -> None:
         """Handle index clearing."""
-        pass
 
     def updateChangedTags(self, tagKeys: set[str]) -> None:
         """Handle tag changes."""
-        pass
 
     def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
         """Handle project item changes."""
-        pass
 
     def openProjectTasks(self) -> None:
         """Run open project tasks."""
@@ -1323,7 +1389,6 @@ class GuiRelationshipMapView(GuiStoryViewBase):
 
     def closeProjectTasks(self) -> None:
         """Run close project tasks."""
-        pass
 
 
 class GuiStoryBibleView(GuiStoryViewBase):
@@ -1415,7 +1480,6 @@ class GuiStoryBibleView(GuiStoryViewBase):
 
     def saveViewState(self) -> None:
         """Save the view state to the settings object."""
-        pass
 
     def _refreshBible(self) -> None:
         """Refresh the story bible from the index."""
@@ -1457,7 +1521,6 @@ class GuiStoryBibleView(GuiStoryViewBase):
 
     def indexWasCleared(self) -> None:
         """Handle index clearing."""
-        pass
 
     def updateChangedTags(self, tagKeys: set[str]) -> None:
         """Handle tag changes."""
@@ -1465,7 +1528,6 @@ class GuiStoryBibleView(GuiStoryViewBase):
 
     def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
         """Handle project item changes."""
-        pass
 
     def openProjectTasks(self) -> None:
         """Run open project tasks."""
@@ -1473,7 +1535,6 @@ class GuiStoryBibleView(GuiStoryViewBase):
 
     def closeProjectTasks(self) -> None:
         """Run close project tasks."""
-        pass
 
 
 class GuiPlotThreadHeatmapView(GuiStoryViewBase):
@@ -1492,8 +1553,10 @@ class GuiPlotThreadHeatmapView(GuiStoryViewBase):
         self._table.setAlternatingRowColors(True)
         self._table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self._table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
-        self._table.horizontalHeader().setStretchLastSection(True)
-        self._table.verticalHeader().setVisible(False)
+        if header := self._table.horizontalHeader():
+            header.setStretchLastSection(True)
+        if header := self._table.verticalHeader():
+            header.setVisible(False)
 
         # Toolbar
         self._toolbar = QHBoxLayout()
@@ -1505,7 +1568,9 @@ class GuiPlotThreadHeatmapView(GuiStoryViewBase):
         self._colorScheme.currentTextChanged.connect(lambda s: self._settings.setColorScheme(s.lower()))
         self._chkShowDensity = QCheckBox(self.tr("Show Density"), self)
         self._chkShowDensity.setChecked(self._settings.showDensity)
-        self._chkShowDensity.stateChanged.connect(lambda s: self._settings.setShowDensity(s == Qt.CheckState.Checked.value))
+        self._chkShowDensity.stateChanged.connect(
+            lambda s: self._settings.setShowDensity(s == Qt.CheckState.Checked.value)
+        )
         self._toolbar.addWidget(self._btnRefresh)
         self._toolbar.addWidget(QLabel(self.tr("Color Scheme:")))
         self._toolbar.addWidget(self._colorScheme)
@@ -1528,14 +1593,11 @@ class GuiPlotThreadHeatmapView(GuiStoryViewBase):
 
     def saveViewState(self) -> None:
         """Save the view state to the settings object."""
-        pass
 
     def _refreshHeatmap(self) -> None:
         """Refresh the heatmap from the index."""
         if not SHARED.hasProject:
             return
-
-        index = SHARED.project.index
 
         # Get chapters and subplots
         chapters = []
@@ -1547,13 +1609,12 @@ class GuiPlotThreadHeatmapView(GuiStoryViewBase):
 
         # Set headers
         headers = [self.tr("Chapter")]
-        for subplot in subplots:
-            headers.append(subplot.get("name", ""))
+        headers.extend(subplot.get("name", "") for subplot in subplots)
         self._table.setHorizontalHeaderLabels(headers)
 
         # Fill with dummy data for now
         for i, chapter in enumerate(chapters):
-            self._table.setItem(i, 0, QTableWidgetItem(chapter.get("title", f"Chapter {i+1}")))
+            self._table.setItem(i, 0, QTableWidgetItem(chapter.get("title", f"Chapter {i + 1}")))
             for j in range(len(subplots)):
                 item = QTableWidgetItem("0")
                 item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -1565,15 +1626,12 @@ class GuiPlotThreadHeatmapView(GuiStoryViewBase):
 
     def indexWasCleared(self) -> None:
         """Handle index clearing."""
-        pass
 
     def updateChangedTags(self, tagKeys: set[str]) -> None:
         """Handle tag changes."""
-        pass
 
     def onProjectItemChanged(self, tHandle: str, change: nwChange) -> None:
         """Handle project item changes."""
-        pass
 
     def openProjectTasks(self) -> None:
         """Run open project tasks."""
@@ -1581,7 +1639,6 @@ class GuiPlotThreadHeatmapView(GuiStoryViewBase):
 
     def closeProjectTasks(self) -> None:
         """Run close project tasks."""
-        pass
 
 
 VIEW_CLASSES: dict[type[StoryViewSettings], type[GuiStoryViewBase]] = {

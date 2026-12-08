@@ -29,13 +29,16 @@ import contextlib
 import logging
 import subprocess
 import tempfile
-from datetime import datetime, timezone
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 from umbraedit.formats.toPandocJson import toPandocJson
+from umbraedit.umbra.assets import AssetStore
+from umbraedit.umbra.covers import CoverStore
+from umbraedit.umbra.metadata import Metadata, loadMetadata
 
 if TYPE_CHECKING:  # pragma: no cover
     from umbraedit.core.project import NWProject
@@ -222,6 +225,7 @@ def build_epub3_enhanced(
 
     Returns:
         Tuple of (success, output_path_or_error).
+
     """
     try:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -239,15 +243,20 @@ def build_epub3_enhanced(
 
             # Add metadata from project
             project_data = project.data
+            meta = _projectMetadata(project)
+            epubMeta = meta.formats.get("epub", {})
             cmd.extend(["--metadata", f"title={project_data.name}"])
             cmd.extend(["--metadata", f"author={project_data.author}"])
-            cmd.extend(["--metadata", f"publisher={project_data.publisher or ''}"])
-            cmd.extend(["--metadata", f"language={project_data.language}"])
+            if publisher := epubMeta.get("publisher"):
+                cmd.extend(["--metadata", f"publisher={publisher}"])
+            language = project_data.language or meta.book.get("language") or "en"
+            cmd.extend(["--metadata", f"language={language}"])
             cmd.extend(["--metadata", f"date={datetime.now().strftime('%Y-%m-%d')}"])
-            if project_data.isbn:
-                cmd.extend(["--metadata", f"isbn={project_data.isbn}"])
-            if project_data.bisac_codes:
-                cmd.extend(["--metadata", f"bisac={','.join(project_data.bisac_codes)}"])
+            if isbn := epubMeta.get("isbn"):
+                cmd.extend(["--metadata", f"isbn={isbn}"])
+            bisac = meta.book.get("bisac") or []
+            if bisac:
+                cmd.extend(["--metadata", f"bisac={','.join(str(code) for code in bisac)}"])
 
             # Add cover image if available
             cover_path = _find_cover_image(project)
@@ -332,6 +341,7 @@ def build_epub3_accessible(
 
     Returns:
         Tuple of (success, output_path_or_error).
+
     """
     try:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -417,14 +427,36 @@ def build_epub3_accessible(
         return False, f"Pandoc failed: {e}"
 
 
+def _projectMetadata(project: NWProject) -> Metadata:
+    """Load the Umbra metadata of a project."""
+    storagePath = project.storage.storagePath
+    return loadMetadata(storagePath) if storagePath else Metadata()
+
+
 def _find_cover_image(project: NWProject) -> Optional[Path]:
-    """Find a cover image in the project."""
-    # Check metadata for cover image
-    for lang_data in project.data.languages.values():
-        if lang_data.cover_epub:
-            cover_path = project.storage.contentPath / lang_data.cover_epub
-            if cover_path.exists():
-                return cover_path
+    """Find the EPUB cover image of a project."""
+    storagePath = project.storage.storagePath
+    if storagePath is None:
+        return None
+
+    try:
+        cover = CoverStore(storagePath).getCover("epub")
+        if cover and cover.get("assetId"):
+            coverPath = AssetStore(storagePath).assetPath(str(cover["assetId"]))
+            if coverPath.is_file():
+                return coverPath
+    except Exception:
+        logger.exception("Could not resolve the EPUB cover image")
+
+    # Fall back to the assets/img folder convention
+    contentPath = project.storage.contentPath
+    if contentPath is None:
+        return None
+    imageDir = contentPath / "assets" / "img"
+    for suffix in (".png", ".jpg", ".jpeg", ".webp"):
+        candidate = imageDir / f"epub_cover{suffix}"
+        if candidate.is_file():
+            return candidate
     return None
 
 
@@ -938,41 +970,6 @@ nav[role="doc-toc"] ol ol {
     css_path = Path("/tmp/epub_accessible.css")
     css_path.write_text(css_content.strip(), encoding="utf-8")
     return css_path
-    """Build EPUB with Pandoc and validate with EPUBCheck.
-
-    Args:
-        project: The project to convert.
-        output_path: Path to write EPUB to.
-        epubcheck_jar: Optional path to EPUBCheck JAR.
-        json_ast: Optional pre-built Pandoc JSON AST. If not provided,
-            the AST is generated from the project.
-
-    Returns:
-        Tuple of (success, output_path_or_error).
-
-    """
-    # Build EPUB with Pandoc
-    success, result = build_epub_with_pandoc(project, output_path, json_ast=json_ast)
-    if not success:
-        return False, result
-
-    epub_path = Path(result)
-
-    # Validate with EPUBCheck. If the validation tooling is not
-    # available, the EPUB is kept as is, but a warning is logged.
-    if not _check_java_available() and not (epubcheck_jar or _find_epubcheck()):
-        logger.warning("EPUBCheck is not available, skipping EPUB validation")
-        return True, str(output_path)
-
-    is_valid, errors, _warnings = validate_epub(epub_path, epubcheck_jar)
-    if not is_valid:
-        # Remove invalid EPUB
-        with contextlib.suppress(Exception):
-            epub_path.unlink()
-        return False, f"EPUBCheck validation failed: {'; '.join(errors)}"
-
-    logger.info("EPUB validated successfully: %s", output_path)
-    return True, str(output_path)
 
 
 def build_pdf_latex(
@@ -999,6 +996,7 @@ def build_pdf_latex(
 
     Returns:
         Tuple of (success, output_path_or_error).
+
     """
     try:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1092,6 +1090,7 @@ def build_pdf_latex_accessible(
 
     Returns:
         Tuple of (success, output_path_or_error).
+
     """
     try:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1167,7 +1166,12 @@ def build_pdf_latex_accessible(
 def _get_latex_template(tmpdir: Path) -> Optional[Path]:
     """Get or generate a LaTeX template for Pandoc."""
     template_content = r"""
-\documentclass[$if(fontsize)$$fontsize$,$endif$$if(lang) $lang$,$endif$$if(papersize) $papersize$,$endif$$if(classoption) $classoption$,$endif$]{$documentclass$}
+\documentclass[%
+$if(fontsize)$$fontsize$,$endif$%
+$if(lang) $lang$,$endif$%
+$if(papersize) $papersize$,$endif$%
+$if(classoption) $classoption$,$endif$%
+]{$documentclass$}
 $if(fontfamily)$
 \usepackage[$fontfamilyoptions$]{$fontfamily$}
 $endif$
@@ -1277,6 +1281,7 @@ def build_epub_validated(
 
     Returns:
         Tuple of (success, output_path_or_error).
+
     """
     # Build EPUB with Pandoc
     success, result = build_epub_with_pandoc(project, output_path, json_ast=json_ast)

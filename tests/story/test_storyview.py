@@ -18,13 +18,17 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The story view widgets are cast to their base class so that the type checker can resolve
+the attributes the test reads.
 """  # noqa
 
 from __future__ import annotations
 
 from pathlib import Path
 from shutil import copyfile
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -227,17 +231,23 @@ def testStoryView_SettingsDialog(monkeypatch: pytest.MonkeyPatch, nwGUI: GuiMain
     for i in range(tabMain.count()):
         widget = tabMain.widget(i)
         if widget:
-            print(f"  Tab {i}: {tabMain.tabText(i)}, viewID={widget.settings.viewID}, kind={widget.settings.KIND}")
-    print(f"Current index: {tabMain.currentIndex()}, currentWidget kind: {tabMain.currentWidget().settings.KIND if tabMain.currentWidget() else 'None'}")
+            view = cast(GuiStoryViewBase, widget)
+            print(f"  Tab {i}: {tabMain.tabText(i)}, viewID={view.settings.viewID}, kind={view.settings.KIND}")
+    current = tabMain.currentWidget()
+    print(
+        f"Current index: {tabMain.currentIndex()}, "
+        f"currentWidget kind: {cast(GuiStoryViewBase, current).settings.KIND if current else 'None'}"
+    )
 
     def openDialog(tab_index: int = 0) -> GuiOutlineViewSettings:
         tabMain.setCurrentIndex(tab_index)
         current = tabMain.currentWidget()
-        print(f"Current widget: {current}, kind={current.settings.KIND if current else 'None'}")
-        dialogClass = current.settingsDialog() if current else None
+        view = cast(GuiStoryViewBase, current) if current else None
+        print(f"Current widget: {current}, kind={view.settings.KIND if view else 'None'}")
+        dialogClass = view.settingsDialog() if view else None
         print(f"Dialog class: {dialogClass}")
         storyView.editView.click()
-        viewID = tabMain.currentWidget().settings.viewID  # type: ignore
+        viewID = cast(GuiStoryViewBase, tabMain.currentWidget()).settings.viewID
         dialog = next(d for d in storyView._iterSettingsDialogs() if d.viewID == viewID)
         print(f"Found dialog: {dialog}, type: {type(dialog)}")
         assert isinstance(dialog, GuiOutlineViewSettings)
@@ -437,8 +447,8 @@ def testStoryView_LazyLoad(nwGUI: GuiMain, prjLipsum: Path):
         result = []
         for i in range(tabMain.count()):
             widget = tabMain.widget(i)
-            if hasattr(widget, 'outlineContent'):
-                result.append(widget.outlineContent._built)
+            if hasattr(widget, "outlineContent"):
+                result.append(cast(GuiStoryOutlineView, widget).outlineContent._built)
         return result
 
     # Create two extra views, and reopen with the first view active
@@ -497,8 +507,8 @@ def testStoryView_Highlight(qtbot: QtBot, nwGUI: GuiMain, prjLipsum: Path):
         result = []
         for i in range(tabMain.count()):
             widget = tabMain.widget(i)
-            if hasattr(widget, 'outlineContent'):
-                result.append(widget.outlineContent._delegate._highlight)
+            if hasattr(widget, "outlineContent"):
+                result.append(cast(GuiStoryOutlineView, widget).outlineContent._delegate._highlight)
         return result
 
     # The references are listed when the view is shown

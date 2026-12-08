@@ -225,8 +225,8 @@ class nwBuildFmt(Enum):
     PRINT_PDF = 12
     EPUB3 = 13
     EPUB3_ACCESSIBILITY = 14
-    PDF_LATeX = 13
-    PDF_LATeX_ACCESSIBILITY = 14
+    PDF_LATeX = 15
+    PDF_LATeX_ACCESSIBILITY = 16
 
 
 class nwStatusShape(Enum):

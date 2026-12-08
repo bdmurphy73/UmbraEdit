@@ -40,6 +40,7 @@ from PyQt6.QtWidgets import (
 )
 
 from umbraedit import SHARED
+from umbraedit.enum import nwDocMode
 from umbraedit.extensions.modified import NFlatIconButton
 
 if TYPE_CHECKING:
@@ -91,6 +92,7 @@ class CrossReferenceTable(QTableWidget):
 
         typeItem = QTableWidgetItem(refType)
         typeItem.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        typeItem.setData(Qt.ItemDataRole.UserRole, handle)  # Store the target handle
         self.setItem(row, 0, typeItem)
 
         refItem = QTableWidgetItem(reference)
@@ -104,7 +106,7 @@ class CrossReferenceTable(QTableWidget):
 
         ctxItem = QTableWidgetItem(context)
         ctxItem.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        ctxItem.setData(Qt.ItemDataRole.UserRole, "")  # Placeholder for heading key
+        ctxItem.setData(Qt.ItemDataRole.UserRole, headingKey)  # Store the heading key
         self.setItem(row, 3, ctxItem)
 
     def clearReferences(self) -> None:
@@ -256,24 +258,26 @@ class CrossReferencePanel(QWidget):
             return []
 
         # Iterate through all headings and their references
-        for _, heading in node.items():  # type: ignore[attr-defined]
-            for refType, refs in heading.references.items():
+        for heading in node.values():  # type: ignore[attr-defined]
+            for refType, refKeys in heading.references.items():
+                for ref in refKeys:
                     # Get the referenced item's info
                     tagInfo = index.getSingleTag(ref)
-                    if not tagInfo[0]:
+                    if not tagInfo[0] or tagInfo[2] is None:
                         continue
 
-                    refHandle = index._tagsIndex.tagHandle(ref)
+                    refHandle = tagInfo[2].handle
                     if not refHandle:
                         continue
 
-                    refItem = SHARED.project.tree[refHandle] if refHandle in SHARED.project.tree else None
+                    refItem = SHARED.project.tree.get(refHandle, None)
                     if not refItem:
                         continue
 
                     # Get the document containing the reference
                     docHandle = node.handle  # type: ignore[attr-defined]
-                    docTitle = SHARED.project.tree[docHandle].itemName if docHandle in SHARED.project.tree else ""
+                    docItem = SHARED.project.tree.get(docHandle, None)
+                    docTitle = docItem.itemName if docItem else ""
 
                     # Get context (heading title)
                     context = heading.title
@@ -298,7 +302,7 @@ class CrossReferencePanel(QWidget):
         docTag = None
         node = SHARED.project.index.getItemData(tHandle)
         if node:
-            for _, heading in node.items():  # type: ignore[attr-defined]
+            for heading in node.values():  # type: ignore[attr-defined]
                 if heading.tag:
                     docTag = heading.tag
                     break
@@ -309,21 +313,20 @@ class CrossReferencePanel(QWidget):
         # Search all documents for references to this document's tag
         for ref_tHandle, _, heading in index.iterAllHeaders():  # type: ignore[attr-defined]
             for refType, refs in heading.references.items():
-                if tHandle in refs or (
-                    hasattr(heading, "tag") and heading.tag == docTag
-                ):
+                if tHandle in refs or (hasattr(heading, "tag") and heading.tag == docTag):
                     # Found a reference to this document
                     docHandle = ref_tHandle
-                    docTitle = SHARED.project.tree[docHandle].itemName if docHandle in SHARED.project.tree else ""
+                    docItem = SHARED.project.tree.get(docHandle, None)
+                    docTitle = docItem.itemName if docItem else ""
 
                     for ref in refs:
                         tagInfo = index.getSingleTag(ref)
-                        if not tagInfo[0]:
+                        if not tagInfo[0] or tagInfo[2] is None:
                             continue
-                        refHandle = tagInfo[3]
+                        refHandle = tagInfo[2].handle
                         if not refHandle:
                             continue
-                        refItem = SHARED.project.tree[refHandle] if refHandle in SHARED.project.tree else None
+                        refItem = SHARED.project.tree.get(refHandle, None)
 
                         refs.append({
                             "type": self._getRefTypeLabel(refType),
@@ -357,18 +360,23 @@ class CrossReferencePanel(QWidget):
     def _onReferenceDoubleClicked(self, item: QTableWidgetItem) -> None:
         """Handle double-click on a reference."""
         table = item.tableWidget()
+        if table is None:
+            return
         row = item.row()
 
-        # Get the handle from the table data
-        table.item(row, 1).data(Qt.ItemDataRole.UserRole) if table.item(row, 1) else None
-        table.item(row, 3).data(Qt.ItemDataRole.UserRole) if table.item(row, 3) else None
+        # The handle is stored on the first column, the heading key on the last
+        typeItem = table.item(row, 0)
+        ctxItem = table.item(row, 3)
+        if typeItem is None:
+            return
 
-        if self._project and self._project.tree:
-            # Find the heading key in the table data
-            pass
+        tHandle = str(typeItem.data(Qt.ItemDataRole.UserRole) or "")
+        if not tHandle:
+            return
 
-        # For now, just emit the open request
-        self.openDocumentRequest.emit("", 0, "", True)
+        sTitle = str(ctxItem.data(Qt.ItemDataRole.UserRole) or "") if ctxItem else ""
+
+        self.openDocumentRequest.emit(tHandle, nwDocMode.VIEW, sTitle, True)
 
     def _showInsertDialog(self) -> None:
         """Show dialog to insert a cross-reference."""

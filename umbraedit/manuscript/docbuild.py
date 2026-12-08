@@ -42,7 +42,13 @@ from umbraedit.formats.toepub import ToEPub
 from umbraedit.formats.tohtml import ToHtml
 from umbraedit.formats.tomarkdown import ToMarkdown
 from umbraedit.formats.toodt import ToOdt
-from umbraedit.formats.toPandocEpub import build_epub_validated, build_epub3_enhanced, build_epub3_accessible, build_pdf_latex, build_pdf_latex_accessible
+from umbraedit.formats.toPandocEpub import (
+    build_epub3_accessible,
+    build_epub3_enhanced,
+    build_epub_validated,
+    build_pdf_latex,
+    build_pdf_latex_accessible,
+)
 from umbraedit.formats.toPandocJson import ToPandocJson
 from umbraedit.formats.toqdoc import ToQTextDocument
 from umbraedit.formats.toraw import ToRaw

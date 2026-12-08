@@ -156,7 +156,7 @@ class GuiImageAssets(QDockWidget):
             self.clearAssets()
             return
 
-        selectedPath = self.currentImage.relativePath if (current := self.currentImage) else None
+        selectedPath = self.currentImage.relativePath if self.currentImage else None
         try:
             images = listProjectImages(SHARED.project)
         except Exception as exc:

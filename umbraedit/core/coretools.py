@@ -38,7 +38,7 @@ import xml.etree.ElementTree as ET
 
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, NamedTuple, Optional, Union
+from typing import TYPE_CHECKING, NamedTuple, Optional
 from zipfile import ZipFile, is_zipfile
 
 from PyQt6.QtCore import QCoreApplication
@@ -681,7 +681,6 @@ class ProjectBuilder:
 
         trName = self.tr("New Project")
         trAuthor = self.tr("Author Name")
-        trTitlePage = self.tr("Title Page")
 
         # Settings
         project.data.setUuid(None)
@@ -731,7 +730,6 @@ class ProjectBuilder:
 
         trChSynop = self.tr("Summary of the chapter.")
         trScSynop = self.tr("Summary of the scene.")
-        trNoteDesc = self.tr("A short description.")
 
         # Create chapters
         if numChapters > 0:

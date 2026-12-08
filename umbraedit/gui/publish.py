@@ -26,7 +26,7 @@ import json
 import logging
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional, Union
+from typing import TYPE_CHECKING, Optional
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (

@@ -4,6 +4,8 @@ UmbraEdit - Collaboration System
 
 This file is a part of UmbraEdit.
 
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
+
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
@@ -23,23 +25,19 @@ from __future__ import annotations
 import json
 import logging
 import subprocess
-import threading
 import time
 import uuid
+
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Optional
+from typing import TYPE_CHECKING, Optional
 
-from PyQt6.QtCore import QObject, pyqtSignal, QTimer
-from PyQt6.QtWidgets import QWidget
-
-from umbraedit import SHARED
+from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 if TYPE_CHECKING:
     from umbraedit.core.project import NWProject
-    from umbraedit.guimain import GuiMain
 
 logger = logging.getLogger(__name__)
 
@@ -256,10 +254,7 @@ class CommentManager(QObject):
             return False
         try:
             comments_path = meta_path / "comments.json"
-            data = {
-                doc_handle: [c.to_dict() for c in comments]
-                for doc_handle, comments in self._comments.items()
-            }
+            data = {doc_handle: [c.to_dict() for c in comments] for doc_handle, comments in self._comments.items()}
             with open(comments_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
             return True
@@ -378,9 +373,9 @@ class CommentManager(QObject):
         open_comments = []
         docs = [document_handle] if document_handle else self._comments.keys()
         for doc_handle in docs:
-            for comment in self._comments.get(doc_handle, []):
-                if comment.status == CommentStatus.OPEN:
-                    open_comments.append(comment)
+            open_comments.extend(
+                comment for comment in self._comments.get(doc_handle, []) if comment.status == CommentStatus.OPEN
+            )
         return open_comments
 
 
@@ -422,10 +417,7 @@ class ChangeTracker(QObject):
             return False
         try:
             changes_path = meta_path / "changes.json"
-            data = {
-                doc_handle: [c.to_dict() for c in changes]
-                for doc_handle, changes in self._changes.items()
-            }
+            data = {doc_handle: [c.to_dict() for c in changes] for doc_handle, changes in self._changes.items()}
             with open(changes_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
             return True
@@ -506,9 +498,9 @@ class ChangeTracker(QObject):
         pending = []
         docs = [document_handle] if document_handle else self._changes.keys()
         for doc_handle in docs:
-            for change in self._changes.get(doc_handle, []):
-                if not change.accepted and not change.rejected:
-                    pending.append(change)
+            pending.extend(
+                change for change in self._changes.get(doc_handle, []) if not change.accepted and not change.rejected
+            )
         return pending
 
     def acceptAllChanges(self, document_handle: str) -> int:
@@ -566,13 +558,14 @@ class GitIntegration(QObject):
         if not self._git_available:
             return False, "Git not available"
 
-        cmd = ["git", "-C", str(cwd or self._repo_path)] + args
+        cmd = ["git", "-C", str(cwd or self._repo_path), *args]
         try:
             result = subprocess.run(
                 cmd,
                 capture_output=True,
                 text=True,
                 timeout=30,
+                check=False,
             )
             return result.returncode == 0, result.stdout + result.stderr
         except subprocess.TimeoutExpired:
@@ -582,19 +575,11 @@ class GitIntegration(QObject):
 
     def initRepository(self) -> bool:
         """Initialize a git repository."""
-        success, output = self._runGit(["init"])
+        success, _output = self._runGit(["init"])
         if success:
             # Create .gitignore
             gitignore = self._repo_path / ".gitignore"
-            gitignore.write_text(
-                "# UmbraEdit\n"
-                "*.backup\n"
-                "*.tmp\n"
-                ".DS_Store\n"
-                "Thumbs.db\n"
-                "*.log\n",
-                encoding="utf-8"
-            )
+            gitignore.write_text("# UmbraEdit\n*.backup\n*.tmp\n.DS_Store\nThumbs.db\n*.log\n", encoding="utf-8")
             self.addAll()
             self.commit("Initial commit")
         return True
@@ -627,14 +612,14 @@ class GitIntegration(QObject):
 
     def addAll(self) -> bool:
         """Add all changes."""
-        success, output = self._runGit(["add", "-A"])
+        success, _output = self._runGit(["add", "-A"])
         if success:
             self.statusChanged.emit(self.getStatus())
         return success
 
     def addFile(self, file_path: str) -> bool:
         """Add a specific file."""
-        success, output = self._runGit(["add", file_path])
+        success, _output = self._runGit(["add", file_path])
         if success:
             self.statusChanged.emit(self.getStatus())
         return success
@@ -654,9 +639,7 @@ class GitIntegration(QObject):
 
     def getLog(self, limit: int = 50) -> list[dict]:
         """Get commit log."""
-        success, output = self._runGit([
-            "log", f"-{limit}", "--pretty=format:%H|%an|%ad|%s", "--date=iso"
-        ])
+        success, output = self._runGit(["log", f"-{limit}", "--pretty=format:%H|%an|%ad|%s", "--date=iso"])
         if not success:
             return []
 
@@ -725,7 +708,7 @@ class GitIntegration(QObject):
         if create:
             cmd.append("-b")
         cmd.append(branch)
-        success, output = self._runGit(cmd)
+        success, _output = self._runGit(cmd)
         if success:
             self.statusChanged.emit(self.getStatus())
         return success
@@ -918,7 +901,7 @@ class CloudBackupManager(QObject):
             return False
 
         # Create backup archive
-        from umbraedit.core.storage import ProjectStorage
+
         backup_path = self._config.path or str(Path.home() / "UmbraEdit_Backups")
         target_path = Path(backup_path) / f"umbraedit_backup_{int(time.time())}.zip"
         success = self._project.storage.zipIt(
@@ -969,7 +952,7 @@ class CloudBackupManager(QObject):
         return True
 
     def _uploadCustom(self, file_path: Path) -> bool:
-        """Custom upload (e.g., S3, FTP, etc.)."""
+        """Upload the project to a custom remote location."""
         logger.warning("Custom backup not fully implemented")
         return True
 

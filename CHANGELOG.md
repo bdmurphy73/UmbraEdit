@@ -5,6 +5,70 @@ Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0038 [2026-12-07] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle. This release clears the remaining
+lint, type and attribution defects of the code base.
+
+### Detailed Changelog
+
+**Fixes**
+
+* The code base did not pass the lint and type checks of the project. All the ruff and pyright
+  findings are now resolved, and the per-file rule overrides that hid them are no longer needed
+  for the files that were corrected.
+  By B.D. Murphy.
+
+* The custom folder creator wrote the new item straight into the project tree with a subscript
+  assignment, which the tree does not support, and the item was never given its type. The folder
+  is now added through the public tree API, and the tree exposes a public handle generator and a
+  get() accessor for lookups that should not log an error.
+  By B.D. Murphy.
+
+* The documentation manager declared getAllPages() and getAllTutorials() twice, and the second
+  declaration shadowed the first. The duplicates are removed, and the custom documentation files
+  are now loaded one file at a time so that a broken file cannot stop the whole load.
+  By B.D. Murphy.
+
+* The plugin system asked the editor for a document handle where a project item was expected, and
+  ran the plugin module through a loader without checking that the loader could run it. The
+  current document is now resolved to a project item, and the loader is checked first.
+  By B.D. Murphy.
+
+* The import and export manager read accessibility settings through a config API that does not
+  exist, imported the optional document libraries unguarded, and extracted Open Document text
+  through the teletype module, which was removed from Python in version 3.13. The accessibility
+  settings are now stored in their own file, the optional libraries are imported defensively, and
+  the Open Document text is extracted by the project itself.
+  By B.D. Murphy.
+
+* The cross-reference panel lost the loop over the references of a heading, and read a tag handle
+  from a value that holds the heading. The references are collected again, and the table stores
+  the handle of the target document so that a double click opens it.
+  By B.D. Murphy.
+
+* The story views connected to event, time scale and edge handlers that were never defined, and
+  the timeline and relationship map settings were updated through a copy of the data, so the
+  changes were silently dropped. The handlers are now defined, and the settings are updated
+  through their public API.
+  By B.D. Murphy.
+
+* The story view settings dialogs read string settings through a method the settings class did
+  not have. The settings class now has a type safe string accessor.
+  By B.D. Murphy.
+
+* The manuscript build format enum gave the two LaTeX PDF formats the same values as the two
+  EPUB 3 formats, so a PDF built with LaTeX was written as an EPUB, and the file extension of the
+  build was wrong. The formats now have values of their own.
+  By B.D. Murphy.
+
+* The attribution audit did not pass. The six new core modules carried no copyright notice at
+  all, and the four files that were changed for this project carried no additional notice. The
+  notices are now in place, and the audit passes all of its checks.
+  By B.D. Murphy.
+
 ## Version 2026.11.0037 [2026-12-05] (Development)
 
 ### Release Notes

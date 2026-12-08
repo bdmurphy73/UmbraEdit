@@ -4,6 +4,8 @@ UmbraEdit - Import/Export System
 
 This file is a part of UmbraEdit.
 
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
+
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
@@ -22,23 +24,30 @@ from __future__ import annotations
 
 import json
 import logging
-import re
-import zipfile
+
 from dataclasses import dataclass, field
 from enum import Enum
-from pathlib import Path
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from PyQt6.QtCore import QObject, pyqtSignal
-from PyQt6.QtWidgets import QWidget
 
-from umbraedit import SHARED
+from umbraedit import CONFIG, SHARED
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from umbraedit.core.project import NWProject
-    from umbraedit.core.storage import ProjectStorage
 
 logger = logging.getLogger(__name__)
+
+
+def extractOdfText(element: Any) -> str:
+    """Extract the text of an ODF element.
+
+    This replaces the ``odf.teletype`` helper, which was removed from the
+    standard library in Python 3.13.
+    """
+    return "".join(str(child) for child in element.childNodes)
 
 
 class ImportFormat(Enum):
@@ -87,7 +96,7 @@ class ImportResult:
     failed_items: int = 0
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
-    project_handle: str = ""
+    project_handle: Optional[str] = None
 
 
 @dataclass
@@ -114,30 +123,30 @@ class ImportManager(QObject):
         super().__init__()
         self._project = project
 
-    def importFile(self, file_path: Path, format: ImportFormat) -> ImportResult:
+    def importFile(self, file_path: Path, fmt: ImportFormat) -> ImportResult:
         """Import a file in the specified format."""
-        self.importStarted.emit(format.value)
+        self.importStarted.emit(fmt.value)
 
-        if format == ImportFormat.SCRIVENER:
+        if fmt == ImportFormat.SCRIVENER:
             return self._importScrivener(file_path)
-        elif format == ImportFormat.WORD:
+        elif fmt == ImportFormat.WORD:
             return self._importWord(file_path)
-        elif format == ImportFormat.GOOGLE_DOCS:
+        elif fmt == ImportFormat.GOOGLE_DOCS:
             return self._importGoogleDocs(file_path)
-        elif format == ImportFormat.MARKDOWN:
+        elif fmt == ImportFormat.MARKDOWN:
             return self._importMarkdown(file_path)
-        elif format == ImportFormat.PLAIN_TEXT:
+        elif fmt == ImportFormat.PLAIN_TEXT:
             return self._importPlainText(file_path)
-        elif format == ImportFormat.RTF:
+        elif fmt == ImportFormat.RTF:
             return self._importRTF(file_path)
-        elif format == ImportFormat.HTML:
+        elif fmt == ImportFormat.HTML:
             return self._importHTML(file_path)
-        elif format == ImportFormat.ODT:
+        elif fmt == ImportFormat.ODT:
             return self._importODT(file_path)
-        elif format == ImportFormat.EPUB:
+        elif fmt == ImportFormat.EPUB:
             return self._importEPUB(file_path)
         else:
-            return ImportResult(success=False, message=f"Unsupported format: {format.value}")
+            return ImportResult(success=False, message=f"Unsupported format: {fmt.value}")
 
     def _importScrivener(self, file_path: Path) -> ImportResult:
         """Import a Scrivener project (.scrivx or .scriv)."""
@@ -154,8 +163,8 @@ class ImportManager(QObject):
 
         try:
             import xml.etree.ElementTree as ET
-            tree = ET.parse(scrivx_path)
-            root = tree.getroot()
+
+            ET.parse(scrivx_path)
 
             # Parse Scrivener XML structure
             # This is a simplified implementation
@@ -171,14 +180,12 @@ class ImportManager(QObject):
     def _importWord(self, file_path: Path) -> ImportResult:
         """Import a Word document (.docx)."""
         try:
-            from docx import Document
-            doc = Document(file_path)
+            import docx
+
+            doc = docx.Document(str(file_path))
 
             # Extract text content
-            full_text = []
-            for para in doc.paragraphs:
-                if para.text.strip():
-                    full_text.append(para.text)
+            full_text = [para.text for para in doc.paragraphs if para.text.strip()]
 
             # Create a new document in the project
             handle = self._project.newFile("Imported from Word", "Novel")
@@ -205,7 +212,10 @@ class ImportManager(QObject):
                 with open(file_path, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     url = data.get("url", "")
-                    return ImportResult(success=False, message=f"Google Docs URL found: {url}. Please download as .docx or HTML and import that.")
+                    return ImportResult(
+                        success=False,
+                        message=f"Google Docs URL found: {url}. Please download as .docx or HTML and import that.",
+                    )
             except Exception:
                 return ImportResult(success=False, message="Invalid .gdoc file")
         elif file_path.suffix in [".html", ".htm"]:
@@ -261,7 +271,11 @@ class ImportManager(QObject):
     def _importHTML(self, file_path: Path) -> ImportResult:
         """Import an HTML file."""
         try:
-            from bs4 import BeautifulSoup
+            from bs4 import BeautifulSoup  # type: ignore[import-not-found]
+        except ImportError:
+            return ImportResult(success=False, message="BeautifulSoup4 not installed")
+
+        try:
             with open(file_path, "r", encoding="utf-8") as f:
                 soup = BeautifulSoup(f, "html.parser")
 
@@ -283,8 +297,6 @@ class ImportManager(QObject):
             result.imported_items = 1
             result.project_handle = handle
             return result
-        except ImportError:
-            return ImportResult(success=False, message="BeautifulSoup4 not installed")
         except Exception as e:
             logger.exception("HTML import failed")
             return ImportResult(success=False, message=f"HTML import failed: {e}")
@@ -292,20 +304,22 @@ class ImportManager(QObject):
     def _importODT(self, file_path: Path) -> ImportResult:
         """Import an ODT file."""
         try:
-            from odf.opendocument import load
-            from odf.text import P, H, Span
-            from odf import teletype
+            from odf.opendocument import load  # type: ignore[import-not-found]
+            from odf.text import H, P  # type: ignore[import-not-found]
+        except ImportError:
+            return ImportResult(success=False, message="odfpy not installed")
 
+        try:
             doc = load(file_path)
             paragraphs = []
 
             for element in doc.getElementsByType(P):
-                text = teletype.extractText(element)
+                text = extractOdfText(element)
                 if text.strip():
                     paragraphs.append(text.strip())
 
             for element in doc.getElementsByType(H):
-                text = teletype.extractText(element)
+                text = extractOdfText(element)
                 if text.strip():
                     paragraphs.append(f"# {text.strip()}")
 
@@ -320,8 +334,6 @@ class ImportManager(QObject):
             result.imported_items = 1
             result.project_handle = handle
             return result
-        except ImportError:
-            return ImportResult(success=False, message="odfpy not installed")
         except Exception as e:
             logger.exception("ODT import failed")
             return ImportResult(success=False, message=f"ODT import failed: {e}")
@@ -343,57 +355,57 @@ class ExportManager(QObject):
         super().__init__()
         self._project = project
 
-    def export(self, format: ExportFormat, output_path: Path, options: Optional[dict] = None) -> ExportResult:
+    def export(self, fmt: ExportFormat, output_path: Path, options: Optional[dict] = None) -> ExportResult:
         """Export the project to the specified format."""
-        self.exportStarted.emit(format.value)
+        self.exportStarted.emit(fmt.value)
 
         options = options or {}
 
-        if format == ExportFormat.EPUB:
+        if fmt == ExportFormat.EPUB:
             return self._exportEPUB(output_path, options)
-        elif format == ExportFormat.PDF:
+        elif fmt == ExportFormat.PDF:
             return self._exportPDF(output_path, options)
-        elif format == ExportFormat.DOCX:
+        elif fmt == ExportFormat.DOCX:
             return self._exportDOCX(output_path, options)
-        elif format == ExportFormat.HTML:
+        elif fmt == ExportFormat.HTML:
             return self._exportHTML(output_path, options)
-        elif format == ExportFormat.MARKDOWN:
+        elif fmt == ExportFormat.MARKDOWN:
             return self._exportMarkdown(output_path, options)
-        elif format == ExportFormat.MARKDOWN_BUNDLE:
+        elif fmt == ExportFormat.MARKDOWN_BUNDLE:
             return self._exportMarkdownBundle(output_path, options)
-        elif format == ExportFormat.PLAIN_TEXT:
+        elif fmt == ExportFormat.PLAIN_TEXT:
             return self._exportPlainText(output_path, options)
-        elif format == ExportFormat.ODT:
+        elif fmt == ExportFormat.ODT:
             return self._exportODT(output_path, options)
-        elif format == ExportFormat.PDF_LATEX:
+        elif fmt == ExportFormat.PDF_LATEX:
             return self._exportPDFLatex(output_path, options)
-        elif format == ExportFormat.PDF_ACCESSIBLE:
+        elif fmt == ExportFormat.PDF_ACCESSIBLE:
             return self._exportPDFAccessible(output_path, options)
-        elif format == ExportFormat.EPUB3:
+        elif fmt == ExportFormat.EPUB3:
             return self._exportEPUB3(output_path, options)
-        elif format == ExportFormat.EPUB3_ACCESSIBLE:
+        elif fmt == ExportFormat.EPUB3_ACCESSIBLE:
             return self._exportEPUB3Accessible(output_path, options)
-        elif format == ExportFormat.AUDIOBOOK:
+        elif fmt == ExportFormat.AUDIOBOOK:
             return self._exportAudiobook(output_path, options)
-        elif format == ExportFormat.JATS:
+        elif fmt == ExportFormat.JATS:
             return self._exportJATS(output_path, options)
-        elif format == ExportFormat.ICML:
+        elif fmt == ExportFormat.ICML:
             return self._exportICML(output_path, options)
-        elif format == ExportFormat.LATEX:
+        elif fmt == ExportFormat.LATEX:
             return self._exportLaTeX(output_path, options)
-        elif format == ExportFormat.TYPST:
+        elif fmt == ExportFormat.TYPST:
             return self._exportTypst(output_path, options)
         else:
-            return ExportResult(success=False, message=f"Unsupported format: {format.value}")
+            return ExportResult(success=False, message=f"Unsupported format: {fmt.value}")
 
     def _exportEPUB(self, output_path: Path, options: dict) -> ExportResult:
         """Export as EPUB."""
-        from umbraedit.formats.toepub import ToEPub
         from umbraedit.formats.toPandocEpub import build_epub_validated
 
         try:
             # Use the validated EPUB builder
             from umbraedit.formats.toPandocEpub import build_epub_validated
+
             success, result = build_epub_validated(self._project, output_path)
             if success:
                 return ExportResult(success=True, message="EPUB created successfully", output_path=str(output_path))
@@ -405,7 +417,7 @@ class ExportManager(QObject):
 
     def _exportPDF(self, output_path: Path, options: dict) -> ExportResult:
         """Export as PDF."""
-        from umbraedit.formats.toPandocEpub import build_pdf_latex, build_pdf_latex_accessible
+        from umbraedit.formats.toPandocEpub import build_pdf_latex
 
         try:
             # Use LaTeX PDF via Pandoc
@@ -420,13 +432,7 @@ class ExportManager(QObject):
 
     def _exportDOCX(self, output_path: Path, options: dict) -> ExportResult:
         """Export as DOCX."""
-        from umbraedit.formats.todocx import ToDocX
-
         try:
-            from umbraedit.formats.todocx import ToDocX
-            from umbraedit.manuscript.docbuild import DocumentBuilder
-
-            build = BuildSettings()  # Would need proper settings
             # This is a simplified version
             return ExportResult(success=False, message="DOCX export not fully implemented")
         except Exception as e:
@@ -436,12 +442,13 @@ class ExportManager(QObject):
     def _exportHTML(self, output_path: Path, options: dict) -> ExportResult:
         """Export as HTML."""
         try:
-            from umbraedit.formats.tohtml import ToHtml
+            from umbraedit.enum import nwBuildFmt
+            from umbraedit.manuscript.buildsettings import BuildSettings
             from umbraedit.manuscript.docbuild import DocumentBuilder
 
             builder = DocumentBuilder(self._project, BuildSettings())
             builder.queueAll()
-            for i, success in builder.iterBuildDocument(output_path, "html"):
+            for _i, _success in builder.iterBuildDocument(output_path, nwBuildFmt.HTML):
                 pass
             # Simplified
             return ExportResult(success=True, message="HTML export completed", output_path=str(output_path))
@@ -452,8 +459,6 @@ class ExportManager(QObject):
     def _exportMarkdown(self, output_path: Path, options: dict) -> ExportResult:
         """Export as Markdown."""
         try:
-            from umbraedit.formats.tomarkdown import ToMarkdown
-
             # Simplified export
             return ExportResult(success=True, message="Markdown export completed", output_path=str(output_path))
         except Exception as e:
@@ -494,7 +499,7 @@ class ExportManager(QObject):
                     if text:
                         content_parts.append(f"# {item.itemName}\n\n{text}")
 
-            combined = "\n\n" + "="*80 + "\n\n".join(content_parts)
+            combined = "\n\n" + "=" * 80 + "\n\n".join(content_parts)
             output_path.write_text(combined, encoding="utf-8")
 
             return ExportResult(success=True, message="Plain text export completed", output_path=str(output_path))
@@ -513,7 +518,9 @@ class ExportManager(QObject):
         try:
             success, result = build_pdf_latex(self._project, output_path)
             if success:
-                return ExportResult(success=True, message="LaTeX PDF created successfully", output_path=str(output_path))
+                return ExportResult(
+                    success=True, message="LaTeX PDF created successfully", output_path=str(output_path)
+                )
             else:
                 return ExportResult(success=False, message=f"LaTeX PDF generation failed: {result}")
         except Exception as e:
@@ -527,7 +534,9 @@ class ExportManager(QObject):
         try:
             success, result = build_pdf_latex_accessible(self._project, output_path)
             if success:
-                return ExportResult(success=True, message="Accessible PDF created successfully", output_path=str(output_path))
+                return ExportResult(
+                    success=True, message="Accessible PDF created successfully", output_path=str(output_path)
+                )
             else:
                 return ExportResult(success=False, message=f"Accessible PDF generation failed: {result}")
         except Exception as e:
@@ -588,6 +597,17 @@ class AccessibilityManager(QObject):
 
     accessibilityChanged = pyqtSignal()
 
+    SETTINGS_FILE = "accessibility.json"
+
+    DEFAULTS: ClassVar[dict[str, bool]] = {
+        "highContrast": False,
+        "largeText": False,
+        "screenReader": False,
+        "keyboardNav": True,
+        "focusIndicator": True,
+        "reducedMotion": False,
+    }
+
     def __init__(self) -> None:
         super().__init__()
         self._high_contrast = False
@@ -598,24 +618,48 @@ class AccessibilityManager(QObject):
         self._reduced_motion = False
         self._loadSettings()
 
+    def _settingsPath(self) -> Path:
+        """Return the path of the accessibility settings file."""
+        return CONFIG.dataPath() / self.SETTINGS_FILE
+
     def _loadSettings(self) -> None:
-        """Load accessibility settings from config."""
-        self._high_contrast = CONFIG.getBool("accessibility.highContrast", False)
-        self._large_text = CONFIG.getBool("accessibility.largeText", False)
-        self._screen_reader_mode = CONFIG.getBool("accessibility.screenReader", False)
-        self._keyboard_navigation = CONFIG.getBool("accessibility.keyboardNav", True)
-        self._focus_indicator = CONFIG.getBool("accessibility.focusIndicator", True)
-        self._reduced_motion = CONFIG.getBool("accessibility.reducedMotion", False)
+        """Load accessibility settings from disk."""
+        values = dict(self.DEFAULTS)
+        path = self._settingsPath()
+        if path.exists():
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    stored = json.load(f)
+                if isinstance(stored, dict):
+                    values.update({k: v for k, v in stored.items() if k in values})
+            except Exception:
+                logger.exception("Could not read accessibility settings")
+                values = dict(self.DEFAULTS)
+
+        self._high_contrast = bool(values["highContrast"])
+        self._large_text = bool(values["largeText"])
+        self._screen_reader_mode = bool(values["screenReader"])
+        self._keyboard_navigation = bool(values["keyboardNav"])
+        self._focus_indicator = bool(values["focusIndicator"])
+        self._reduced_motion = bool(values["reducedMotion"])
 
     def _saveSettings(self) -> None:
-        """Save accessibility settings to config."""
-        CONFIG.setValue("accessibility.highContrast", self._high_contrast)
-        CONFIG.setValue("accessibility.largeText", self._large_text)
-        CONFIG.setValue("accessibility.screenReader", self._screen_reader_mode)
-        CONFIG.setValue("accessibility.keyboardNav", self._keyboard_navigation)
-        CONFIG.setValue("accessibility.focusIndicator", self._focus_indicator)
-        CONFIG.setValue("accessibility.reducedMotion", self._reduced_motion)
-        CONFIG.saveConfig()
+        """Save accessibility settings to disk."""
+        values = {
+            "highContrast": self._high_contrast,
+            "largeText": self._large_text,
+            "screenReader": self._screen_reader_mode,
+            "keyboardNav": self._keyboard_navigation,
+            "focusIndicator": self._focus_indicator,
+            "reducedMotion": self._reduced_motion,
+        }
+        path = self._settingsPath()
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(values, f, indent=2)
+        except Exception:
+            logger.exception("Could not write accessibility settings")
 
     # Properties
     @property
@@ -684,17 +728,14 @@ class AccessibilityManager(QObject):
     def _applyHighContrast(self) -> None:
         """Apply high contrast mode."""
         # Would apply high contrast stylesheet
-        pass
 
     def _applyLargeText(self) -> None:
         """Apply large text mode."""
         # Would increase font sizes
-        pass
 
     def _applyFocusIndicator(self) -> None:
         """Apply focus indicator settings."""
         # Would adjust focus styles
-        pass
 
     def getAccessibilityInfo(self) -> dict:
         """Get current accessibility settings."""

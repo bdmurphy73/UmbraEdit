@@ -4,6 +4,8 @@ UmbraEdit - Custom Folder Types
 
 This file is a part of UmbraEdit.
 
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
+
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
@@ -23,21 +25,18 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+
 from dataclasses import dataclass, field
 from enum import Enum
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
 from PyQt6.QtCore import QObject, pyqtSignal
-from PyQt6.QtGui import QIcon
 
-from umbraedit import CONFIG, SHARED
 from umbraedit.core.item import ProjectItem
 from umbraedit.enum import nwItemClass, nwItemLayout, nwItemType
 
 if TYPE_CHECKING:
     from umbraedit.core.project import NWProject
-    from umbraedit.core.storage import ProjectStorage
 
 logger = logging.getLogger(__name__)
 
@@ -247,9 +246,9 @@ class CustomFolderSchema:
 
     def get_field(self, key: str) -> Optional[FieldDefinition]:
         """Get a field definition by key."""
-        for field in self.fields:
-            if field.key == key:
-                return field
+        for definition in self.fields:
+            if definition.key == key:
+                return definition
         return None
 
     def get_view(self, key: str) -> Optional[ViewDefinition]:
@@ -455,7 +454,17 @@ class CustomFolderManager(QObject):
                     key="category",
                     label="Category",
                     field_type=FieldType.SELECT,
-                    options=["Geography", "History", "Culture", "Magic System", "Technology", "Politics", "Religion", "Economy", "Other"],
+                    options=[
+                        "Geography",
+                        "History",
+                        "Culture",
+                        "Magic System",
+                        "Technology",
+                        "Politics",
+                        "Religion",
+                        "Economy",
+                        "Other",
+                    ],
                     required=True,
                     show_in_list=True,
                     order=0,
@@ -564,12 +573,29 @@ class CustomFolderManager(QObject):
                     key="start_beat",
                     label="Start Beat",
                     field_type=FieldType.SELECT,
-                    options=[f"{i:02d} {beat}" for i, beat in enumerate([
-                        "Opening Image", "Theme Stated", "Setup", "Catalyst", "Debate",
-                        "Break into Two", "B Story", "Fun and Games", "Midpoint",
-                        "Bad Guys Close In", "All Is Lost", "Dark Night of the Soul",
-                        "Break into Three", "Finale", "Final Image"
-                    ], 1)],
+                    options=[
+                        f"{i:02d} {beat}"
+                        for i, beat in enumerate(
+                            [
+                                "Opening Image",
+                                "Theme Stated",
+                                "Setup",
+                                "Catalyst",
+                                "Debate",
+                                "Break into Two",
+                                "B Story",
+                                "Fun and Games",
+                                "Midpoint",
+                                "Bad Guys Close In",
+                                "All Is Lost",
+                                "Dark Night of the Soul",
+                                "Break into Three",
+                                "Finale",
+                                "Final Image",
+                            ],
+                            1,
+                        )
+                    ],
                     show_in_list=True,
                     order=3,
                 ),
@@ -577,12 +603,29 @@ class CustomFolderManager(QObject):
                     key="end_beat",
                     label="End Beat",
                     field_type=FieldType.SELECT,
-                    options=[f"{i:02d} {beat}" for i, beat in enumerate([
-                        "Opening Image", "Theme Stated", "Setup", "Catalyst", "Debate",
-                        "Break into Two", "B Story", "Fun and Games", "Midpoint",
-                        "Bad Guys Close In", "All Is Lost", "Dark Night of the Soul",
-                        "Break into Three", "Finale", "Final Image"
-                    ], 1)],
+                    options=[
+                        f"{i:02d} {beat}"
+                        for i, beat in enumerate(
+                            [
+                                "Opening Image",
+                                "Theme Stated",
+                                "Setup",
+                                "Catalyst",
+                                "Debate",
+                                "Break into Two",
+                                "B Story",
+                                "Fun and Games",
+                                "Midpoint",
+                                "Bad Guys Close In",
+                                "All Is Lost",
+                                "Dark Night of the Soul",
+                                "Break into Three",
+                                "Finale",
+                                "Final Image",
+                            ],
+                            1,
+                        )
+                    ],
                     show_in_list=True,
                     order=4,
                 ),
@@ -686,10 +729,12 @@ def createCustomFolder(
     parent_handle: Optional[str] = None,
 ) -> str:
     """Create a new custom folder item."""
-    from umbraedit.core.item import ProjectItem
-    handle = project.newFile(name, parent_handle if parent_handle is not None else schema.parent_class.name.lower())
-    if handle is None:
-        raise RuntimeError("Failed to create custom folder")
+    parent = parent_handle if parent_handle is not None else schema.parent_class.name.lower()
+    handle = project.tree.newHandle()
     item = CustomFolderItem(project, handle, schema)
-    project.tree[handle] = item
+    item.setName(name)
+    item.setParent(parent)
+    item.setType(nwItemType.FILE)
+    if not project.tree.add(item):
+        raise RuntimeError("Failed to create custom folder")
     return handle

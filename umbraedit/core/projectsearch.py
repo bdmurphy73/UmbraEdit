@@ -18,6 +18,10 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The index node is iterated through its values accessor, and the date filter is typed and
+simplified.
 """  # noqa
 
 from __future__ import annotations
@@ -36,6 +40,7 @@ if TYPE_CHECKING:
     from umbraedit.core.index import Index
     from umbraedit.core.item import ProjectItem
     from umbraedit.core.project import NWProject
+    from umbraedit.core.storage import ProjectStorage
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +54,9 @@ class DocSearch:
     """
 
     __slots__ = (
+        "_characterFilter",
+        "_dateFrom",
+        "_dateTo",
         "_docsInactive",
         "_docsNotes",
         "_docsNovel",
@@ -63,9 +71,6 @@ class DocSearch:
         "_textHeadings",
         "_textMeta",
         "_words",
-        "_characterFilter",
-        "_dateFrom",
-        "_dateTo",
     )
 
     def __init__(self) -> None:
@@ -163,7 +168,9 @@ class DocSearch:
                 if self._characterFilter and not self._itemMatchesCharacterFilter(item.itemHandle, index):
                     continue
                 # Check date range filter
-                if (self._dateFrom is not None or self._dateTo is not None) and not self._itemMatchesDateFilter(item.itemHandle, storage):
+                if (self._dateFrom is not None or self._dateTo is not None) and not self._itemMatchesDateFilter(
+                    item.itemHandle, storage
+                ):
                     continue
                 results, capped = self.searchText(storage.getDocumentText(item.itemHandle))
                 yield item, results, capped
@@ -177,7 +184,7 @@ class DocSearch:
         itemData = index.getItemData(tHandle)
         if not itemData:
             return False
-        for _, heading in itemData.items():
+        for heading in itemData.values():
             refs = heading.references
             for tagKey in refs:
                 tagName = index._tagsIndex.tagName(tagKey)
@@ -197,7 +204,7 @@ class DocSearch:
         itemData = index.getItemData(tHandle)
         if not itemData:
             return False
-        for _, heading in itemData.items():
+        for heading in itemData.values():
             refs = heading.references
             # Check character references (character keyword)
             if "character" in refs:
@@ -207,7 +214,7 @@ class DocSearch:
                         return True
         return False
 
-    def _itemMatchesDateFilter(self, tHandle: str, storage) -> bool:
+    def _itemMatchesDateFilter(self, tHandle: str, storage: "ProjectStorage") -> bool:
         """Check if the document's modification time falls within the date range."""
         doc = storage.getDocument(tHandle)
         if not doc:
@@ -223,9 +230,7 @@ class DocSearch:
             mtime = docPath.stat().st_mtime
             if self._dateFrom is not None and mtime < self._dateFrom:
                 return False
-            if self._dateTo is not None and mtime > self._dateTo:
-                return False
-            return True
+            return not (self._dateTo is not None and mtime > self._dateTo)
         except Exception:
             return True
 

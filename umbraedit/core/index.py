@@ -34,7 +34,7 @@ import stat
 
 from pathlib import Path
 from time import time
-from typing import TYPE_CHECKING, Optional, Union
+from typing import TYPE_CHECKING, Optional
 
 from umbraedit import CONFIG, SHARED, __hexversion__
 from umbraedit.common import (

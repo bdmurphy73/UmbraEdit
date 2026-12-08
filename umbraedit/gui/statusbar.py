@@ -18,6 +18,10 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The writing goal notification uses a supported message severity, and the whitespace of the
+status bar layout is cleaned up.
 """  # noqa
 
 from __future__ import annotations
@@ -26,7 +30,7 @@ import logging
 
 from datetime import datetime
 from time import time
-from typing import TYPE_CHECKING, Optional, Union
+from typing import TYPE_CHECKING, Optional
 
 from PyQt6.QtCore import QTimer, pyqtSlot
 from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QStatusBar, QWidget
@@ -264,10 +268,14 @@ class GuiMainStatus(QStatusBar):
             self.dayProg.setValue(min(sProg, dailyTarget))
             self.dayProg.setCentreText(formatPercent(sProg, divisor=dailyTarget, prec=1))
             self.dayProg.setToolTip(self.tr("Daily Progress: {0}/{1}").format(f"{sProg:n}", f"{dailyTarget:n}"))
-            
+
             # Check for daily goal notification
-            if (CONFIG.goalNotifications and not self._dailyGoalNotified 
-                and sProg >= dailyTarget and self._lastDailyProgress < dailyTarget):
+            if (
+                CONFIG.goalNotifications
+                and not self._dailyGoalNotified
+                and sProg >= dailyTarget
+                and self._lastDailyProgress < dailyTarget
+            ):
                 self._showGoalNotification("daily", sProg, dailyTarget)
                 self._dailyGoalNotified = True
             elif sProg < dailyTarget:
@@ -283,10 +291,14 @@ class GuiMainStatus(QStatusBar):
             self.projProg.setValue(min(pProg, projTarget))
             self.projProg.setCentreText(formatPercent(pProg, divisor=projTarget, prec=1))
             self.projProg.setToolTip(self.tr("Project Progress: {0}/{1}").format(f"{pProg:n}", f"{projTarget:n}"))
-            
+
             # Check for project goal notification
-            if (CONFIG.goalNotifications and not self._projectGoalNotified 
-                and pProg >= projTarget and self._lastProjectProgress < projTarget):
+            if (
+                CONFIG.goalNotifications
+                and not self._projectGoalNotified
+                and pProg >= projTarget
+                and self._lastProjectProgress < projTarget
+            ):
                 self._showGoalNotification("project", pProg, projTarget)
                 self._projectGoalNotified = True
             elif pProg < projTarget:
@@ -305,7 +317,7 @@ class GuiMainStatus(QStatusBar):
             message = self.tr("Daily writing goal reached! {0}/{1} words").format(f"{current:n}", f"{target:n}")
         else:
             message = self.tr("Project writing goal reached! {0}/{1} words").format(f"{current:n}", f"{target:n}")
-        self.setStatusMessage(message, "success")
+        self.setStatusMessage(message, "info")
 
     def updateTime(self, idleTime: float = 0.0) -> None:
         """Update the session clock."""

@@ -31,7 +31,7 @@ import logging
 
 from pathlib import Path
 from threading import Lock
-from typing import TYPE_CHECKING, Optional, Union
+from typing import TYPE_CHECKING, Optional
 
 from umbraedit import CONFIG
 from umbraedit.common import languageName

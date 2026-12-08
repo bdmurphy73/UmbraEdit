@@ -40,7 +40,7 @@ from datetime import datetime
 from enum import Enum
 from pathlib import Path
 from time import time
-from typing import TYPE_CHECKING, Optional, Sequence, Union
+from typing import TYPE_CHECKING, Optional, Sequence
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from umbraedit import CONFIG, __hexversion__, __version__

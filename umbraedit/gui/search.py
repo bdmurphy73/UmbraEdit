@@ -683,7 +683,7 @@ class _SearchFilters(NExpandablePanel):
                 self.filterOpt.addItem(
                     tagName,
                     f"tag:{tagKey}",
-                    icon=SHARED.theme.getIcon(nwKeyWords.KEY_ICON.get(tagClass, "tag:tag")),
+                    icon=nwKeyWords.KEY_ICON.get(tagClass, "tag:tag"),
                     default=False,
                 )
         self.filterOpt.addSeparator()
@@ -697,7 +697,7 @@ class _SearchFilters(NExpandablePanel):
                 self.filterOpt.addItem(
                     tagName,
                     f"character:{tagKey}",
-                    icon=SHARED.theme.getIcon("character:character"),
+                    icon="character:character",
                     default=False,
                 )
         self.filterOpt.addSeparator()

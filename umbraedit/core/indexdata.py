@@ -18,6 +18,9 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: A values() accessor is added so that the index node can be iterated like a mapping.
 """  # noqa
 
 from __future__ import annotations
@@ -25,14 +28,14 @@ from __future__ import annotations
 import logging
 
 from collections import defaultdict
-from typing import TYPE_CHECKING, Literal, Optional, Union
+from typing import TYPE_CHECKING, Literal, Optional
 
 from umbraedit import CONFIG
 from umbraedit.common import checkInt, compact, isListInstance, isTitleTag
 from umbraedit.constants import nwKeyWords, nwStyles
 
 if TYPE_CHECKING:
-    from collections.abc import ItemsView, Sequence
+    from collections.abc import ItemsView, Sequence, ValuesView
 
     from umbraedit.core.index import IndexCache
     from umbraedit.core.item import ProjectItem
@@ -142,6 +145,10 @@ class IndexNode:
     def items(self) -> ItemsView[str, IndexHeading]:
         """Return IndexHeading items."""
         return self._headings.items()
+
+    def values(self) -> ValuesView[IndexHeading]:
+        """Return IndexHeading values."""
+        return self._headings.values()
 
     def headings(self) -> list[str]:
         """Return heading keys in sorted order."""

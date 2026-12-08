@@ -34,7 +34,7 @@ from enum import Enum
 from io import StringIO
 from pathlib import Path
 from time import time
-from typing import TYPE_CHECKING, Optional, Union
+from typing import TYPE_CHECKING, Optional
 
 from umbraedit import CONFIG, SHARED, __hexversion__, __version__
 from umbraedit.common import (

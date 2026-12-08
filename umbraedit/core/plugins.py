@@ -4,6 +4,8 @@ UmbraEdit - Plugin System
 
 This file is a part of UmbraEdit.
 
+Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
+
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
@@ -20,25 +22,39 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 from __future__ import annotations
 
+import importlib.abc
 import importlib.util
 import inspect
 import json
 import logging
 import sys
-import traceback
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Optional
 
-from PyQt6.QtCore import QObject, pyqtSignal, Qt, QDockWidgetArea
-from PyQt6.QtGui import QAction
-from PyQt6.QtWidgets import QMenu, QWidget, QDockWidget, QDockWidget, QVBoxLayout, QHBoxLayout, QPushButton, QTreeWidget, QTreeWidgetItem, QAbstractItemView, QDialogButtonBox, QCheckBox, QComboBox, QLabel
+from PyQt6.QtCore import QObject, Qt, pyqtSignal
+from PyQt6.QtWidgets import (
+    QAbstractItemView,
+    QDialogButtonBox,
+    QDockWidget,
+    QHBoxLayout,
+    QMenu,
+    QPushButton,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
 from umbraedit import SHARED
 
 if TYPE_CHECKING:
+    from PyQt6.QtGui import QAction
+
+    from umbraedit.core.item import ProjectItem
     from umbraedit.core.project import NWProject
     from umbraedit.guimain import GuiMain
 
@@ -149,12 +165,10 @@ class PluginInterface(ABC):
     @abstractmethod
     def initialize(self, api: "PluginAPI") -> bool:
         """Initialize the plugin with the API. Return True on success."""
-        pass
 
     @abstractmethod
     def shutdown(self) -> bool:
         """Shutdown the plugin. Return True on success."""
-        pass
 
     def getMenuItems(self) -> list[QAction]:
         """Return menu items for the plugin."""
@@ -184,8 +198,9 @@ class PluginAPI:
         return SHARED.project
 
     def getCurrentDocument(self) -> Optional["ProjectItem"]:
-        if SHARED.hasProject:
-            return SHARED.mainGui.docEditor.docHandle
+        """Return the project item of the currently open document."""
+        if SHARED.hasProject and (handle := SHARED.mainGui.docEditor.docHandle):
+            return SHARED.project.tree[handle]
         return None
 
     def getCurrentDocumentText(self) -> str:
@@ -230,7 +245,12 @@ class PluginAPI:
             return True
         return False
 
-    def addDockWidget(self, widget: QDockWidget, title: str, area: QDockWidgetArea = QDockWidgetArea.RightDockWidgetArea) -> bool:
+    def addDockWidget(
+        self,
+        widget: QDockWidget,
+        title: str,
+        area: Qt.DockWidgetArea = Qt.DockWidgetArea.RightDockWidgetArea,
+    ) -> bool:
         """Add a dock widget."""
         self._main_window.addDockWidget(area, widget)
         return True
@@ -242,6 +262,7 @@ class PluginAPI:
     def showDialog(self, widget: QWidget) -> None:
         """Show a dialog."""
         from PyQt6.QtWidgets import QDialog
+
         if isinstance(widget, QDialog):
             widget.exec()
         else:
@@ -282,7 +303,6 @@ class PluginAPI:
     def registerCommand(self, plugin_id: str, command: str, handler: Callable) -> None:
         """Register a command."""
         # Commands are handled by the main window
-        pass
 
     def executeCommand(self, command: str) -> bool:
         """Execute a command."""
@@ -292,13 +312,13 @@ class PluginAPI:
     def log(self, message: str, level: str = "info") -> None:
         """Log a message."""
         if level == "debug":
-            logger.debug(f"[Plugin] {message}")
+            logger.debug("[Plugin] %s", message)
         elif level == "info":
-            logger.info(f"[Plugin] {message}")
+            logger.info("[Plugin] %s", message)
         elif level == "warning":
-            logger.warning(f"[Plugin] {message}")
+            logger.warning("[Plugin] %s", message)
         elif level == "error":
-            logger.error(f"[Plugin] {message}")
+            logger.error("[Plugin] %s", message)
 
 
 class PluginManager(QObject):
@@ -354,7 +374,7 @@ class PluginManager(QObject):
                         self._metadata[metadata.id] = metadata
                         discovered.append(metadata)
                 except Exception as e:
-                    logger.error(f"Failed to load plugin manifest from {plugin_dir}: {e}")
+                    logger.error("Failed to load plugin manifest from %s: %s", plugin_dir, e)
         return discovered
 
     def loadPlugin(self, plugin_id: str) -> bool:
@@ -401,11 +421,15 @@ class PluginManager(QObject):
 
             module = importlib.util.module_from_spec(spec)
             sys.modules[f"umbra_plugin_{plugin_id}"] = module
-            spec.loader.exec_module(module)
+            loader = spec.loader
+            if not isinstance(loader, importlib.abc.SourceLoader):
+                self.pluginError.emit(plugin_id, "Unsupported plugin loader")
+                return False
+            loader.exec_module(module)
 
             # Get plugin class
             plugin_class = None
-            for name, obj in inspect.getmembers(module):
+            for _name, obj in inspect.getmembers(module):
                 if inspect.isclass(obj) and issubclass(obj, PluginInterface) and obj is not PluginInterface:
                     plugin_class = obj
                     break
@@ -424,11 +448,11 @@ class PluginManager(QObject):
 
             self._plugins[plugin_id] = plugin
             self.pluginLoaded.emit(plugin_id)
-            logger.info(f"Loaded plugin: {metadata.name} ({plugin_id})")
+            logger.info("Loaded plugin: %s (%s)", metadata.name, plugin_id)
             return True
 
         except Exception as e:
-            logger.exception(f"Failed to load plugin {plugin_id}")
+            logger.exception("Failed to load plugin %s", plugin_id)
             self.pluginError.emit(plugin_id, f"Load error: {e}")
             return False
 
@@ -440,9 +464,9 @@ class PluginManager(QObject):
 
         try:
             if not plugin.shutdown():
-                logger.warning(f"Plugin {plugin_id} shutdown returned False")
+                logger.warning("Plugin %s shutdown returned False", plugin_id)
         except Exception as e:
-            logger.error(f"Error shutting down plugin {plugin_id}: {e}")
+            logger.error("Error shutting down plugin %s: %s", plugin_id, e)
 
         del self._plugins[plugin_id]
         if f"umbra_plugin_{plugin_id}" in sys.modules:
@@ -531,8 +555,12 @@ class PluginDialog(QWidget):
         # Plugin list
         self.pluginList = QTreeWidget()
         self.pluginList.setHeaderLabels([
-            self.tr("Name"), self.tr("Version"), self.tr("Type"),
-            self.tr("Author"), self.tr("Status"), self.tr("Actions")
+            self.tr("Name"),
+            self.tr("Version"),
+            self.tr("Type"),
+            self.tr("Author"),
+            self.tr("Status"),
+            self.tr("Actions"),
         ])
         self.pluginList.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         layout.addWidget(self.pluginList)
@@ -546,7 +574,7 @@ class PluginDialog(QWidget):
 
     def _discoverPlugins(self) -> None:
         """Discover available plugins."""
-        discovered = self._manager.discoverPlugins()
+        self._manager.discoverPlugins()
         self._refreshList()
 
     def _loadAll(self) -> None:

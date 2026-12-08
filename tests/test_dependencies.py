@@ -28,13 +28,17 @@ import sys
 import sysconfig
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 try:  # Python 3.11 and later
     import tomllib
 except ImportError:  # pragma: no cover
-    import tomli as tomllib  # type: ignore[no-redef]
+    try:
+        import tomli as tomllib  # type: ignore[no-redef]
+    except ImportError:  # pragma: no cover
+        tomllib = None  # type: ignore[assignment]
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -57,23 +61,63 @@ IGNORED = {"umbraedit"}
 def _stdlibModules() -> set[str]:
     """Return the names of the modules of the standard library.
 
-    The list is built from the content of the standard library folder of
-    the interpreter that runs the test, so that it is the same for all the
-    supported versions of Python.
+    Python 3.10 and later list the names of the standard library in the
+    interpreter itself. That list is the same on every platform, and it
+    also covers the extension modules, which are not always kept in the
+    folder of the standard library. On Linux and macOS they are kept in
+    a lib-dynload folder, and on Windows they are kept in a DLLs folder
+    next to it. On Python 3.9, where the interpreter has no such list,
+    the folders are read instead.
     """
     names = set(sys.builtin_module_names)
+
+    listed = getattr(sys, "stdlib_module_names", None)
+    if listed:
+        names.update(listed)
+        return names
+
     stdlib = Path(sysconfig.get_paths()["stdlib"])
     if stdlib.is_dir():
         for item in stdlib.iterdir():
             names.add(item.name if item.is_dir() else item.stem)
+        for folder in (stdlib / "lib-dynload", stdlib.parent / "DLLs"):
+            if folder.is_dir():
+                for item in folder.iterdir():
+                    if item.suffix in (".so", ".pyd") or ".so." in item.name:
+                        names.add(item.name.split(".")[0])
     return names
+
+
+def _scanDependencies(text: str) -> list[str]:
+    """Scan the runtime dependencies out of the project metadata.
+
+    This is the fallback for the environments where no TOML parser is
+    available. Only the requirement strings are needed, so they are read
+    from the text of the file.
+    """
+    project = re.search(r"^\[project\]$(.*?)(?=^\[|\Z)", text, re.MULTILINE | re.DOTALL)
+    assert project, "Could not find the project table in pyproject.toml"
+
+    block = re.search(r"^dependencies\s*=\s*\[(.*?)^\]", project.group(1), re.MULTILINE | re.DOTALL)
+    assert block, "Could not find the dependencies of the project in pyproject.toml"
+
+    clean = re.sub(r"(?m)^\s*#.*$", "", block.group(1))
+    return re.findall(r'"([^"]+)"', clean)
+
+
+def _dependencyStrings() -> list[str]:
+    """Return the requirement strings of the runtime dependencies."""
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    if tomllib is not None:
+        data: dict[str, Any] = tomllib.loads(text)
+        return list(data["project"]["dependencies"])
+    return _scanDependencies(text)
 
 
 def _declaredDependencies() -> set[str]:
     """Return the names of the runtime dependencies of the package."""
-    data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     names = set()
-    for requirement in data["project"]["dependencies"]:
+    for requirement in _dependencyStrings():
         name = re.split(r"[\s<>=!~;\[]", requirement.strip(), maxsplit=1)[0]
         names.add(name.lower().replace("_", "-"))
     return names
@@ -138,3 +182,42 @@ def testDependencies_YamlIsARuntimeDependency():
     """
     assert "pyyaml" in _declaredDependencies()
     assert "yaml" in _moduleImports()
+
+
+@pytest.mark.umbra
+def testDependencies_StandardLibraryListIsComplete():
+    """Test that the list of the standard library covers every module.
+
+    The extension modules of the standard library are not always kept in
+    the folder of the standard library. On Linux and macOS they are kept
+    in a lib-dynload folder, and on Windows they are kept in a DLLs
+    folder next to it. A list built from the folder alone would miss
+    them, and report them as missing dependencies.
+    """
+    listed = getattr(sys, "stdlib_module_names", None)
+    if not listed:
+        pytest.skip("The interpreter does not list the standard library modules")
+
+    assert set(listed) <= _stdlibModules()
+
+
+@pytest.mark.umbra
+def testDependencies_ExtensionModulesAreStandardLibrary():
+    """Test that the extension modules are part of the standard library."""
+    stdlib = _stdlibModules()
+
+    assert "unicodedata" in stdlib
+    assert "zlib" in stdlib
+
+
+@pytest.mark.umbra
+def testDependencies_ScanFindsTheDependencies():
+    """Test that the fallback scanner finds the runtime dependencies.
+
+    The scanner is used on the systems where no TOML parser is available,
+    which is Python 3.9 without the tomli package. It must return the
+    same dependencies as the parser.
+    """
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+
+    assert _scanDependencies(text) == _dependencyStrings()

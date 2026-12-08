@@ -5,6 +5,34 @@ Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0040 [2026-12-08] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle. This release fixes the runtime
+dependency test, which reported the extension modules of the standard library as missing
+dependencies on the continuous integration runners.
+
+### Detailed Changelog
+
+**Fixes**
+
+* The test that checks that every module the package imports is declared as a runtime dependency
+  built its list of the standard library from the folder of the standard library alone. The
+  extension modules are not always kept in that folder. They are kept in a lib-dynload folder on
+  Linux and macOS, and in a DLLs folder next to it on Windows, so the test reported them as
+  missing dependencies and failed on every runner but the ones that build them into the
+  interpreter. The test now uses the list of standard library modules of the interpreter, and
+  reads the extension folders on the Python versions that have no such list.
+  By B.D. Murphy.
+
+* The test that checks that every module the package imports is declared as a runtime dependency
+  needed a TOML parser to read the project metadata, and failed to load on Python 3.9 when the
+  tomli package was not installed. The test now reads the requirements from the text of the
+  project metadata when no parser is available, and the continuous integration jobs install the
+  tomli package on Python 3.9 as well.
+  By B.D. Murphy.
+
 ## Version 2026.11.0039 [2026-12-07] (Development)
 
 ### Release Notes

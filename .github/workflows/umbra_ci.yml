@@ -120,7 +120,9 @@ jobs:
           pip install "fastapi>=0.115" "uvicorn>=0.34"
           # The tzdata package is needed on Windows, where the system does not
           # provide the time zone database the application reads.
-          pip install pytest pytest-qt pytest-timeout pyyaml tzdata
+          # The tomli package is needed on Python 3.9, where the standard
+          # library has no TOML parser.
+          pip install pytest pytest-qt pytest-timeout pyyaml tzdata "tomli>=2.0.1; python_version < '3.11'"
       - name: Run tests (offscreen)
         env:
           QT_QPA_PLATFORM: offscreen

@@ -263,6 +263,30 @@ class ProjectStorage:
         return None
 
     @property
+    def metaPath(self) -> Optional[Path]:
+        """Return the validated path used for project metadata.
+
+        Both the project root and the meta directory must still refer
+        to the objects that were validated when the project was opened.
+        """
+        runtimePath = self._validatedRuntimePath()
+        if runtimePath is not None and self._metaIdentity is not None:
+            metaPath = runtimePath / "meta"
+            try:
+                metaStat = os.lstat(metaPath)
+            except OSError:
+                metaStat = None
+            if (
+                metaStat is not None
+                and stat.S_ISDIR(metaStat.st_mode)
+                and not isLinkLike(metaPath)
+                and fileIdentity(metaStat, metaPath) == self._metaIdentity
+            ):
+                return metaPath
+        logger.error("Meta path cannot be resolved")
+        return None
+
+    @property
     def lockStatus(self) -> Optional[list]:
         """Return the project lock information."""
         if isinstance(self._lockedBy, list) and len(self._lockedBy) == 4:

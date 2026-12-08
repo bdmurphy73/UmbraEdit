@@ -282,8 +282,11 @@ class CustomFolderManager(QObject):
     def _loadSchemas(self) -> None:
         """Load schemas from project storage."""
         storage = self._project.storage
+        meta_path = storage.metaPath
+        if meta_path is None:
+            return
         try:
-            schemas_path = storage.metaPath / "custom_folders.json"
+            schemas_path = meta_path / "custom_folders.json"
             if schemas_path.exists():
                 with open(schemas_path, "r", encoding="utf-8") as f:
                     data = json.load(f)
@@ -295,9 +298,12 @@ class CustomFolderManager(QObject):
 
     def _saveSchemas(self) -> bool:
         """Save schemas to project storage."""
+        storage = self._project.storage
+        meta_path = storage.metaPath
+        if meta_path is None:
+            return False
         try:
-            storage = self._project.storage
-            schemas_path = storage.metaPath / "custom_folders.json"
+            schemas_path = meta_path / "custom_folders.json"
             data = {
                 "version": 1,
                 "schemas": [schema.to_dict() for schema in self._schemas.values()],
@@ -681,7 +687,9 @@ def createCustomFolder(
 ) -> str:
     """Create a new custom folder item."""
     from umbraedit.core.item import ProjectItem
-    handle = project.newFile(name, parent_handle or schema.parent_class.name.lower())
-    item = CustomFolderItem(project._project, handle, schema)
+    handle = project.newFile(name, parent_handle if parent_handle is not None else schema.parent_class.name.lower())
+    if handle is None:
+        raise RuntimeError("Failed to create custom folder")
+    item = CustomFolderItem(project, handle, schema)
     project.tree[handle] = item
     return handle

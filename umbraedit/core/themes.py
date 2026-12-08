@@ -26,9 +26,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
-from PyQt6.QtCore import QObject, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QPalette
-from PyQt6.QtWidgets import QWidget
+from PyQt6.QtCore import QObject, pyqtSignal, Qt
+from PyQt6.QtGui import QColor, QFont, QPalette, QPen, QBrush, QTextDocument
+from PyQt6.QtWidgets import QWidget, QApplication, QVBoxLayout, QHBoxLayout, QPushButton, QTreeWidget, QTreeWidgetItem, QAbstractItemView, QDialogButtonBox, QLabel, QLineEdit, QComboBox, QCheckBox, QTextEdit, QGraphicsScene, QGraphicsView, QGraphicsEllipseItem, QGraphicsTextItem, QGraphicsLineItem, QGraphicsItem, QPen, QBrush
 
 from umbraedit import CONFIG, SHARED
 

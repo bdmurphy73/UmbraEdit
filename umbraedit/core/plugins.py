@@ -32,9 +32,9 @@ from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Optional
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QObject, pyqtSignal, Qt, QDockWidgetArea
 from PyQt6.QtGui import QAction
-from PyQt6.QtWidgets import QMenu, QWidget
+from PyQt6.QtWidgets import QMenu, QWidget, QDockWidget, QDockWidget, QVBoxLayout, QHBoxLayout, QPushButton, QTreeWidget, QTreeWidgetItem, QAbstractItemView, QDialogButtonBox, QCheckBox, QComboBox, QLabel
 
 from umbraedit import SHARED
 
@@ -230,7 +230,7 @@ class PluginAPI:
             return True
         return False
 
-    def addDockWidget(self, widget: QWidget, title: str, area: int = 2) -> bool:
+    def addDockWidget(self, widget: QDockWidget, title: str, area: QDockWidgetArea = QDockWidgetArea.RightDockWidgetArea) -> bool:
         """Add a dock widget."""
         self._main_window.addDockWidget(area, widget)
         return True
@@ -241,7 +241,11 @@ class PluginAPI:
 
     def showDialog(self, widget: QWidget) -> None:
         """Show a dialog."""
-        widget.exec()
+        from PyQt6.QtWidgets import QDialog
+        if isinstance(widget, QDialog):
+            widget.exec()
+        else:
+            widget.show()
 
     # Event system
     def onDocumentOpened(self, callback: Callable) -> None:
@@ -327,9 +331,11 @@ class PluginManager(QObject):
 
         # Project plugins
         if SHARED.hasProject:
-            project_path = Path(SHARED.project.storage.storagePath) / "plugins"
-            if project_path.exists():
-                self._plugin_paths.append(project_path)
+            storage_path = SHARED.project.storage.storagePath
+            if storage_path:
+                project_path = Path(storage_path) / "plugins"
+                if project_path.exists():
+                    self._plugin_paths.append(project_path)
 
     def discoverPlugins(self) -> list[PluginMetadata]:
         """Discover available plugins."""

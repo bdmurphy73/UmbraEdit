@@ -235,8 +235,11 @@ class CommentManager(QObject):
     def _loadComments(self) -> None:
         """Load comments from project storage."""
         storage = self._project.storage
+        meta_path = storage.metaPath
+        if meta_path is None:
+            return
         try:
-            comments_path = storage.metaPath / "comments.json"
+            comments_path = meta_path / "comments.json"
             if comments_path.exists():
                 with open(comments_path, "r", encoding="utf-8") as f:
                     data = json.load(f)
@@ -247,9 +250,12 @@ class CommentManager(QObject):
 
     def _saveComments(self) -> bool:
         """Save comments to project storage."""
+        storage = self._project.storage
+        meta_path = storage.metaPath
+        if meta_path is None:
+            return False
         try:
-            storage = self._project.storage
-            comments_path = storage.metaPath / "comments.json"
+            comments_path = meta_path / "comments.json"
             data = {
                 doc_handle: [c.to_dict() for c in comments]
                 for doc_handle, comments in self._comments.items()
@@ -395,8 +401,11 @@ class ChangeTracker(QObject):
     def _loadChanges(self) -> None:
         """Load changes from project storage."""
         storage = self._project.storage
+        meta_path = storage.metaPath
+        if meta_path is None:
+            return
         try:
-            changes_path = storage.metaPath / "changes.json"
+            changes_path = meta_path / "changes.json"
             if changes_path.exists():
                 with open(changes_path, "r", encoding="utf-8") as f:
                     data = json.load(f)
@@ -407,9 +416,12 @@ class ChangeTracker(QObject):
 
     def _saveChanges(self) -> bool:
         """Save changes to project storage."""
+        storage = self._project.storage
+        meta_path = storage.metaPath
+        if meta_path is None:
+            return False
         try:
-            storage = self._project.storage
-            changes_path = storage.metaPath / "changes.json"
+            changes_path = meta_path / "changes.json"
             data = {
                 doc_handle: [c.to_dict() for c in changes]
                 for doc_handle, changes in self._changes.items()
@@ -533,7 +545,8 @@ class GitIntegration(QObject):
     def __init__(self, project: "NWProject") -> None:
         super().__init__()
         self._project = project
-        self._repo_path = Path(project.storage.storagePath)
+        storage_path = project.storage.storagePath
+        self._repo_path = Path(storage_path) if storage_path else Path()
         self._git_available = self._checkGit()
 
     def _checkGit(self) -> bool:
@@ -805,8 +818,11 @@ class CloudBackupManager(QObject):
     def _loadConfig(self) -> BackupConfig:
         """Load backup configuration."""
         storage = self._project.storage
+        meta_path = storage.metaPath
+        if meta_path is None:
+            return BackupConfig()
         try:
-            config_path = storage.metaPath / "backup_config.json"
+            config_path = meta_path / "backup_config.json"
             if config_path.exists():
                 with open(config_path, "r", encoding="utf-8") as f:
                     return BackupConfig.from_dict(json.load(f))
@@ -816,9 +832,12 @@ class CloudBackupManager(QObject):
 
     def _saveConfig(self) -> bool:
         """Save backup configuration."""
+        storage = self._project.storage
+        meta_path = storage.metaPath
+        if meta_path is None:
+            return False
         try:
-            storage = self._project.storage
-            config_path = storage.metaPath / "backup_config.json"
+            config_path = meta_path / "backup_config.json"
             with open(config_path, "w", encoding="utf-8") as f:
                 json.dump(self._config.to_dict(), f, indent=2, ensure_ascii=False)
             return True
@@ -846,7 +865,7 @@ class CloudBackupManager(QObject):
         if self._config.enabled and self._config.auto_backup and self._config.interval_hours > 0:
             self._timer = QTimer()
             self._timer.setSingleShot(False)
-            self._timer.timeout.connect(self._runBackup)
+            self._timer.timeout.connect(self._performBackup)
             self._timer.start(self._config.interval_hours * 3600 * 1000)
 
     def isEnabled(self) -> bool:
@@ -873,6 +892,7 @@ class CloudBackupManager(QObject):
         self._running = True
         self.backupStarted.emit()
 
+        success = False
         try:
             success = self._performBackup()
             if success:
@@ -899,25 +919,27 @@ class CloudBackupManager(QObject):
 
         # Create backup archive
         from umbraedit.core.storage import ProjectStorage
-        archive_path = self._project.storage.zipIt(
-            self._config.path or str(Path.home() / "UmbraEdit_Backups"),
+        backup_path = self._config.path or str(Path.home() / "UmbraEdit_Backups")
+        target_path = Path(backup_path) / f"umbraedit_backup_{int(time.time())}.zip"
+        success = self._project.storage.zipIt(
+            target_path,
             time.time(),
         )
 
-        if not archive_path:
+        if not success:
             return False
 
         # Upload to provider
         if self._config.provider == CloudBackupProvider.GOOGLE_DRIVE:
-            return self._uploadToGoogleDrive(archive_path)
+            return self._uploadToGoogleDrive(target_path)
         elif self._config.provider == CloudBackupProvider.DROPBOX:
-            return self._uploadToDropbox(archive_path)
+            return self._uploadToDropbox(target_path)
         elif self._config.provider == CloudBackupProvider.ONEDRIVE:
-            return self._uploadToOneDrive(archive_path)
+            return self._uploadToOneDrive(target_path)
         elif self._config.provider == CloudBackupProvider.NEXTcloud:
-            return self._uploadToNextcloud(archive_path)
+            return self._uploadToNextcloud(target_path)
         elif self._config.provider == CloudBackupProvider.CUSTOM:
-            return self._uploadCustom(archive_path)
+            return self._uploadCustom(target_path)
 
         return False
 

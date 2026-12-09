@@ -20,8 +20,8 @@ You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 Additional Copyright (C) 2026 B.D. Murphy.
-Changes: Images can be inserted from the main menu, the project can be saved under a new name, and
-the image assets panel can be shown.
+Changes: Images can be inserted from the main menu, the project can be saved under a new name, the
+image assets panel can be shown, and the MetaData View can be opened from the view menu.
 """  # noqa
 
 from __future__ import annotations
@@ -388,6 +388,12 @@ class GuiMainMenu(QMenuBar):
         self.aFocusStory.setShortcut("Ctrl+Shift+T")
         self.aFocusStory.triggered.connect(qtWeakLambda(self._emitFocusChange, nwFocus.STORY))
         self.mainGui.addAction(self.aFocusStory)
+
+        # View > MetaData View
+        self.aFocusMetaData = qtAddAction(self.viewMenu, self.tr("Go to MetaData View"))
+        self.aFocusMetaData.setShortcut("Ctrl+Shift+M")
+        self.aFocusMetaData.triggered.connect(qtWeakLambda(self._emitViewChange, nwView.METADATA))
+        self.mainGui.addAction(self.aFocusMetaData)
 
         # View > Show/Hide Tree View
         self.aHideTreePane = qtAddAction(self.viewMenu, self.tr("Show/Hide Tree View"))

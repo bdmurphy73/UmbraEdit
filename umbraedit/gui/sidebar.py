@@ -18,6 +18,9 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: The MetaData View was added to the side bar as a text labelled button.
 """  # noqa
 
 from __future__ import annotations
@@ -34,12 +37,15 @@ from umbraedit.common import qtWeakLambda
 from umbraedit.constants import nwLabels, trConst
 from umbraedit.enum import nwTheme, nwView
 from umbraedit.extensions.eventfilters import StatusTipFilter
-from umbraedit.extensions.modified import NFlatIconButton
+from umbraedit.extensions.modified import NFlatIconButton, NFlatTextButton
 
 if TYPE_CHECKING:
     from umbraedit.guimain import GuiMain
 
 logger = logging.getLogger(__name__)
+
+# The text token rendered by the MetaData View button
+METADATA_ICON_TEXT = "[md]"
 
 
 class GuiSideBar(QWidget):
@@ -71,6 +77,10 @@ class GuiSideBar(QWidget):
         self.tbSearch = NFlatIconButton(self, iSz, "sb_search:sidebar", 0.25)
         self.tbSearch.setToolTip(self.tr("Project Search"), "Ctrl+Shift+F")
         self.tbSearch.clicked.connect(qtWeakLambda(self._emitViewChange, nwView.SEARCH))
+
+        self.tbMetaData = NFlatTextButton(self, iSz, METADATA_ICON_TEXT, 0.25)
+        self.tbMetaData.setToolTip(self.tr("MetaData View"))
+        self.tbMetaData.clicked.connect(qtWeakLambda(self._emitViewChange, nwView.METADATA))
 
         self.tbStory = NFlatIconButton(self, iSz, "sb_story:sidebar", 0.25)
         self.tbStory.setToolTip(self.tr("Story View"), "Ctrl+Shift+T")
@@ -105,6 +115,7 @@ class GuiSideBar(QWidget):
         self.outerBox.addWidget(self.tbProject)
         self.outerBox.addWidget(self.tbNovel)
         self.outerBox.addWidget(self.tbSearch)
+        self.outerBox.addWidget(self.tbMetaData)
         self.outerBox.addWidget(self.tbStory)
         self.outerBox.addWidget(self.tbBuild)
         self.outerBox.addStretch(1)
@@ -127,6 +138,7 @@ class GuiSideBar(QWidget):
             self.tbProject.refreshTheme()
             self.tbNovel.refreshTheme()
             self.tbSearch.refreshTheme()
+            self.tbMetaData.refreshTheme()
             self.tbStory.refreshTheme()
             self.tbBuild.refreshTheme()
             self.tbStats.refreshTheme()

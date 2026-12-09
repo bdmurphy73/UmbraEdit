@@ -64,9 +64,9 @@ __license__    = "GPLv3"
 __author__     = "B.D. Murphy"
 __maintainer__ = "B.D. Murphy"
 __email__      = "bdmurphy73@gmail.com"
-__version__    = "2026.11.0040"
+__version__    = "2026.11.0041"
 __hexversion__ = "0x01000000"  # Changed by B.D. Murphy 2026
-__date__       = "2026-12-08"  # Changed by B.D. Murphy 2026
+__date__       = "2026-12-09"  # Changed by B.D. Murphy 2026
 __status__     = "Stable"
 __domain__     = "UmbraEdit"
 # fmt: on

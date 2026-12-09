@@ -5,6 +5,34 @@ Copyright (C) 2026 B.D. Murphy and UmbraEdit contributors.
 UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io)
 and is licenced under the same GPL v3.0 license.
 
+## Version 2026.11.0041 [2026-12-09] (Development)
+
+### Release Notes
+
+Development release following the 2026.11 release cycle. This release adds the
+MetaData View side panel, a permanent part of every project that holds front
+matter, book metadata, and back matter.
+
+### Detailed Changelog
+
+**Features**
+
+* New MetaData View side panel accessible via the `[md]` button in the left
+  icon column, the View menu, or the `Ctrl+Shift+M` keyboard shortcut.
+* The view holds Front Matter pages, book metadata, publication format metadata
+  (paperback, hardback, EPUB, audiobook), and custom metadata fields.
+* Default front and back matter pages are created automatically for new projects
+  following the Chicago Manual of Style order.
+* Data is stored in the project's `umbra/metadata.json` and `umbra/pages.json`
+  sidecar files — the same data checked by the publishing gates.
+* Add/remove page toolbar with context menu showing available page types by
+  matter category.
+
+**Fixes**
+
+* Fixed page order assignment in `createDefaultPages` to use sequential order
+  within each matter category instead of relying on page type order.
+
 ## Version 2026.11.0040 [2026-12-08] (Development)
 
 ### Release Notes

@@ -347,7 +347,7 @@ class PageManager:
             "handle": handle,
             "pageType": pageTypeId,
             "matter": matter,
-            "order": pageType.order,
+            "order": order,
             "fields": {},
             "content": "",
         }
@@ -473,6 +473,7 @@ def createDefaultPages(projectPath: Path, metadata: dict[str, Any]) -> dict[str,
 
     pageTypes = loadPageTypes(Path(__file__).parent / "pagetypes")
 
+    order = {"front": 0, "back": 0}
     for pageTypeId, matter in defaultPages:
         pageType = pageTypes.get(pageTypeId)
         if not pageType:
@@ -491,11 +492,12 @@ def createDefaultPages(projectPath: Path, metadata: dict[str, Any]) -> dict[str,
             "handle": f"page-{pageTypeId}",
             "pageType": pageType.id,
             "matter": matter,
-            "order": pageType.order,
+            "order": order[matter],
             "fields": fields,
             "content": "",
         }
         manager._pages[f"page-{pageTypeId}"] = pageData
+        order[matter] += 10
 
     manager._savePages()
     return {"handles": [f"page-{pt}" for pt, _ in defaultPages if pt in pageTypes]}

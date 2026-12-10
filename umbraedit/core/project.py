@@ -230,8 +230,14 @@ class NWProject:
 
     def newRoot(self, itemClass: nwItemClass, pos: int = -1) -> str:
         """Add a new root folder to the project. If label is not set,
-        use the class label.
+        use the class label. Returns existing root handle if one already
+        exists for this class.
         """
+        # Check if a root of this class already exists
+        existing = self._tree.findRoot(itemClass)
+        if existing:
+            return existing
+
         label = trConst(nwLabels.CLASS_NAME[itemClass])
         return self._tree.create(label, None, nwItemType.ROOT, itemClass=itemClass, pos=pos)
 

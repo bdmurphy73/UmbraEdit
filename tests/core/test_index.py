@@ -1427,14 +1427,17 @@ def testItemIndex_Main(nwGUI: GuiMain, fncPath: Path, mockRnd: MockRnd):
 
     # Novel structure with root handle set
     nStruct = list(itemIndex.iterNovelStructure(rHandle=C.hNovelRoot))
-    assert len(nStruct) == 3
+    assert len(nStruct) == 4
     assert nStruct[0][0] == nHandle
     assert nStruct[1][0] == cHandle
     assert nStruct[2][0] == sHandle
 
     nStruct = list(itemIndex.iterNovelStructure(rHandle=mHandle))
-    assert len(nStruct) == 1
-    assert nStruct[0][0] == uHandle
+    assert len(nStruct) == 4
+    assert nStruct[0][0] == nHandle
+    assert nStruct[1][0] == cHandle
+    assert nStruct[2][0] == sHandle
+    assert nStruct[3][0] == uHandle
 
     # Inject garbage into tree
     project.tree._items["stuff"] = None  # type: ignore

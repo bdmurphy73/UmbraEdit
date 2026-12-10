@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
-<UmbraEditXML appVersion="2026.11.0037" hexVersion="0x01000000" fileVersion="1.6" fileRevision="1" timeStamp="2026-12-06 17:12:08">
-  <project id="d0f3fe10-c6e6-4310-8bfd-181eb4224eed" saveCount="1" autoCount="0" editTime="0" indexRevision="121">
+<UmbraEditXML appVersion="2026.11.0040" hexVersion="0x01000000" fileVersion="1.6" fileRevision="1" timeStamp="2026-12-09 16:45:41">
+  <project id="d0f3fe10-c6e6-4310-8bfd-181eb4224eed" saveCount="1" autoCount="0" editTime="0" indexRevision="119">
     <name>Test Project A</name>
     <author>Jane Doe</author>
   </project>
@@ -9,7 +9,7 @@
     <language rtl="no">en_GB</language>
     <spellChecking auto="no">None</spellChecking>
     <projectTarget date="None" last="40" mode="words">0</projectTarget>
-    <dailyTarget auto="no" last="40" date="2026-12-06">0</dailyTarget>
+    <dailyTarget auto="no" last="40" date="2026-12-09">0</dailyTarget>
     <targetSkipRoots />
     <lastHandle>
       <entry key="editor">None</entry>
@@ -25,13 +25,13 @@
       <entry key="s000003" count="0" color="green" shape="STAR">Finished</entry>
     </status>
     <importance>
-      <entry key="i000004" count="113" color="purple" shape="SQUARE">New</entry>
+      <entry key="i000004" count="108" color="purple" shape="SQUARE">New</entry>
       <entry key="i000005" count="0" color="purple" shape="BLOCK_2">Minor</entry>
       <entry key="i000006" count="0" color="purple" shape="BLOCK_3">Major</entry>
       <entry key="i000007" count="0" color="purple" shape="BLOCK_4">Main</entry>
     </importance>
   </settings>
-  <content items="138" novelWords="416" notesWords="3329" novelChars="2910" notesChars="21974">
+  <content items="133" novelWords="416" notesWords="3077" novelChars="2910" notesChars="20426">
     <item handle="0000000000008" parent="None" root="0000000000008" order="0" type="ROOT" class="NOVEL">
       <meta expanded="no" />
       <name status="s000000" import="i000004">Novel</name>
@@ -504,83 +504,63 @@
       <meta expanded="no" heading="H1" charCount="157" wordCount="25" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">Ebook Front Matter (Reference)</name>
     </item>
-    <item handle="000000000007e" parent="None" root="000000000007e" order="13" type="ROOT" class="METADATA">
-      <meta expanded="no" />
-      <name status="s000000" import="i000004">Metadata</name>
-    </item>
-    <item handle="000000000007f" parent="000000000007e" root="000000000007e" order="0" type="FOLDER" class="METADATA">
-      <meta expanded="no" />
-      <name status="s000000" import="i000004">Common (All Formats/Languages)</name>
-    </item>
-    <item handle="0000000000080" parent="000000000007f" root="000000000007e" order="0" type="FILE" class="METADATA" layout="NOTE">
-      <meta expanded="no" heading="H1" charCount="954" wordCount="175" paraCount="3" cursorPos="0" />
-      <name status="s000000" import="i000004" active="yes">Common Metadata</name>
-    </item>
-    <item handle="0000000000081" parent="000000000007e" root="000000000007e" order="1" type="FOLDER" class="METADATA">
-      <meta expanded="no" />
-      <name status="s000000" import="i000004">Language-Specific (Repeat per Translation)</name>
-    </item>
-    <item handle="0000000000082" parent="0000000000081" root="000000000007e" order="0" type="FILE" class="METADATA" layout="NOTE">
-      <meta expanded="no" heading="H1" charCount="594" wordCount="77" paraCount="5" cursorPos="0" />
-      <name status="s000000" import="i000004" active="yes">Language: English</name>
-    </item>
-    <item handle="0000000000083" parent="None" root="0000000000083" order="14" type="ROOT" class="BACK_MATTER">
+    <item handle="000000000007e" parent="None" root="000000000007e" order="13" type="ROOT" class="BACK_MATTER">
       <meta expanded="no" />
       <name status="s000000" import="i000004">Back Matter</name>
     </item>
-    <item handle="0000000000084" parent="0000000000083" root="0000000000083" order="0" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="000000000007f" parent="000000000007e" root="000000000007e" order="0" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="170" wordCount="23" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">01 Epilogue</name>
     </item>
-    <item handle="0000000000085" parent="0000000000083" root="0000000000083" order="1" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="0000000000080" parent="000000000007e" root="000000000007e" order="1" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="204" wordCount="29" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">02 Afterword / Author's Note</name>
     </item>
-    <item handle="0000000000086" parent="0000000000083" root="0000000000083" order="2" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="0000000000081" parent="000000000007e" root="000000000007e" order="2" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="190" wordCount="27" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">03 Request for Review</name>
     </item>
-    <item handle="0000000000087" parent="0000000000083" root="0000000000083" order="3" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="0000000000082" parent="000000000007e" root="000000000007e" order="3" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="196" wordCount="27" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">04 Appendix / Appendices</name>
     </item>
-    <item handle="0000000000088" parent="0000000000083" root="0000000000083" order="4" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="0000000000083" parent="000000000007e" root="000000000007e" order="4" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="186" wordCount="27" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">05 Endnotes / Notes</name>
     </item>
-    <item handle="0000000000089" parent="0000000000083" root="0000000000083" order="5" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="0000000000084" parent="000000000007e" root="000000000007e" order="5" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="170" wordCount="23" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">06 Glossary</name>
     </item>
-    <item handle="000000000008a" parent="0000000000083" root="0000000000083" order="6" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="0000000000085" parent="000000000007e" root="000000000007e" order="6" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="204" wordCount="27" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">07 Bibliography / References</name>
     </item>
-    <item handle="000000000008b" parent="0000000000083" root="0000000000083" order="7" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="0000000000086" parent="000000000007e" root="000000000007e" order="7" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="166" wordCount="23" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">08 Index</name>
     </item>
-    <item handle="000000000008c" parent="0000000000083" root="0000000000083" order="8" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="0000000000087" parent="000000000007e" root="000000000007e" order="8" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="192" wordCount="26" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">09 About the Author</name>
     </item>
-    <item handle="000000000008d" parent="0000000000083" root="0000000000083" order="9" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="0000000000088" parent="000000000007e" root="000000000007e" order="9" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="221" wordCount="35" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">10 Also by Author / Next Book Teaser</name>
     </item>
-    <item handle="000000000008e" parent="0000000000083" root="0000000000083" order="10" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="0000000000089" parent="000000000007e" root="000000000007e" order="10" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="195" wordCount="25" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">11 Discussion Questions</name>
     </item>
-    <item handle="000000000008f" parent="0000000000083" root="0000000000083" order="11" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="000000000008a" parent="000000000007e" root="000000000007e" order="11" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="235" wordCount="33" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">12 Acknowledgments (if not in Front Matter)</name>
     </item>
-    <item handle="0000000000090" parent="0000000000083" root="0000000000083" order="12" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="000000000008b" parent="000000000007e" root="000000000007e" order="12" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="242" wordCount="46" paraCount="2" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">Audiobook Back Matter (Reference)</name>
     </item>
-    <item handle="0000000000091" parent="0000000000083" root="0000000000083" order="13" type="FILE" class="BACK_MATTER" layout="NOTE">
+    <item handle="000000000008c" parent="000000000007e" root="000000000007e" order="13" type="FILE" class="BACK_MATTER" layout="NOTE">
       <meta expanded="no" heading="H1" charCount="128" wordCount="23" paraCount="3" cursorPos="0" />
       <name status="s000000" import="i000004" active="yes">Ebook Back Matter (Reference)</name>
     </item>

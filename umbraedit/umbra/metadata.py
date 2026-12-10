@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Optional, Union
 
+from umbraedit.umbra import hooks as _umbraHooks
 from umbraedit.umbra.jsonio import readJson, writeJson
 from umbraedit.umbra.paths import metadataFile
 
@@ -416,3 +417,31 @@ def checkMetadataRequired(metadata: Metadata) -> list[tuple[str, str]]:
         )
 
     return missing
+
+
+def _tokenizerVariableResolver(handle: str, text: str) -> str:
+    """Hook handler for TOKENIZER_PREPROCESS to resolve {{...}} variables.
+
+    This is called by the tokenizer for each document before tokenization.
+    The handle is the document handle, which we use to determine the project.
+    """
+    from umbraedit import SHARED
+
+    if not SHARED.hasProject:
+        return text
+
+    # Get the project from SHARED
+    project = SHARED.project
+    if not project or not project.storage.storagePath:
+        return text
+
+    # Resolve variables using the metadata
+    from umbraedit.umbra.metadata import resolveVariables
+
+    # Default to paperback format for now; could be enhanced to use build settings
+    resolved, _ = resolveVariables(text, project, fmt="paperback")
+    return resolved
+
+
+# Register the variable resolver hook
+_umbraHooks.register(_umbraHooks.TOKENIZER_PREPROCESS, _tokenizerVariableResolver)

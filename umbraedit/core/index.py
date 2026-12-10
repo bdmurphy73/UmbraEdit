@@ -1162,7 +1162,7 @@ class ItemIndex:
         a given root handle, or for all if root handle is None.
         """
         for tItem in self._project.tree:
-            if tItem.isNoteLayout():
+            if tItem.isNoteLayout() or tItem.isRootType():
                 continue
             if activeOnly and not tItem.isActive:
                 continue

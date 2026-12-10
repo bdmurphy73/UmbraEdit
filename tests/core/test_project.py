@@ -74,14 +74,18 @@ def testNWProject_NewRoot(fncPath: Path, tstPaths: TstPaths, mockGUI: MockGuiMai
     mockRnd.reset()
     buildTestProject(project, fncPath)
 
-    assert project.newRoot(nwItemClass.NOVEL) == "0000000000010"
-    assert project.newRoot(nwItemClass.PLOT) == "0000000000011"
-    assert project.newRoot(nwItemClass.CHARACTER) == "0000000000012"
-    assert project.newRoot(nwItemClass.WORLD) == "0000000000013"
-    assert project.newRoot(nwItemClass.TIMELINE) == "0000000000014"
-    assert project.newRoot(nwItemClass.OBJECT) == "0000000000015"
-    assert project.newRoot(nwItemClass.CUSTOM) == "0000000000016"
-    assert project.newRoot(nwItemClass.CUSTOM) == "0000000000017"
+    # NOVEL, PLOT, CHARACTER, WORLD already exist from buildTestProject
+    assert project.newRoot(nwItemClass.NOVEL) == "0000000000008"
+    assert project.newRoot(nwItemClass.PLOT) == "0000000000009"
+    assert project.newRoot(nwItemClass.CHARACTER) == "000000000000a"
+    assert project.newRoot(nwItemClass.WORLD) == "000000000000b"
+    # TIMELINE, OBJECT, CUSTOM are new
+    assert project.newRoot(nwItemClass.TIMELINE) == "0000000000010"
+    assert project.newRoot(nwItemClass.OBJECT) == "0000000000011"
+    # CUSTOM only allows one root
+    assert project.newRoot(nwItemClass.CUSTOM) == "0000000000012"
+    # Second call returns existing CUSTOM root
+    assert project.newRoot(nwItemClass.CUSTOM) == "0000000000012"
 
     assert project.projChanged is True
     assert project.saveProject() is True
@@ -91,24 +95,14 @@ def testNWProject_NewRoot(fncPath: Path, tstPaths: TstPaths, mockGUI: MockGuiMai
     assert cmpFiles(testFile, compFile, ignStart=XML_IGNORE)
     assert project.projChanged is False
 
-    # Delete the new items
+    # Delete the new items (TIMELINE, OBJECT, CUSTOM)
     assert project.removeItem("0000000000010") is True
     assert project.removeItem("0000000000011") is True
     assert project.removeItem("0000000000012") is True
-    assert project.removeItem("0000000000013") is True
-    assert project.removeItem("0000000000014") is True
-    assert project.removeItem("0000000000015") is True
-    assert project.removeItem("0000000000016") is True
-    assert project.removeItem("0000000000017") is True
 
     assert "0000000000010" not in project.tree
     assert "0000000000011" not in project.tree
     assert "0000000000012" not in project.tree
-    assert "0000000000013" not in project.tree
-    assert "0000000000014" not in project.tree
-    assert "0000000000015" not in project.tree
-    assert "0000000000016" not in project.tree
-    assert "0000000000017" not in project.tree
 
 
 @pytest.mark.core

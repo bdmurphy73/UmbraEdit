@@ -186,6 +186,8 @@ class ProjectTree:
                 logger.error("Could not locate parent of '%s'", item.itemHandle)
                 return False
         elif item.isRootType():
+            # Root items are their own ancestor
+            item.setRoot(item.itemHandle)
             node = ProjectNode(item)
             self._nodes[item.itemHandle] = node
             self._items[item.itemHandle] = item

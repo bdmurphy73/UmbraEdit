@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
-<UmbraEditXML appVersion="26.2a1" hexVersion="0x260200a1" fileVersion="1.5" fileRevision="7" timeStamp="2026-07-23 16:18:11">
-  <project id="d0f3fe10-c6e6-4310-8bfd-181eb4224eed" saveCount="1" autoCount="1" editTime="0">
+<UmbraEditXML appVersion="2026.11.0040" hexVersion="0x01000000" fileVersion="1.6" fileRevision="1" timeStamp="2026-12-09 16:59:46">
+  <project id="d0f3fe10-c6e6-4310-8bfd-181eb4224eed" saveCount="2" autoCount="0" editTime="0" indexRevision="3">
     <name>New Project</name>
     <author>Jane Doe</author>
   </project>
@@ -9,7 +9,7 @@
     <language rtl="no">None</language>
     <spellChecking auto="no">None</spellChecking>
     <projectTarget date="None" last="9" mode="words">0</projectTarget>
-    <dailyTarget auto="no" last="9" date="2026-07-19">0</dailyTarget>
+    <dailyTarget auto="no" last="9" date="2026-12-09">0</dailyTarget>
     <targetSkipRoots />
     <lastHandle>
       <entry key="editor">None</entry>
@@ -19,19 +19,19 @@
     </lastHandle>
     <autoReplace ignoreCase="no" />
     <status>
-      <entry key="s000000" count="6" color="faded" shape="STAR">New</entry>
+      <entry key="s000000" count="5" color="faded" shape="STAR">New</entry>
       <entry key="s000001" count="0" color="red" shape="TRIANGLE">Note</entry>
       <entry key="s000002" count="0" color="yellow" shape="CIRCLE_T">Draft</entry>
       <entry key="s000003" count="0" color="green" shape="STAR">Finished</entry>
     </status>
     <importance>
-      <entry key="i000004" count="10" color="purple" shape="SQUARE">New</entry>
+      <entry key="i000004" count="6" color="purple" shape="SQUARE">New</entry>
       <entry key="i000005" count="0" color="purple" shape="BLOCK_2">Minor</entry>
       <entry key="i000006" count="0" color="purple" shape="BLOCK_3">Major</entry>
       <entry key="i000007" count="0" color="purple" shape="BLOCK_4">Main</entry>
     </importance>
   </settings>
-  <content items="16" novelWords="9" notesWords="0" novelChars="40" notesChars="0">
+  <content items="11" novelWords="9" notesWords="0" novelChars="40" notesChars="0">
     <item handle="0000000000008" parent="None" root="0000000000008" order="0" type="ROOT" class="NOVEL">
       <meta expanded="no" />
       <name status="s000000" import="i000004">Novel</name>
@@ -64,35 +64,15 @@
       <meta expanded="no" />
       <name status="s000000" import="i000004">Locations</name>
     </item>
-    <item handle="0000000000010" parent="None" root="0000000000010" order="4" type="ROOT" class="NOVEL">
-      <meta expanded="no" />
-      <name status="s000000" import="i000004">Novel</name>
-    </item>
-    <item handle="0000000000011" parent="None" root="0000000000011" order="5" type="ROOT" class="PLOT">
-      <meta expanded="no" />
-      <name status="s000000" import="i000004">Plot</name>
-    </item>
-    <item handle="0000000000012" parent="None" root="0000000000012" order="6" type="ROOT" class="CHARACTER">
-      <meta expanded="no" />
-      <name status="s000000" import="i000004">Characters</name>
-    </item>
-    <item handle="0000000000013" parent="None" root="0000000000013" order="7" type="ROOT" class="WORLD">
-      <meta expanded="no" />
-      <name status="s000000" import="i000004">Locations</name>
-    </item>
-    <item handle="0000000000014" parent="None" root="0000000000014" order="8" type="ROOT" class="TIMELINE">
+    <item handle="0000000000010" parent="None" root="0000000000010" order="4" type="ROOT" class="TIMELINE">
       <meta expanded="no" />
       <name status="s000000" import="i000004">Timeline</name>
     </item>
-    <item handle="0000000000015" parent="None" root="0000000000015" order="9" type="ROOT" class="OBJECT">
+    <item handle="0000000000011" parent="None" root="0000000000011" order="5" type="ROOT" class="OBJECT">
       <meta expanded="no" />
       <name status="s000000" import="i000004">Objects</name>
     </item>
-    <item handle="0000000000016" parent="None" root="0000000000016" order="10" type="ROOT" class="CUSTOM">
-      <meta expanded="no" />
-      <name status="s000000" import="i000004">Custom</name>
-    </item>
-    <item handle="0000000000017" parent="None" root="0000000000017" order="11" type="ROOT" class="CUSTOM">
+    <item handle="0000000000012" parent="None" root="0000000000012" order="6" type="ROOT" class="CUSTOM">
       <meta expanded="no" />
       <name status="s000000" import="i000004">Custom</name>
     </item>

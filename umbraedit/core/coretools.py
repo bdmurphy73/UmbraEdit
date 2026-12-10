@@ -1327,7 +1327,9 @@ class ProjectBuilder:
         # ============================================================
         # 12. FRONT_MATTER (Publication) - Book front matter
         # ============================================================
-        hFrontRoot = project.newRoot(nwItemClass.FRONT_MATTER)
+        hFrontRoot = project.tree.findRoot(nwItemClass.FRONT_MATTER)
+        if not hFrontRoot:
+            hFrontRoot = project.newRoot(nwItemClass.FRONT_MATTER)
 
         frontMatterSections = [
             (
@@ -1457,67 +1459,19 @@ class ProjectBuilder:
         # ============================================================
         # 13. METADATA (Publication) - Book identity & distribution
         # ============================================================
-        hMetaRoot = project.newRoot(nwItemClass.METADATA)
-
-        # Common metadata
-        hMetaCommon = project.newFolder(self.tr("Common (All Formats/Languages)"), hMetaRoot)
-        assert hMetaCommon is not None
-        aDoc = project.storage.getDocument(project.newFile(self.tr("Common Metadata"), hMetaCommon))
-        aDoc.writeDocument(
-            f"# {self.tr('Common Metadata')}\n\n"
-            f"| Field | Format | Example | Required |\n"
-            f"|-------|--------|---------|----------|\n"
-            f"| Author | Text | Jane Doe | Yes |\n"
-            f"| Publisher | Text | Doe Press | Yes |\n"
-            f"| Publisher Icon | Image (1:1, 500px) | logo.png | No |\n"
-            f"| Author Icon | Image (1:1, 500px) | author.jpg | No |\n"
-            f"| Source Language | ISO 639-1 | en | Yes |\n"
-            f"| Search Terms | Comma-separated (max 250 chars) | mystery, boston, archives | Yes |\n"
-            f"| Categories/Genre | Text | Fiction > Mystery > Historical | Yes |\n"
-            f"| BISAC Codes | 2-3 codes | FIC022000, FIC031000, FIC019000 | Yes |\n"
-            f"| ISBN-13 (Print) | 13 digits | 978-1-234567-89-0 | Yes* |\n"
-            f"| ISBN-13 (Ebook) | 13 digits | 978-1-234567-90-6 | Yes* |\n"
-            f"| ISBN-13 (Audio) | 13 digits | 978-1-234567-91-3 | Yes* |\n\n"
-            f"## Common Values\n\n"
-            f"Author: Jane Doe\n"
-            f"Publisher: Doe Press\n"
-            f"Source Language: en\n"
-            f"Search Terms: mystery, boston, archives, female protagonist, historical secrets\n"
-            f"Categories: Fiction > Mystery > Historical; Fiction > Women\n"
-            f"BISAC: FIC022000, FIC031000, FIC019000\n\n"
-            f"---"
-        )
-
-        # Language-specific metadata
-        hMetaLang = project.newFolder(self.tr("Language-Specific (Repeat per Translation)"), hMetaRoot)
-        assert hMetaLang is not None
-        aDoc = project.storage.getDocument(project.newFile(self.tr("Language: English"), hMetaLang))
-        aDoc.writeDocument(
-            f"# {self.tr('Language: English')}\n\n"
-            f"## Cover Specifications\n"
-            f"- **Epub Cover:** 1600x2560px, RGB, JPEG/PNG, <5MB\n"
-            f"- **Paperback Cover:** Full wrap, calculated spine, 300 DPI, CMYK, PDF\n"
-            f"- **Audiobook Cover:** 2400x2400px, square, JPEG/PNG, <5MB\n\n"
-            f"## Marketing\n"
-            f"- **Blurb/Description:** (max 4000 chars) Hook + stakes + voice, no spoilers\n"
-            f"- **Title:** Exact match cover\n"
-            f"- **Subtitle:** Optional\n"
-            f"- **Series Name:** Optional\n"
-            f"- **Series Number:** Optional\n\n"
-            f"## Interior Graphics\n"
-            f"- **Maps:** boston_map.png, archive_floorplan.png\n"
-            f"- **Illustrations:** \n\n"
-            f"## ISBNs\n"
-            f"- **Print:** 978-1-234567-89-0\n"
-            f"- **Ebook:** 978-1-234567-90-6\n"
-            f"- **Audio:** 978-1-234567-91-3\n\n"
-            f"---"
-        )
+        hMetaRoot = project.tree.findRoot(nwItemClass.METADATA)
+        if not hMetaRoot:
+            metaBuilder = BookMetaBuilder(project)
+            hMetaRoot = metaBuilder.build(project.data.name, project.data.author)
+        if not hMetaRoot:
+            logger.error("Could not create the metadata root")
 
         # ============================================================
         # 14. BACK_MATTER (Publication) - Book back matter
         # ============================================================
-        hBackRoot = project.newRoot(nwItemClass.BACK_MATTER)
+        hBackRoot = project.tree.findRoot(nwItemClass.BACK_MATTER)
+        if not hBackRoot:
+            hBackRoot = project.newRoot(nwItemClass.BACK_MATTER)
 
         backMatterSections = [
             (

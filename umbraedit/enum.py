@@ -21,7 +21,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 Additional Copyright (C) 2026 B.D. Murphy.
 Changes: The guide and metadata keywords, and the validated EPUB and print PDF build formats, were
-added, StrEnum is supported on Python 3.9, and the MetaData View was added to the view modes.
+added, and StrEnum is supported on Python 3.9.
 """  # noqa
 
 import sys
@@ -180,7 +180,6 @@ class nwView(Enum):
     NOVEL = 2
     STORY = 3
     SEARCH = 4
-    METADATA = 5
 
 
 class nwFocus(Enum):

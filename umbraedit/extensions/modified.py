@@ -18,10 +18,6 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-Additional Copyright (C) 2026 B.D. Murphy.
-Changes: A flat text tool button was added for the side bar entries that are labelled with a
-text token instead of a graphical icon.
 """  # noqa
 
 from __future__ import annotations
@@ -579,53 +575,6 @@ class NFlatIconTextButton(QToolButton):
             textRect = QStyle.visualRect(direction, rect, rect.adjusted(x + size.width() + margin, 0, -margin, 0))
             painter.setPen(opt.palette.color(QPalette.ColorRole.ButtonText))
             painter.drawText(textRect, QtAlignLeftMiddle, text)
-
-
-class NFlatTextButton(QToolButton):
-    """Custom: Flat Text Tool Button.
-
-    A flat button that renders a short text label in place of a
-    graphical icon. It is used for the side bar entries that are
-    labelled with a text token, like the MetaData View entry.
-    """
-
-    __slots__ = ("_text",)
-
-    def __init__(self, parent: QWidget, iconSize: QSize, text: str, padding: float = 0.23) -> None:
-        super().__init__(parent=parent)
-        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-        self.setFixedSize(round(iconSize.width() * (1 + 2 * padding)), round(iconSize.height() * (1 + 2 * padding)))
-        self._text = text
-        self.setText(text)
-
-    def refreshTheme(self) -> None:
-        """Refresh the button for theme updates."""
-
-    def setToolTip(self, text: Optional[str], shortcut: str = "") -> None:
-        """Set the tooltip with an optional shortcut, and use the text as
-        the accessible name.
-        """
-        text = text or ""
-        super().setToolTip(f"{text} [{shortcut}]" if shortcut else text)
-        self.setAccessibleName(text)
-
-    def paintEvent(self, event: Optional[QPaintEvent]) -> None:
-        """Paint the text label with a background colour when hovered."""
-        opt = QStyleOptionToolButton()
-        opt.initFrom(self)
-
-        rect = self.rect()
-        painter = QPainter(self)
-        if opt.state & QtMouseOver == QtMouseOver:  # pragma: no cover
-            painter.fillRect(rect, SHARED.theme.activeBase)
-
-        font = SHARED.theme.guiFontB
-        painter.setFont(font)
-        color = opt.palette.color(QPalette.ColorRole.ButtonText)
-        if not self.isEnabled():  # pragma: no cover
-            color = opt.palette.color(QPalette.ColorRole.WindowText)
-        painter.setPen(color)
-        painter.drawText(rect, QtAlignCenter, self._text)
 
 
 class NClickableLabel(QLabel):

@@ -20,8 +20,7 @@ You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 Additional Copyright (C) 2026 B.D. Murphy.
-Changes: Application icon changed from umbraedit.svg to UmbraEdit.jpg (as-is, unmodified), and the
-MetaData View was added to the project view stack.
+Changes: Application icon changed from umbraedit.svg to UmbraEdit.jpg (as-is, unmodified).
 """  # noqa
 
 from __future__ import annotations
@@ -62,7 +61,6 @@ from umbraedit.extensions.progressbars import NProgressSimple
 from umbraedit.gui.imageassets import GuiImageAssets
 from umbraedit.gui.itemdetails import GuiItemDetails
 from umbraedit.gui.mainmenu import GuiMainMenu
-from umbraedit.gui.metadataview import GuiMetaDataView
 from umbraedit.gui.noveltree import GuiNovelView
 from umbraedit.gui.projtree import GuiProjectView
 from umbraedit.gui.search import GuiProjectSearch
@@ -131,7 +129,6 @@ class GuiMain(QMainWindow):
         self.projView = GuiProjectView(self)
         self.projSearch = GuiProjectSearch(self)
         self.novelView = GuiNovelView(self)
-        self.metaDataView = GuiMetaDataView(self)
         self.docPanes = GuiDocPanes(self)
         self.imageAssets = GuiImageAssets(self)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.imageAssets)
@@ -151,7 +148,6 @@ class GuiMain(QMainWindow):
         self.projStack.addWidget(self.projView)
         self.projStack.addWidget(self.novelView)
         self.projStack.addWidget(self.projSearch)
-        self.projStack.addWidget(self.metaDataView)
         self.projStack.currentChanged.connect(self._projStackChanged)
 
         # Project Tree View
@@ -393,7 +389,6 @@ class GuiMain(QMainWindow):
             self.novelView.closeProjectTasks()
             self.projView.closeProjectTasks()
             self.projSearch.closeProjectTasks()
-            self.metaDataView.closeProjectTasks()
             self.itemDetails.clearDetails()
             self.mainStatus.clearStatus()
 
@@ -464,7 +459,6 @@ class GuiMain(QMainWindow):
         self.novelView.openProjectTasks()
         self.storyView.openProjectTasks()
         self.projSearch.openProjectTasks()
-        self.metaDataView.openProjectTasks()
         self._updateStatusWordCount()
 
         # Must run after the project tree is populated
@@ -722,7 +716,6 @@ class GuiMain(QMainWindow):
         self.projView.updateTheme()
         self.novelView.updateTheme()
         self.projSearch.updateTheme()
-        self.metaDataView.updateTheme()
         self.storyView.updateTheme()
         self.itemDetails.updateTheme()
         self.mainStatus.updateTheme()
@@ -957,11 +950,6 @@ class GuiMain(QMainWindow):
             self.mainStack.setCurrentWidget(self.splitMain)
             self.projStack.setCurrentWidget(self.projSearch)
             self.projSearch.beginSearch(self.docEditor.getSelectedText() if self.docEditor.anyFocus() else "")
-        elif view == nwView.METADATA:
-            isSame = isMain and self.projStack.currentWidget() == self.metaDataView
-            canToggle = True
-            self.mainStack.setCurrentWidget(self.splitMain)
-            self.projStack.setCurrentWidget(self.metaDataView)
         elif view == nwView.STORY:
             self.mainStack.setCurrentWidget(self.storyView)
             self.storyView.viewStory()

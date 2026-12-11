@@ -1473,6 +1473,16 @@ class ProjectBuilder:
         if not hBackRoot:
             hBackRoot = project.newRoot(nwItemClass.BACK_MATTER)
 
+        # Create default typed pages (front/back matter with fields and templates)
+        # Load the metadata that was just created by BookMetaBuilder
+        from umbraedit.umbra.metadata import loadMetadata
+        from umbraedit.umbra.pages import createDefaultPages
+
+        storagePath = project.storage.storagePath
+        assert storagePath is not None
+        metadata = loadMetadata(storagePath)
+        createDefaultPages(storagePath, metadata.toDict())
+
         backMatterSections = [
             (
                 1,

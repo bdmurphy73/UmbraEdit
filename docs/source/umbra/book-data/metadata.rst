@@ -219,11 +219,13 @@ pre-filled from metadata. You can also edit the page content directly:
 
    First edition: {{formats.paperback.publicationDate}}
 
+
 **Dedication Page**
 
 .. code-block:: markdown
 
    For {{custom.dedicationName}}, who taught me to love stories.
+
 
 **Title Page**
 
@@ -237,6 +239,7 @@ metadata automatically, but you can also reference them in the page content:
    {{book.subtitle}}
 
    A novel by {{book.author}}
+
 
 **Series Page**
 
@@ -341,6 +344,419 @@ shows its type and order. You can:
 
 Pages are stored in ``umbra/pages.json`` and rendered during the build.
 
+
+.. _umbra-book-data-metadata-panel-front-default:
+
+Default Front Matter Pages
+..........................
+
+Every new project automatically includes the following front matter pages,
+in Chicago Manual of Style order:
+
+.. list-table:: Default Front Matter Pages
+   :header-rows: 1
+   :widths: 30 20 50
+
+   * - Page Type
+     - Order
+     - Description
+   * - Half Title (Bastard Title)
+     - 10
+     - Minimal page with just the book title
+   * - Title Page
+     - 30
+     - Full title, subtitle, author, publisher
+   * - Copyright Page
+     - 40
+     - Copyright notice, ISBN, edition, publisher info
+   * - Dedication
+     - 50
+     - Optional dedication text
+   * - Epigraph
+     - 60
+     - Quote or poem with source attribution
+   * - Table of Contents
+     - 70
+     - Auto-generated or manual TOC
+   * - List of Illustrations/Tables
+     - 65
+     - Optional list of figures and tables
+   * - Foreword
+     - 80
+     - Written by someone other than the author
+   * - Preface
+     - 80
+     - Author's introductory remarks
+   * - Acknowledgments (Front)
+     - 85
+     - Acknowledgments (can be in front or back)
+   * - Introduction
+     - 120
+     - Introduction to the book's subject
+
+Each page type has predefined **fields** (e.g., ``title``, ``author``,
+``source`` for Epigraph) and a **content** area for free-form text. Fields
+can be pre-filled from metadata using the ``from`` attribute (e.g.,
+``from: book.title``).
+
+.. _umbra-book-data-metadata-panel-front-variables:
+
+Using Variables in Front Matter Pages
+......................................
+
+Front matter pages support metadata variables in both **fields** and
+**content**. This allows you to create dynamic pages that automatically
+update when metadata changes.
+
+**Field Variables**
+
+Fields with a ``from`` attribute are automatically populated from metadata
+when the page is created or when you click **Refresh from Metadata**:
+
+.. list-table:: Common Front Matter Field Variables
+   :header-rows: 1
+   :widths: 30 30 40
+
+   * - Field
+     - Variable Path
+     - Source
+   * - Title Page ``title``
+     - ``book.title``
+     - Book title
+   * - Title Page ``subtitle``
+     - ``book.subtitle``
+     - Book subtitle
+   * - Title Page ``author``
+     - ``book.author``
+     - Author name
+   * - Copyright Page ``title``
+     - ``book.title``
+     - Book title
+   * - Copyright Page ``author``
+     - ``book.author``
+     - Author name
+   * - Copyright Page ``copyrightYear``
+     - ``book.copyrightYear``
+     - Copyright year
+   * - Copyright Page ``copyrightHolder``
+     - ``book.copyrightHolder``
+     - Copyright holder
+   * - Copyright Page ``isbn``
+     - ``formats.<format>.isbn``
+     - Format-specific ISBN
+   * - Copyright Page ``publisher``
+     - ``formats.<format>.publisher``
+     - Format-specific publisher
+   * - Title Page ``seriesName``
+     - ``book.series``
+     - Series name
+   * - Title Page ``seriesNumber``
+     - ``book.seriesNumber``
+     - Series number
+
+**Content Variables**
+
+In the page content area, use ``{{...}}`` syntax to insert any metadata
+variable:
+
+.. code-block:: markdown
+
+   # {{book.title}}
+
+   {{book.subtitle}}
+
+   By {{book.author}}
+
+   Copyright © {{book.copyrightYear}} {{book.copyrightHolder}}
+
+   ISBN-13 (Paperback): {{formats.paperback.isbn}}
+   ISBN-13 (EPUB): {{formats.epub.isbn}}
+
+   Published by {{formats.paperback.publisher}}
+
+   First edition: {{formats.paperback.publicationDate}}
+
+**Dedication Page Example**
+
+.. code-block:: markdown
+
+   For {{custom.dedicationName}}, who taught me to love stories.
+
+**Series Page Example**
+
+.. code-block:: markdown
+
+   # {{book.series}}
+
+   Book {{book.seriesNumber}} in the series.
+
+   Previous books:
+
+   {{custom.previousBooks}}
+
+**Format-Specific Variables**
+
+When building a specific format (Paperback, Hardback, EPUB, Audiobook),
+the variable resolver uses that format's metadata:
+
+- ``{{formats.paperback.isbn}}`` → Paperback ISBN
+- ``{{formats.epub.isbn}}`` → EPUB ISBN
+- ``{{formats.audiobook.narrator}}`` → Audiobook narrator
+
+This allows a single copyright page template to show the correct ISBN
+for each format.
+
+.. admonition:: Refresh from Metadata
+   :class: tip
+
+   After editing metadata, select a front matter page and click
+   **Refresh from Metadata** in the page editor to update fields with
+   ``from`` attributes.
+
+
+.. _umbra-book-data-metadata-panel-back:
+
+Back Matter
+~~~~~~~~~~~
+
+Lists all back matter pages in Chicago order (Epilogue, Afterword, Appendix,
+Endnotes, Glossary, Bibliography, Index Placeholder, Colophon, About the
+Author, Also by this Author, etc.). Same add/edit/remove controls as Front
+Matter.
+
+
+.. _umbra-book-data-metadata-panel-back-default:
+
+Default Back Matter Pages
+.........................
+
+Every new project automatically includes the following back matter pages:
+
+.. list-table:: Default Back Matter Pages
+   :header-rows: 1
+   :widths: 30 20 50
+
+   * - Page Type
+     - Order
+     - Description
+   * - Epilogue
+     - 5
+     - Continuation after the main story
+   * - Afterword / Author's Note
+     - 10
+     - Author's closing remarks
+   * - Request for Review
+     - 15
+     - Call to action for reviews
+   * - Appendix / Appendices
+     - 15
+     - Supplementary material
+   * - Endnotes / Notes
+     - 25
+     - Chapter notes or references
+   * - Glossary
+     - 35
+     - Definitions of terms
+   * - Bibliography / References
+     - 45
+     - Cited works
+   * - Index Placeholder
+     - 55
+     - Auto-generated index marker
+   * - Colophon
+     - 100
+     - Production notes, fonts, paper
+   * - About the Author
+     - 20
+     - Author bio and photo
+   * - Also by this Author
+     - 30
+     - List of other works
+
+.. _umbra-book-data-metadata-panel-back-variables:
+
+Using Variables in Back Matter Pages
+....................................
+
+Back matter pages support the same variable syntax as front matter pages.
+Common use cases:
+
+**About the Author Page**
+
+.. code-block:: markdown
+
+   # {{book.author}}
+
+   {{custom.authorBio}}
+
+   Other books by {{book.author}}:
+
+   {{custom.previousBooks}}
+
+**Colophon Page**
+
+.. code-block:: markdown
+
+   This book was set in {{custom.fontFamily}}.
+
+   Printed on {{formats.paperback.paper}} paper.
+
+   ISBN: {{formats.paperback.isbn}}
+
+**Also by This Author Page**
+
+.. code-block:: markdown
+
+   Other books by {{book.author}}:
+
+   {{custom.previousBooks}}
+
+
+.. _umbra-book-data-metadata-panel-back-format:
+
+Format-Specific Back Matter
+...........................
+
+Audiobook and Ebook formats have their own back matter notes:
+
+- **Audiobook**: Closing credits (title, author, narrator, producer, etc.)
+- **Ebook**: Links to reviews, newsletter, next book, social media, author website
+
+These are included as reference pages in new projects.
+
+
+.. _umbra-book-data-metadata-variables-front:
+
+Using Variables in Front Matter Pages
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+This section provides a comprehensive guide to using metadata variables
+specifically in front matter pages.
+
+**Variable Syntax**
+
+Use double curly braces with the variable path:
+
+.. code-block:: text
+
+   {{book.title}}
+   {{book.author}}
+   {{formats.paperback.isbn}}
+   {{custom.dedicationName}}
+
+**Field Pre-population**
+
+When you create a front matter page, fields with a ``from`` attribute
+are automatically populated from the corresponding metadata. For example,
+the *Copyright Page* has a field ``isbn`` with ``from: formats.paperback.isbn``.
+When you create the page, this field is automatically filled with the
+paperback ISBN from metadata.
+
+**Manual Variable Insertion**
+
+In the page content area, you can manually insert any variable using
+the ``{{...}}`` syntax. The variable is resolved during the manuscript
+build.
+
+**Example: Complete Copyright Page Template**
+
+.. code-block:: markdown
+
+   # {{book.title}}
+
+   {{book.subtitle}}
+
+   By {{book.author}}
+
+   Copyright © {{book.copyrightYear}} {{book.copyrightHolder}}
+
+   All rights reserved.
+
+   ISBN-13 (Paperback): {{formats.paperback.isbn}}
+   ISBN-13 (Hardback): {{formats.hardback.isbn}}
+   ISBN-13 (EPUB): {{formats.epub.isbn}}
+   ISBN-13 (Audiobook): {{formats.audiobook.isbn}}
+
+   Published by {{formats.paperback.publisher}}
+   {{formats.paperback.publicationDate}}
+
+   {{formats.paperback.price.USD | default: "—"}} USD
+
+   First edition: {{formats.paperback.publicationDate}}
+
+   Cover design by {{custom.coverDesigner}}
+   Interior design by {{custom.interiorDesigner}}
+
+   Printed in {{formats.paperback.country | default: "the United States of America"}}
+
+**Example: Dedication Page**
+
+.. code-block:: markdown
+
+   # Dedication
+
+   For {{custom.dedicationName}},
+
+   {{custom.dedicationText}}
+
+**Example: Title Page**
+
+.. code-block:: markdown
+
+   # {{book.title}}
+
+   {{book.subtitle}}
+
+   A novel by {{book.author}}
+
+   {{formats.paperback.publisher}}
+
+**Example: Epigraph Page**
+
+.. code-block:: markdown
+
+   # Epigraph
+
+   > "{{epigraph.text}}"
+   >
+   > — {{epigraph.source}}
+
+**Example: Foreword Page**
+
+.. code-block:: markdown
+
+   # Foreword
+
+   By {{foreword.author}}
+
+   {{foreword.text}}
+
+**Example: Series Page**
+
+.. code-block:: markdown
+
+   # {{book.series}}
+
+   Book {{book.seriesNumber}} in the series.
+
+   Previous books:
+
+   {{custom.previousBooks}}
+
+**Using Custom Fields**
+
+Define custom fields in the **Custom Fields** section of the Metadata
+panel, then reference them with ``custom.<key>``:
+
+.. code-block:: markdown
+
+   {{custom.dedicationName}}
+   {{custom.authorBio}}
+   {{custom.previousBooks}}
+   {{custom.coverDesigner}}
+   {{custom.editorName}}
+
+
 .. _umbra-book-data-metadata-panel-metadata:
 
 Metadata
@@ -355,6 +771,7 @@ Contains the book and format metadata:
   custom field.
 
 Changes are saved automatically after a short delay (500 ms).
+
 
 .. _umbra-book-data-metadata-panel-back:
 
@@ -390,6 +807,7 @@ The manuscript build uses metadata in several ways:
 5. **Variable Resolution** — During the build, the tokenizer pre-processes
    documents and resolves ``{{...}}`` variables using the metadata for the
    target format.
+
 
 .. _umbra-book-data-metadata-json:
 

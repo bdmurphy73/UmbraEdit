@@ -47,6 +47,7 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QListView,
     QMenu,
+    QMessageBox,
     QScrollArea,
     QStackedWidget,
     QStyle,
@@ -392,12 +393,53 @@ class _OpenProjectPage(QWidget):
             if not entry.recent:
                 # The project is listed because it is in the project folder,
                 # so there is nothing to remove from the recent list.
+                # We can offer to delete the project files.
+                text = self.tr("Delete '{0}' and its files permanently? This cannot be undone.").format(entry.title)
+                if SHARED.question(text, warn=True):
+                    try:
+                        shutil.rmtree(entry.path)
+                        self.listModel.removeEntry(sel[0])
+                    except OSError as exc:
+                        SHARED.error(self.tr("Could not delete the project."), exc=exc)
+                self._selectFirstItem()
                 return
-            text = self.tr("Remove '{0}' from the recent projects list? The project files will not be deleted.").format(
-                entry.title
-            )
-            if SHARED.question(text):
-                self.listModel.removeEntry(sel[0])
+
+            # Project is in recent list - offer choices
+            if entry.scanned:
+                # Project is in project folder and recent list - offer three choices
+                text = self.tr(
+                    "How would you like to remove '{0}'?\n\n"
+                    "'Remove from list' - removes from recent list only\n"
+                    "'Remove and delete' - removes from list and deletes project files"
+                ).format(entry.title)
+
+                msgBox = QMessageBox(self)
+                msgBox.setWindowTitle(self.tr("Remove Project"))
+                msgBox.setText(text)
+                msgBox.setIcon(QMessageBox.Icon.Question)
+                btnRemoveFromList = msgBox.addButton(self.tr("Remove from list"), QMessageBox.ButtonRole.AcceptRole)
+                btnRemoveAndDelete = msgBox.addButton(
+                    self.tr("Remove and delete"), QMessageBox.ButtonRole.DestructiveRole
+                )
+                msgBox.addButton(self.tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+                msgBox.exec()
+
+                if msgBox.clickedButton() == btnRemoveFromList:
+                    self.listModel.removeEntry(sel[0])
+                elif msgBox.clickedButton() == btnRemoveAndDelete:
+                    try:
+                        shutil.rmtree(entry.path)
+                        self.listModel.removeEntry(sel[0])
+                    except OSError as exc:
+                        SHARED.error(self.tr("Could not delete the project."), exc=exc)
+            else:
+                # Only in recent list, not in project folder
+                text = self.tr(
+                    "Remove '{0}' from the recent projects list? The project files will not be deleted."
+                ).format(entry.title)
+                if SHARED.question(text):
+                    self.listModel.removeEntry(sel[0])
+
             self._selectFirstItem()
 
     @pyqtSlot("QPoint")

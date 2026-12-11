@@ -1745,6 +1745,14 @@ class ProjectBuilder:
             project.data.setAutoCount(0)
             project.data.setEditTime(0)
 
+            # Create default front/back matter pages for sample projects
+            if isSample:
+                from umbraedit.umbra.metadata import loadMetadata
+                from umbraedit.umbra.pages import createDefaultPages
+
+                metadata = loadMetadata(path)
+                createDefaultPages(path, metadata.toDict())
+
             project.index.rebuild()
             if not project.saveProject():
                 SHARED.error(self.tr("The copied project could not be saved."))

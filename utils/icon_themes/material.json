@@ -5,9 +5,12 @@
     "alert_warn": "warning",
 
     "cls_archive": "archive",
+    "cls_backmatter": "arrow_downward",
     "cls_character": "group",
     "cls_custom": "label",
     "cls_entity": "apartment",
+    "cls_frontmatter": "arrow_upward",
+    "cls_metadata": "tag",
     "cls_none": "close",
     "cls_novel": "book_2",
     "cls_object": "key",

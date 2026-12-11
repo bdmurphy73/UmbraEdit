@@ -5,9 +5,12 @@
     "alert_warn": "triangle-alert",
 
     "cls_archive": "archive",
+    "cls_backmatter": "arrow-down",
     "cls_character": "users",
     "cls_custom": "star",
     "cls_entity": "university",
+    "cls_frontmatter": "arrow-up",
+    "cls_metadata": "tag",
     "cls_none": "square",
     "cls_novel": "book",
     "cls_object": "hammer",

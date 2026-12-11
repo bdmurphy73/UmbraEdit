@@ -5,9 +5,12 @@
     "alert_warn": "Warning",
 
     "cls_archive": "Archive",
+    "cls_backmatter": "Arrow Down",
     "cls_character": "People Community",
     "cls_custom": "Star",
     "cls_entity": "Building",
+    "cls_frontmatter": "Arrow Up",
+    "cls_metadata": "Tag",
     "cls_none": "Border None",
     "cls_novel": "Book",
     "cls_object": "Beaker",

@@ -72,9 +72,12 @@ ICONS = [
     "alert_warn",
 
     "cls_archive",
+    "cls_backmatter",
     "cls_character",
     "cls_custom",
     "cls_entity",
+    "cls_frontmatter",
+    "cls_metadata",
     "cls_none",
     "cls_novel",
     "cls_object",

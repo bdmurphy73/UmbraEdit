@@ -238,7 +238,6 @@ class GuiDocHighlighter(QSyntaxHighlighter):
             1: self._hStyles["markup"],
             2: self._hStyles["link"],
             3: self._hStyles["value"],
-            4: self._hStyles["markup"],
         }
         self._minRules.append((rxRule, hlRule))
         self._txtRules.append((rxRule, hlRule))
@@ -259,7 +258,6 @@ class GuiDocHighlighter(QSyntaxHighlighter):
         hlRule = {
             1: self._hStyles["markup"],
             2: self._hStyles["tag"],
-            3: self._hStyles["markup"],
         }
         self._minRules.append((rxRule, hlRule))
         self._txtRules.append((rxRule, hlRule))

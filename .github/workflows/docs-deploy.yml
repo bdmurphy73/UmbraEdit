@@ -78,6 +78,21 @@ jobs:
             uv run --no-sync pkgutils.py docs-html "$LANGUAGE"
           fi
 
+      - name: Build PDF Documentation
+        env:
+          LANGUAGE: ${{ github.event.inputs.language || 'all' }}
+        run: |
+          set -euo pipefail
+          VERSION=$(python3 pkgutils.py version)
+          if [ "$LANGUAGE" = "all" ]; then
+            uv run --no-sync pkgutils.py docs-pdf en
+            if [ -d "docs/source/locales/fr" ]; then
+              uv run --no-sync pkgutils.py docs-pdf fr
+            fi
+          else
+            uv run --no-sync pkgutils.py docs-pdf "$LANGUAGE"
+          fi
+
       - name: Verify Build Output
         env:
           LANGUAGE: ${{ github.event.inputs.language || 'all' }}
@@ -90,6 +105,11 @@ jobs:
               else
                 echo "::warning::${lang} documentation not found or incomplete"
               fi
+              if [ -f "umbraedit/assets/manual_${lang}.pdf" ] || [ -f "umbraedit/assets/manual.pdf" ]; then
+                echo "OK: ${lang} PDF manual built"
+              else
+                echo "::warning::${lang} PDF manual not found"
+              fi
             done
           else
             lang="$LANGUAGE"
@@ -98,6 +118,11 @@ jobs:
             else
               echo "::error::${lang} documentation not found or incomplete"
               exit 1
+            fi
+            if [ -f "umbraedit/assets/manual_${lang}.pdf" ] || [ -f "umbraedit/assets/manual.pdf" ]; then
+              echo "OK: ${lang} PDF manual built"
+            else
+              echo "::warning::${lang} PDF manual not found"
             fi
           fi
 
@@ -114,20 +139,23 @@ jobs:
             echo "::warning::WordPress credentials not configured, skipping deployment"
             exit 0
           fi
-          python3 utils/deploy_docs.py \
-            --source dist_doc/html/en \
-            --url "${WP_URL}" \
-            --user "${WP_USER}" \
-            --password "${WP_PASSWORD}" \
-            --base-url "${WP_BASE_URL}"
-          if [ -d "dist_doc/html/fr" ]; then
-            python3 utils/deploy_docs.py \
-              --source dist_doc/html/fr \
-              --url "${WP_URL}" \
-              --user "${WP_USER}" \
-              --password "${WP_PASSWORD}" \
-              --base-url "${WP_BASE_URL}"
-          fi
+          for lang in en fr; do
+            if [ -d "dist_doc/html/${lang}" ]; then
+              pdf_path=""
+              if [ -f "umbraedit/assets/manual_${lang}.pdf" ]; then
+                pdf_path="umbraedit/assets/manual_${lang}.pdf"
+              elif [ -f "umbraedit/assets/manual.pdf" ]; then
+                pdf_path="umbraedit/assets/manual.pdf"
+              fi
+              python3 utils/deploy_docs.py \
+                --source "dist_doc/html/${lang}" \
+                --url "${WP_URL}" \
+                --user "${WP_USER}" \
+                --password "${WP_PASSWORD}" \
+                --base-url "${WP_BASE_URL}" \
+                ${pdf_path:+--pdf "${pdf_path}"}
+            fi
+          done
 
       - name: Deploy to WordPress (Staging)
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'staging'
@@ -144,12 +172,19 @@ jobs:
           fi
           for lang in en fr; do
             if [ -d "dist_doc/html/${lang}" ]; then
+              pdf_path=""
+              if [ -f "umbraedit/assets/manual_${lang}.pdf" ]; then
+                pdf_path="umbraedit/assets/manual_${lang}.pdf"
+              elif [ -f "umbraedit/assets/manual.pdf" ]; then
+                pdf_path="umbraedit/assets/manual.pdf"
+              fi
               python3 utils/deploy_docs.py \
                 --source "dist_doc/html/${lang}" \
                 --url "${WP_STAGING_URL}" \
                 --user "${WP_STAGING_USER}" \
                 --password "${WP_STAGING_APP_PASSWORD}" \
-                --base-url "${WP_STAGING_BASE_URL}"
+                --base-url "${WP_STAGING_BASE_URL}" \
+                ${pdf_path:+--pdf "${pdf_path}"}
             fi
           done
 

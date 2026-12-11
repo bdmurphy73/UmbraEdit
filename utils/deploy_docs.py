@@ -98,6 +98,20 @@ MENU_ORDER = {
 }
 
 
+PDF_LINK_TEMPLATE = (
+    '<div class="pdf-download-banner" style="background: #f0f0f0; border: 1px solid #ddd; '
+    "padding: 12px 20px; margin: 16px 0; border-radius: 4px; display: flex; "
+    'align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">'
+    '<span style="font-weight: 500; color: #333;">📖 <strong>Download PDF Manual:</strong> '
+    '<a href="{pdf_url}" style="color: #0073aa; text-decoration: none;">PDF Version</a> '
+    '— <a href="{html_url}" style="color: #0073aa; text-decoration: none;">HTML Version</a></span>'
+    '<a href="{pdf_url}" class="button button-primary" style="background: #0073aa; color: white; '
+    'padding: 8px 16px; border-radius: 4px; text-decoration: none; font-weight: 500;">'
+    "Download PDF</a>"
+    "</div>"
+)
+
+
 class WordPressClient:
     """WordPress REST API client."""
 
@@ -338,6 +352,7 @@ def deploy_docs(
     wp_user: str,
     wp_password: str,
     base_url: str,
+    pdf_path: Path | None = None,
 ) -> int:
     """Deploy documentation to WordPress."""
     client = WordPressClient(wp_url, wp_user, wp_password)
@@ -347,6 +362,20 @@ def deploy_docs(
     print(f"Found {len(html_files)} HTML content files to deploy")
 
     page_map: dict[str, dict] = {}
+
+    pdf_url = None
+    pdf_id = None
+
+    # First pass: upload PDF if provided
+    if pdf_path and pdf_path.exists():
+        print("\n--- Uploading PDF ---")
+        try:
+            result = client.upload_media(pdf_path, title="UmbraEdit Manual")
+            pdf_id = result["id"]
+            pdf_url = result.get("source_url", "")
+            print(f"  Uploaded PDF: {pdf_path.name} (ID: {pdf_id}, URL: {pdf_url})")
+        except Exception as e:
+            print(f"  Warning: Failed to upload PDF: {e}")
 
     # First pass: upload all images/media
     print("\n--- Uploading media ---")
@@ -385,6 +414,10 @@ def deploy_docs(
         html = path.read_text(encoding="utf-8")
         title, content = extract_title_and_content(html)
         content = html_to_wp_content(content, base_url)
+
+        # Prepend PDF download banner if PDF was uploaded
+        if pdf_url:
+            content = PDF_LINK_TEMPLATE.format(pdf_url=pdf_url, html_url=base_url.rstrip("/")) + "\n\n" + content
 
         menu_order = MENU_ORDER.get(slug, 9999)
 
@@ -440,6 +473,7 @@ def main() -> int:
     parser.add_argument("--user", help="WordPress username")
     parser.add_argument("--password", help="WordPress application password")
     parser.add_argument("--base-url", help="Base URL of the WordPress site (e.g., https://umbratools.com/edit)")
+    parser.add_argument("--pdf", help="Path to PDF manual to upload and link (e.g., umbraedit/assets/manual.pdf)")
 
     args = parser.parse_args()
 
@@ -464,7 +498,9 @@ def main() -> int:
     if not (source_dir / "index.html").exists():
         parser.error(f"Source directory does not contain index.html: {source_dir}")
 
-    return deploy_docs(source_dir, wp_url, wp_user, wp_password, base_url)
+    pdf_path = Path(args.pdf).resolve() if args.pdf else None
+
+    return deploy_docs(source_dir, wp_url, wp_user, wp_password, base_url, pdf_path)
 
 
 if __name__ == "__main__":

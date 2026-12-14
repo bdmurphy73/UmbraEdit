@@ -1,6 +1,6 @@
 """
 UmbraEdit - GUI Novel Tree
-============================
+==========================
 
 This file is a part of UmbraEdit.
 
@@ -18,9 +18,10 @@ General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
-"""  # noqa
 
-from __future__ import annotations
+Additional Copyright (C) 2026 B.D. Murphy.
+Changes: Added ALIAS_KEY to meta data tooltip, added RESEARCH root folder to default project.
+"""  # noqa
 
 import logging
 
@@ -580,6 +581,8 @@ class GuiNovelTree(NTreeView):
             appendTags(tags, nwKeyWords.POV_KEY, lines)
             appendTags(tags, nwKeyWords.FOCUS_KEY, lines)
             appendTags(tags, nwKeyWords.CHAR_KEY, lines)
+            appendTags(tags, nwKeyWords.SPEAKER_KEY, lines)
+            appendTags(tags, nwKeyWords.ALIAS_KEY, lines)
             appendTags(tags, nwKeyWords.PLOT_KEY, lines)
             appendTags(tags, nwKeyWords.TIME_KEY, lines)
             appendTags(tags, nwKeyWords.WORLD_KEY, lines)

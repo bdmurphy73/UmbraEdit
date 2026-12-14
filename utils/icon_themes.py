@@ -82,6 +82,7 @@ ICONS = [
     "cls_novel",
     "cls_object",
     "cls_plot",
+    "cls_research",
     "cls_template",
     "cls_timeline",
     "cls_trash",
@@ -89,6 +90,7 @@ ICONS = [
 
     "key_pov",
     "key_focus",
+    "key_speaker",
     "key_mention",
 
     "cmn_general",

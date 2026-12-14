@@ -464,6 +464,7 @@ class GuiProjectToolBar(QWidget):
         addClass(nwItemClass.NOVEL)
         addClass(nwItemClass.FRONT_MATTER)
         addClass(nwItemClass.METADATA)
+        addClass(nwItemClass.RESEARCH)
         addClass(nwItemClass.BACK_MATTER)
         self.mAddRoot.addSeparator()
         addClass(nwItemClass.PLOT)

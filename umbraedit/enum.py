@@ -65,6 +65,7 @@ class nwItemClass(Enum):
     FRONT_MATTER = 14
     BACK_MATTER = 15
     CUSTOM_FOLDER = 16
+    RESEARCH = 17
 
 
 class nwItemLayout(Enum):

@@ -11,6 +11,7 @@
     "cls_entity": "university",
     "cls_frontmatter": "arrow-up",
     "cls_metadata": "tag",
+    "cls_research": "book-search",
     "cls_none": "square",
     "cls_novel": "book",
     "cls_object": "hammer",
@@ -22,6 +23,7 @@
 
     "key_pov": "user-star",
     "key_focus": "user-check",
+    "key_speaker": "mic",
     "key_mention": "user-plus",
 
     "cmn_general": "chevrons-right",

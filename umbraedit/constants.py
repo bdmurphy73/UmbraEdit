@@ -220,6 +220,7 @@ class nwKeyWords:
     ALIAS_KEY = "@alias"
     ATTR_KEY = "@attr"
     PRON_KEY = "@pron"
+    SPEAKER_KEY = "@speaker"
 
     # UmbraEdit (P22): Guide document keywords
     GUIDE_KEY = "@guide"
@@ -310,6 +311,7 @@ class nwKeyWords:
         ALIAS_KEY,
         ATTR_KEY,
         PRON_KEY,
+        SPEAKER_KEY,
         GUIDE_KEY,
         CHAPTER_KEY,
         SRCHASH_KEY,
@@ -351,6 +353,8 @@ class nwKeyWords:
         POV_KEY: nwItemClass.CHARACTER,
         FOCUS_KEY: nwItemClass.CHARACTER,
         CHAR_KEY: nwItemClass.CHARACTER,
+        ALIAS_KEY: nwItemClass.CHARACTER,
+        SPEAKER_KEY: nwItemClass.CHARACTER,
         PLOT_KEY: nwItemClass.PLOT,
         TIME_KEY: nwItemClass.TIMELINE,
         WORLD_KEY: nwItemClass.WORLD,
@@ -370,6 +374,7 @@ class nwKeyWords:
         POV_KEY: "key_pov:root",
         FOCUS_KEY: "key_focus:root",
         CHAR_KEY: "cls_character:root",
+        SPEAKER_KEY: "key_speaker:root",
         PLOT_KEY: "cls_plot:root",
         TIME_KEY: "cls_timeline:root",
         WORLD_KEY: "cls_world:root",
@@ -398,6 +403,7 @@ class nwLists:
         nwItemClass.ENTITY,
         nwItemClass.CUSTOM,
         nwItemClass.GUIDE,
+        nwItemClass.RESEARCH,
     ]
 
 
@@ -460,6 +466,7 @@ class nwLabels:
         nwItemClass.METADATA: QT_TRANSLATE_NOOP("Constant", "Metadata"),
         nwItemClass.FRONT_MATTER: QT_TRANSLATE_NOOP("Constant", "Front Matter"),
         nwItemClass.BACK_MATTER: QT_TRANSLATE_NOOP("Constant", "Back Matter"),
+        nwItemClass.RESEARCH: QT_TRANSLATE_NOOP("Constant", "Research"),
     }
     CLASS_ICON: ClassVar[dict[nwItemClass, str]] = {
         nwItemClass.NO_CLASS: "cls_none:root",
@@ -478,6 +485,7 @@ class nwLabels:
         nwItemClass.METADATA: "cls_metadata:root",
         nwItemClass.FRONT_MATTER: "cls_frontmatter:root",
         nwItemClass.BACK_MATTER: "cls_backmatter:root",
+        nwItemClass.RESEARCH: "cls_research:root",
     }
     LAYOUT_NAME: ClassVar[dict[nwItemLayout, str]] = {
         nwItemLayout.NO_LAYOUT: QT_TRANSLATE_NOOP("Constant", "None"),
@@ -516,6 +524,7 @@ class nwLabels:
         nwKeyWords.POV_KEY: QT_TRANSLATE_NOOP("Constant", "Point of View"),
         nwKeyWords.FOCUS_KEY: QT_TRANSLATE_NOOP("Constant", "Focus"),
         nwKeyWords.CHAR_KEY: QT_TRANSLATE_NOOP("Constant", "Characters"),
+        nwKeyWords.SPEAKER_KEY: QT_TRANSLATE_NOOP("Constant", "Speaker"),
         nwKeyWords.PLOT_KEY: QT_TRANSLATE_NOOP("Constant", "Plot"),
         nwKeyWords.TIME_KEY: QT_TRANSLATE_NOOP("Constant", "Timeline"),
         nwKeyWords.WORLD_KEY: QT_TRANSLATE_NOOP("Constant", "Locations"),

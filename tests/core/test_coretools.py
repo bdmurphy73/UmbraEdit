@@ -755,6 +755,7 @@ def testCoreTools_ProjectBuilderNoScenesAndRoots(
         nwItemClass.OBJECT,
         nwItemClass.ENTITY,
         nwItemClass.CUSTOM,
+        nwItemClass.RESEARCH,
         nwItemClass.ARCHIVE,
         nwItemClass.TEMPLATE,
         nwItemClass.FRONT_MATTER,

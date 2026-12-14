@@ -11,6 +11,7 @@
     "cls_entity": "apartment",
     "cls_frontmatter": "arrow_upward",
     "cls_metadata": "tag",
+    "cls_research": "library_books",
     "cls_none": "close",
     "cls_novel": "book_2",
     "cls_object": "key",
@@ -22,6 +23,7 @@
 
     "key_pov": "person_heart",
     "key_focus": "person_check",
+    "key_speaker": "mic",
     "key_mention": "person_add",
 
     "cmn_general": "notes",

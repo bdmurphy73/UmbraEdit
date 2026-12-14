@@ -607,7 +607,7 @@ class Index:
             self._tagsIndex.add(tagKey, displayName, tHandle, sTitle, itemClass.name)
             self._itemIndex.setHeadingTag(tHandle, sTitle, tagKey)
             tags[tagKey.lower()] = True
-        elif tBits[0] in (nwKeyWords.ALIAS_KEY, nwKeyWords.ATTR_KEY, nwKeyWords.PRON_KEY):
+        elif tBits[0] in (nwKeyWords.ALIAS_KEY, nwKeyWords.ATTR_KEY, nwKeyWords.PRON_KEY, nwKeyWords.SPEAKER_KEY):
             # UmbraEdit (P06/P07): entity sheet data is recorded on the
             # entity index, not stored as heading references.
             self._umbraEntities.recordKeyword(tHandle, tBits[0], tBits[1:])

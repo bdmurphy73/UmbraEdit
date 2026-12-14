@@ -51,6 +51,10 @@ CHARACTER_COLUMNS = [
     "biggest_fear",
     "biggest_confidence",
     "voice",
+    "voice_demographics",
+    "voice_timbre",
+    "voice_pacing",
+    "voice_emotional",
     "voice_matrix",
     "drop_attrib",
 ]

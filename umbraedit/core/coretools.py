@@ -1243,6 +1243,28 @@ class ProjectBuilder:
         )
 
         # ============================================================
+        # 9. RESEARCH (Notes) - Research materials and references
+        # ============================================================
+        hResearchRoot = project.newRoot(nwItemClass.RESEARCH)
+
+        aDoc = project.storage.getDocument(project.newFile(self.tr("Research Notes"), hResearchRoot))
+        aDoc.writeDocument(
+            f"# {self.tr('Research Notes')}\n\n"
+            f"This folder is for storing research materials, reference materials, and background information.\n\n"
+            f"## Suggested Organization\n"
+            f"- **Historical Research** — Period details, timelines, events\n"
+            f"- **Technical Research** — Science, technology, engineering details\n"
+            f"- **Cultural Research** — Customs, traditions, language, etiquette\n"
+            f"- **Geographical Research** — Maps, climate, locations, travel\n"
+            f"- **Character Research** — Psychology, professions, backgrounds\n"
+            f"- **World Building** — Magic systems, politics, economics, religions\n\n"
+            f"## Tips\n"
+            f"- Link research notes to characters, locations, or plot points using @references\n"
+            f"- Tag notes with #research for easy filtering\n"
+            f"- Use the @alias tag to link alternate names for characters or places\n"
+        )
+
+        # ============================================================
         # 9. TEMPLATES (System) - Document templates
         # ============================================================
         hTemplateRoot = project.newRoot(nwItemClass.TEMPLATE)
@@ -1978,7 +2000,7 @@ class DocxImporter:
             # The book metadata, which is common to all output formats
             BookMetaBuilder(project).build(project.data.name or "", project.data.author or "")
 
-            researchRoot = project.newRoot(nwItemClass.CUSTOM)
+            researchRoot = project.newRoot(nwItemClass.RESEARCH)
             if item := project.tree[researchRoot]:
                 item.setName("Research")
             project.newRoot(nwItemClass.ARCHIVE)

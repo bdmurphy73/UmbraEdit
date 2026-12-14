@@ -343,6 +343,8 @@ class CrossReferencePanel(QWidget):
         """Get a human-readable label for a reference type."""
         typeMap = {
             "@char": self.tr("Character"),
+            "@speaker": self.tr("Speaker"),
+            "@alias": self.tr("Alias"),
             "@pov": self.tr("POV Character"),
             "@focus": self.tr("Focus Character"),
             "@location": self.tr("Location"),

@@ -263,14 +263,14 @@ jobs:
             fi
           }
           check "release-files/release-source/umbraedit-${VERSION}.tar.gz" "Linux source tarball"
-          check "release-files/nw-pypi/*.whl" "PyPI wheel"
-          check "release-files/nw-pypi/*.tar.gz" "PyPI source distribution"
-          check "release-files/nw-deb-*/*.deb" "Debian packages"
+          check "release-files/UE-pypi/*.whl" "PyPI wheel"
+          check "release-files/UE-pypi/*.tar.gz" "PyPI source distribution"
+          check "release-files/UE-deb-*/*.deb" "Debian packages"
           check "release-files/UmbraEdit-*-Linux-AppImage/*.AppImage" "Linux AppImage"
           check "release-files/UmbraEdit-*-Linux-Flatpak/*.flatpak" "Linux Flatpak bundle"
           check "release-files/UmbraEdit-*-Win-Setup*/*.exe" "Windows installer"
           check "release-files/UmbraEdit-*-MacOS-*-DMG/*.dmg" "macOS disk images"
-          check "release-files/nw-assets/manual*.pdf" "PDF manuals"
+          check "release-files/UE-assets/manual*.pdf" "PDF manuals"
           if [ "${status}" -ne 0 ]; then
             echo "::error::The release artifact set is incomplete"
             exit 1
@@ -338,7 +338,7 @@ jobs:
             )
             echo "Created ${baseName}.sha256"
           done < <(find release-files -type f \
-            -not -path 'release-files/nw-assets/*' \
+            -not -path 'release-files/UE-assets/*' \
             -not -path 'release-files/appimage-smoke-log-*/*' | sort)
 
       - name: Publish GitHub Release

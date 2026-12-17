@@ -42,7 +42,7 @@ jobs:
       - name: Download Assets
         uses: actions/download-artifact@v4
         with:
-          name: nw-assets
+          name: UE-assets
           path: umbraedit/assets
 
       - name: Build Windows Launcher

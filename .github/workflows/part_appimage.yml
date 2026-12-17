@@ -48,7 +48,7 @@ jobs:
       - name: Download Artifacts
         uses: actions/download-artifact@v4
         with:
-          name: nw-assets
+          name: UE-assets
           path: umbraedit/assets
 
       - name: Build AppImage

@@ -127,7 +127,7 @@ jobs:
           fi
 
       - name: Deploy to WordPress (Production)
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.event.inputs.environment != 'staging'
+        if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && github.event.inputs.environment != 'staging')
         env:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USER: ${{ secrets.WP_USER }}
@@ -136,9 +136,11 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${WP_URL}" ] || [ -z "${WP_USER}" ] || [ -z "${WP_PASSWORD}" ] || [ -z "${WP_BASE_URL}" ]; then
-            echo "::warning::WordPress credentials not configured, skipping deployment"
-            exit 0
+            echo "::error::WordPress credentials not configured. Please set WP_URL, WP_USER, WP_APP_PASSWORD, and WP_BASE_URL secrets."
+            echo "::error::Deployment cannot proceed without valid credentials."
+            exit 1
           fi
+          echo "Deploying to WordPress at ${WP_BASE_URL}..."
           for lang in en fr; do
             if [ -d "dist_doc/html/${lang}" ]; then
               pdf_path=""
@@ -147,6 +149,7 @@ jobs:
               elif [ -f "umbraedit/assets/manual.pdf" ]; then
                 pdf_path="umbraedit/assets/manual.pdf"
               fi
+              echo "Deploying ${lang} documentation..."
               python3 utils/deploy_docs.py \
                 --source "dist_doc/html/${lang}" \
                 --url "${WP_URL}" \
@@ -154,8 +157,13 @@ jobs:
                 --password "${WP_PASSWORD}" \
                 --base-url "${WP_BASE_URL}" \
                 ${pdf_path:+--pdf "${pdf_path}"}
+              echo "✓ ${lang} documentation deployed to ${WP_BASE_URL}/${lang}/"
+            else
+              echo "::warning::${lang} documentation not found at dist_doc/html/${lang}"
             fi
           done
+          echo "✓ All documentation deployed successfully!"
+          echo "Documentation available at: ${WP_BASE_URL}/en/ and ${WP_BASE_URL}/fr/"
 
       - name: Deploy to WordPress (Staging)
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'staging'
@@ -167,9 +175,11 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${WP_STAGING_URL}" ] || [ -z "${WP_STAGING_USER}" ] || [ -z "${WP_STAGING_APP_PASSWORD}" ] || [ -z "${WP_STAGING_BASE_URL}" ]; then
-            echo "::warning::Staging WordPress credentials not configured, skipping deployment"
-            exit 0
+            echo "::error::Staging WordPress credentials not configured. Please set WP_STAGING_URL, WP_STAGING_USER, WP_STAGING_APP_PASSWORD, and WP_STAGING_BASE_URL secrets."
+            echo "::error::Deployment cannot proceed without valid credentials."
+            exit 1
           fi
+          echo "Deploying to Staging WordPress at ${WP_STAGING_BASE_URL}..."
           for lang in en fr; do
             if [ -d "dist_doc/html/${lang}" ]; then
               pdf_path=""
@@ -178,6 +188,7 @@ jobs:
               elif [ -f "umbraedit/assets/manual.pdf" ]; then
                 pdf_path="umbraedit/assets/manual.pdf"
               fi
+              echo "Deploying ${lang} documentation to staging..."
               python3 utils/deploy_docs.py \
                 --source "dist_doc/html/${lang}" \
                 --url "${WP_STAGING_URL}" \
@@ -185,8 +196,13 @@ jobs:
                 --password "${WP_STAGING_APP_PASSWORD}" \
                 --base-url "${WP_STAGING_BASE_URL}" \
                 ${pdf_path:+--pdf "${pdf_path}"}
+              echo "✓ ${lang} documentation deployed to ${WP_STAGING_BASE_URL}/${lang}/"
+            else
+              echo "::warning::${lang} documentation not found at dist_doc/html/${lang}"
             fi
           done
+          echo "✓ All staging documentation deployed successfully!"
+          echo "Staging documentation available at: ${WP_STAGING_BASE_URL}/en/ and ${WP_STAGING_BASE_URL}/fr/"
 
       - name: Upload Documentation Artifacts
         uses: actions/upload-artifact@v4

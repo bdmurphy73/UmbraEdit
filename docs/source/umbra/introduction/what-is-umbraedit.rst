@@ -29,6 +29,8 @@ Why it exists
     data. At the end of the process you will have EPUB, print-ready
     PDF, and audio versions.
 
+    **Test deployment update:** This line was added to verify the documentation deployment workflow is working correctly.
+
 Before you start
 ================
 

@@ -404,8 +404,9 @@ def deploy_docs(
     # Test the REST API connection first
     print("\n--- Testing REST API connection ---")
     try:
-        test_result = client._request_json("GET", "", params={"per_page": 1})
-        print(f"  REST API accessible: {type(test_result)}")
+        # Test with pages endpoint (known to work)
+        test_result = client._request_json("GET", "pages", params={"per_page": 1})
+        print(f"  REST API accessible: got {len(test_result)} pages")
     except Exception as e:
         print(f"  ::error::REST API test failed: {e}")
         print(f"  ::error::This usually means WP_URL is incorrect or the REST API is blocked")

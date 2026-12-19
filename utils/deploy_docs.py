@@ -402,6 +402,8 @@ def deploy_docs(
     print(f"Base URL: {base_url}")
     print(f"::endgroup::")
 
+    print(f"\n=== DEBUG: WP_URL = {wp_url}")
+    print(f"=== DEBUG: base_url = {base_url}")
     client = WordPressClient(wp_url, wp_user, wp_password)
 
     # Test the REST API connection first

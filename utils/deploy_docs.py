@@ -152,7 +152,10 @@ class WordPressClient:
         """Make a request and parse JSON response, with better error handling."""
         url = urljoin(self.base_url + "/", endpoint.lstrip("/"))
         print(f"::debug::Requesting {method} {url}")
+        print(f"::debug::Auth user: {self.auth[0]}")
         resp = self.session.request(method, url, timeout=60, **kwargs)
+        print(f"::debug::Response status: {resp.status_code}")
+        print(f"::debug::Response headers: {dict(resp.headers)}")
         resp.raise_for_status()
         try:
             return resp.json()

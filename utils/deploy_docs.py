@@ -122,6 +122,14 @@ class WordPressClient:
         self.session.auth = self.auth
         self.session.headers.update({"User-Agent": "UmbraEdit-Docs-Deploy/1.0"})
 
+        # Validate that the URL looks like a REST API endpoint
+        if not ("/wp-json/wp/v2" in self.base_url or "/wp-json/wp-rest-api/v2" in self.base_url):
+            msg = (
+                "::warning::WP_URL may be incorrect. Expected REST API endpoint "
+                f"like 'https://site.com/wp-json/wp/v2', got '{self.base_url}'"
+            )
+            print(msg)
+
     def _request(
         self,
         method: str,
@@ -133,6 +141,32 @@ class WordPressClient:
         resp.raise_for_status()
         return resp
 
+    def _request_json(
+        self,
+        method: str,
+        endpoint: str,
+        **kwargs: object,
+    ) -> dict:
+        """Make a request and parse JSON response, with better error handling."""
+        url = urljoin(self.base_url + "/", endpoint.lstrip("/"))
+        resp = self.session.request(method, url, timeout=60, **kwargs)
+        resp.raise_for_status()
+        try:
+            return resp.json()
+        except requests.exceptions.JSONDecodeError:
+            # The response is likely HTML (error page) instead of JSON
+            # This usually means the REST API endpoint is wrong
+            content_type = resp.headers.get("Content-Type", "")
+            print(f"::error::Expected JSON response but got {content_type}")
+            print(f"::error::Response URL: {resp.url}")
+            print(f"::error::Response preview: {resp.text[:500]}")
+            msg = (
+                "::error::Check that WP_URL is set to the REST API endpoint "
+                "(e.g., 'https://site.com/wp-json/wp/v2'), not the site URL"
+            )
+            print(msg)
+            raise
+
     def get_pages(self, search: str | None = None, per_page: int = 100) -> list[dict]:
         """Get all pages, optionally filtered by search."""
         params: dict[str, object] = {"per_page": per_page, "status": "publish,draft"}
@@ -142,8 +176,7 @@ class WordPressClient:
         page = 1
         while True:
             params["page"] = page
-            resp = self._request("GET", "pages", params=params)
-            batch = resp.json()
+            batch = self._request_json("GET", "pages", params=params)
             if not batch:
                 break
             pages.extend(batch)
@@ -161,8 +194,7 @@ class WordPressClient:
         page = 1
         while True:
             params["page"] = page
-            resp = self._request("GET", "media", params=params)
-            batch = resp.json()
+            batch = self._request_json("GET", "media", params=params)
             if not batch:
                 break
             media.extend(batch)
@@ -182,8 +214,8 @@ class WordPressClient:
             data: dict[str, str] = {}
             if title:
                 data["title"] = title
-            resp = self._request("POST", "media", files=files, data=data)
-        return resp.json()
+            self._request("POST", "media", files=files, data=data)
+        return self._request_json("POST", "media", files=files, data=data)
 
     def create_page(
         self,
@@ -203,8 +235,7 @@ class WordPressClient:
         }
         if parent:
             data["parent"] = parent
-        resp = self._request("POST", "pages", json=data)
-        return resp.json()
+        return self._request_json("POST", "pages", json=data)
 
     def update_page(
         self,
@@ -224,13 +255,11 @@ class WordPressClient:
         }
         if parent is not None:
             data["parent"] = parent
-        resp = self._request("POST", f"pages/{page_id}", json=data)
-        return resp.json()
+        return self._request_json("POST", f"pages/{page_id}", json=data)
 
     def delete_page(self, page_id: int, force: bool = True) -> dict:
         """Delete a page."""
-        resp = self._request("DELETE", f"pages/{page_id}", params={"force": force})
-        return resp.json()
+        return self._request_json("DELETE", f"pages/{page_id}", params={"force": force})
 
 
 def slugify(text: str) -> str:

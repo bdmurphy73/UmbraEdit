@@ -122,6 +122,8 @@ class WordPressClient:
         self.session.auth = self.auth
         self.session.headers.update({"User-Agent": "UmbraEdit-Docs-Deploy/1.0"})
 
+        print(f"::debug::WordPressClient initialized with base_url: {self.base_url}")
+
         # Validate that the URL looks like a REST API endpoint
         if not ("/wp-json/wp/v2" in self.base_url or "/wp-json/wp-rest-api/v2" in self.base_url):
             msg = (
@@ -149,6 +151,7 @@ class WordPressClient:
     ) -> dict:
         """Make a request and parse JSON response, with better error handling."""
         url = urljoin(self.base_url + "/", endpoint.lstrip("/"))
+        print(f"::debug::Requesting {method} {url}")
         resp = self.session.request(method, url, timeout=60, **kwargs)
         resp.raise_for_status()
         try:
@@ -158,7 +161,9 @@ class WordPressClient:
             # This usually means the REST API endpoint is wrong
             content_type = resp.headers.get("Content-Type", "")
             print(f"::error::Expected JSON response but got {content_type}")
+            print(f"::error::Request URL: {url}")
             print(f"::error::Response URL: {resp.url}")
+            print(f"::error::Base URL configured: {self.base_url}")
             print(f"::error::Response preview: {resp.text[:500]}")
             msg = (
                 "::error::Check that WP_URL is set to the REST API endpoint "

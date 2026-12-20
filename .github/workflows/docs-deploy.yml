@@ -141,44 +141,50 @@ jobs:
             exit 1
           fi
           
-          echo "WP_URL length: ${#WP_URL}"
-          echo "WP_URL value: ${WP_URL}"
+          # Trim whitespace, newlines, and carriage returns from all secrets
+          WP_URL="$(echo "${WP_URL}" | tr -d '[:space:]')"
+          WP_USER="$(echo "${WP_USER}" | tr -d '[:space:]')"
+          WP_PASSWORD="$(echo "${WP_PASSWORD}" | tr -d '[:space:]')"
+          WP_PAGE_ID="$(echo "${WP_PAGE_ID}" | tr -d '[:space:]')"
+          
+          # Remove any trailing slash
+          WP_URL="${WP_URL%/}"
+          
+          echo "WP_URL length: ${#WP_URL} (expected 36)"
+          echo "WP_URL first 15 chars: ${WP_URL:0:15}"
+          echo "WP_URL last 10 chars: ${WP_URL: -10}"
           echo "WP_PAGE_ID: ${WP_PAGE_ID}"
-          echo "Constructing URL: ${WP_URL}/pages/${WP_PAGE_ID}"
+          
+          # Validate the URL ends with the REST API path
+          if [[ ! "${WP_URL}" == */wp-json/wp/v2 ]]; then
+            echo "::error::WP_URL is malformed. It must end with '/wp-json/wp/v2'"
+            echo "::error::Current value (last 15 chars): ...${WP_URL: -15}"
+            echo "::error::Expected: https://umbratools.com/wp-json/wp/v2"
+            exit 1
+          fi
+          
+          # Validate the page ID is numeric
+          if ! [[ "${WP_PAGE_ID}" =~ ^[0-9]+$ ]]; then
+            echo "::error::WP_PAGE_ID must be numeric. Current value: ${WP_PAGE_ID}"
+            exit 1
+          fi
+          
+          API_URL="${WP_URL}/pages/${WP_PAGE_ID}"
+          echo "Constructing URL: ${API_URL}"
           
           # Extract content from the built HTML documentation
           if [ -f "dist_doc/html/en/index.html" ]; then
             echo "Extracting documentation content..."
-            # Get the main content from index.html (strip HTML tags for WordPress)
-            CONTENT=$(python3 -c "
-          import html
-          import re
-          import sys
-          
-          with open('dist_doc/html/en/index.html', 'r', encoding='utf-8') as f:
-              content = f.read()
-          
-          # Extract body content
-          body_match = re.search(r'<body[^>]*>(.*?)</body>', content, re.DOTALL)
-          if body_match:
-              body = body_match.group(1)
-              # Remove script and style tags
-              body = re.sub(r'<script[^>]*>.*?</script>', '', body, flags=re.DOTALL)
-              body = re.sub(r'<style[^>]*>.*?</style>', '', body, flags=re.DOTALL)
-              # Clean up and escape for JSON
-              body = body.strip()
-              print(body)
-          else:
-              print('Documentation build failed - no body content found')
-              sys.exit(1)
-          ")
+            JSON_FILE="$(mktemp)"
+            python3 utils/wp_update_page.py "dist_doc/html/en/index.html" "${JSON_FILE}"
             
             echo "Updating WordPress page ${WP_PAGE_ID}..."
-            # Use curl to update the page via REST API
-            RESPONSE=$(curl -s -X PATCH "${WP_URL}/pages/${WP_PAGE_ID}" \
+            # Use --data-binary with a JSON file to avoid shell escaping issues
+            RESPONSE=$(curl -s -X PATCH "${API_URL}" \
               -u "${WP_USER}:${WP_PASSWORD}" \
               -H "Content-Type: application/json" \
-              -d "{\"content\":\"${CONTENT}\"}")
+              --data-binary "@${JSON_FILE}")
+            rm -f "${JSON_FILE}"
             
             echo "Response: ${RESPONSE}"
             

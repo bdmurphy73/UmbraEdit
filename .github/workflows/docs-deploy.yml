@@ -141,6 +141,11 @@ jobs:
             exit 1
           fi
           
+          echo "WP_URL length: ${#WP_URL}"
+          echo "WP_URL value: ${WP_URL}"
+          echo "WP_PAGE_ID: ${WP_PAGE_ID}"
+          echo "Constructing URL: ${WP_URL}/pages/${WP_PAGE_ID}"
+          
           # Extract content from the built HTML documentation
           if [ -f "dist_doc/html/en/index.html" ]; then
             echo "Extracting documentation content..."

@@ -23,6 +23,8 @@ Additional Copyright (C) 2026 B.D. Murphy.
 Changes: Added ALIAS_KEY to meta data tooltip, added RESEARCH root folder to default project.
 """  # noqa
 
+from __future__ import annotations
+
 import logging
 
 from enum import Enum

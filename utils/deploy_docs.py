@@ -392,7 +392,7 @@ def deploy_docs(
     pdf_path: Path | None = None,
 ) -> int:
     """Deploy documentation to WordPress."""
-    print(f"::group::Deployment Configuration")
+    print("::group::Deployment Configuration")
     print(f"Source directory: {source_dir}")
     print(f"WP_URL length: {len(wp_url)}")
     print(f"WP_URL starts with: {wp_url[:30]}...")
@@ -400,7 +400,7 @@ def deploy_docs(
     print(f"WP_USER: {wp_user}")
     print(f"WP_PASSWORD length: {len(wp_password)}")
     print(f"Base URL: {base_url}")
-    print(f"::endgroup::")
+    print("::endgroup::")
 
     print(f"\n=== DEBUG: WP_URL = {wp_url}")
     print(f"=== DEBUG: base_url = {base_url}")
@@ -414,7 +414,7 @@ def deploy_docs(
         print(f"  REST API accessible: got {len(test_result)} pages")
     except Exception as e:
         print(f"  ::error::REST API test failed: {e}")
-        print(f"  ::error::This usually means WP_URL is incorrect or the REST API is blocked")
+        print("  ::error::This usually means WP_URL is incorrect or the REST API is blocked")
         raise
 
     html_files = [path for path in source_dir.rglob("*.html") if should_process_file(path, source_dir)]

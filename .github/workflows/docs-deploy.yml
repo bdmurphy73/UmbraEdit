@@ -132,38 +132,64 @@ jobs:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USER: ${{ secrets.WP_USER }}
           WP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-          WP_BASE_URL: ${{ secrets.WP_BASE_URL }}
+          WP_PAGE_ID: ${{ secrets.WP_PAGE_ID }}
         run: |
           set -euo pipefail
-          if [ -z "${WP_URL}" ] || [ -z "${WP_USER}" ] || [ -z "${WP_PASSWORD}" ] || [ -z "${WP_BASE_URL}" ]; then
-            echo "::error::WordPress credentials not configured. Please set WP_URL, WP_USER, WP_APP_PASSWORD, and WP_BASE_URL secrets."
+          if [ -z "${WP_URL}" ] || [ -z "${WP_USER}" ] || [ -z "${WP_PASSWORD}" ] || [ -z "${WP_PAGE_ID}" ]; then
+            echo "::error::WordPress credentials not configured. Please set WP_URL, WP_USER, WP_APP_PASSWORD, and WP_PAGE_ID secrets."
             echo "::error::Deployment cannot proceed without valid credentials."
             exit 1
           fi
-          echo "Deploying to WordPress at ${WP_BASE_URL}..."
-          for lang in en fr; do
-            if [ -d "dist_doc/html/${lang}" ]; then
-              pdf_path=""
-              if [ -f "umbraedit/assets/manual_${lang}.pdf" ]; then
-                pdf_path="umbraedit/assets/manual_${lang}.pdf"
-              elif [ -f "umbraedit/assets/manual.pdf" ]; then
-                pdf_path="umbraedit/assets/manual.pdf"
-              fi
-              echo "Deploying ${lang} documentation..."
-              python3 utils/deploy_docs.py \
-                --source "dist_doc/html/${lang}" \
-                --url "${WP_URL}" \
-                --user "${WP_USER}" \
-                --password "${WP_PASSWORD}" \
-                --base-url "${WP_BASE_URL}" \
-                ${pdf_path:+--pdf "${pdf_path}"}
-              echo "✓ ${lang} documentation deployed to ${WP_BASE_URL}/${lang}/"
+          
+          # Extract content from the built HTML documentation
+          if [ -f "dist_doc/html/en/index.html" ]; then
+            echo "Extracting documentation content..."
+            # Get the main content from index.html (strip HTML tags for WordPress)
+            CONTENT=$(python3 -c "
+          import html
+          import re
+          import sys
+          
+          with open('dist_doc/html/en/index.html', 'r', encoding='utf-8') as f:
+              content = f.read()
+          
+          # Extract body content
+          body_match = re.search(r'<body[^>]*>(.*?)</body>', content, re.DOTALL)
+          if body_match:
+              body = body_match.group(1)
+              # Remove script and style tags
+              body = re.sub(r'<script[^>]*>.*?</script>', '', body, flags=re.DOTALL)
+              body = re.sub(r'<style[^>]*>.*?</style>', '', body, flags=re.DOTALL)
+              # Clean up and escape for JSON
+              body = body.strip()
+              print(body)
+          else:
+              print('Documentation build failed - no body content found')
+              sys.exit(1)
+          ")
+            
+            echo "Updating WordPress page ${WP_PAGE_ID}..."
+            # Use curl to update the page via REST API
+            RESPONSE=$(curl -s -X PATCH "${WP_URL}/pages/${WP_PAGE_ID}" \
+              -u "${WP_USER}:${WP_PASSWORD}" \
+              -H "Content-Type: application/json" \
+              -d "{\"content\":\"${CONTENT}\"}")
+            
+            echo "Response: ${RESPONSE}"
+            
+            # Check if update was successful
+            if echo "${RESPONSE}" | grep -q '"id"'; then
+              echo "✓ Documentation page updated successfully!"
+              echo "Page available at: https://umbratools.com/edit/docs"
             else
-              echo "::warning::${lang} documentation not found at dist_doc/html/${lang}"
+              echo "::error::Failed to update documentation page"
+              echo "::error::Response: ${RESPONSE}"
+              exit 1
             fi
-          done
-          echo "✓ All documentation deployed successfully!"
-          echo "Documentation available at: ${WP_BASE_URL}/en/ and ${WP_BASE_URL}/fr/"
+          else
+            echo "::error::Documentation not found at dist_doc/html/en/index.html"
+            exit 1
+          fi
 
       - name: Deploy to WordPress (Staging)
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'staging'
@@ -171,38 +197,63 @@ jobs:
           WP_URL: ${{ secrets.WP_STAGING_URL }}
           WP_USER: ${{ secrets.WP_STAGING_USER }}
           WP_PASSWORD: ${{ secrets.WP_STAGING_APP_PASSWORD }}
-          WP_BASE_URL: ${{ secrets.WP_STAGING_BASE_URL }}
+          WP_PAGE_ID: ${{ secrets.WP_STAGING_PAGE_ID }}
         run: |
           set -euo pipefail
-          if [ -z "${WP_STAGING_URL}" ] || [ -z "${WP_STAGING_USER}" ] || [ -z "${WP_STAGING_APP_PASSWORD}" ] || [ -z "${WP_STAGING_BASE_URL}" ]; then
-            echo "::error::Staging WordPress credentials not configured. Please set WP_STAGING_URL, WP_STAGING_USER, WP_STAGING_APP_PASSWORD, and WP_STAGING_BASE_URL secrets."
+          if [ -z "${WP_STAGING_URL}" ] || [ -z "${WP_STAGING_USER}" ] || [ -z "${WP_STAGING_APP_PASSWORD}" ] || [ -z "${WP_STAGING_PAGE_ID}" ]; then
+            echo "::error::Staging WordPress credentials not configured. Please set WP_STAGING_URL, WP_STAGING_USER, WP_STAGING_APP_PASSWORD, and WP_STAGING_PAGE_ID secrets."
             echo "::error::Deployment cannot proceed without valid credentials."
             exit 1
           fi
-          echo "Deploying to Staging WordPress at ${WP_STAGING_BASE_URL}..."
-          for lang in en fr; do
-            if [ -d "dist_doc/html/${lang}" ]; then
-              pdf_path=""
-              if [ -f "umbraedit/assets/manual_${lang}.pdf" ]; then
-                pdf_path="umbraedit/assets/manual_${lang}.pdf"
-              elif [ -f "umbraedit/assets/manual.pdf" ]; then
-                pdf_path="umbraedit/assets/manual.pdf"
-              fi
-              echo "Deploying ${lang} documentation to staging..."
-              python3 utils/deploy_docs.py \
-                --source "dist_doc/html/${lang}" \
-                --url "${WP_STAGING_URL}" \
-                --user "${WP_STAGING_USER}" \
-                --password "${WP_STAGING_APP_PASSWORD}" \
-                --base-url "${WP_STAGING_BASE_URL}" \
-                ${pdf_path:+--pdf "${pdf_path}"}
-              echo "✓ ${lang} documentation deployed to ${WP_STAGING_BASE_URL}/${lang}/"
+          
+          # Extract content from the built HTML documentation
+          if [ -f "dist_doc/html/en/index.html" ]; then
+            echo "Extracting documentation content for staging..."
+            # Get the main content from index.html (strip HTML tags for WordPress)
+            CONTENT=$(python3 -c "
+          import html
+          import re
+          import sys
+          
+          with open('dist_doc/html/en/index.html', 'r', encoding='utf-8') as f:
+              content = f.read()
+          
+          # Extract body content
+          body_match = re.search(r'<body[^>]*>(.*?)</body>', content, re.DOTALL)
+          if body_match:
+              body = body_match.group(1)
+              # Remove script and style tags
+              body = re.sub(r'<script[^>]*>.*?</script>', '', body, flags=re.DOTALL)
+              body = re.sub(r'<style[^>]*>.*?</style>', '', body, flags=re.DOTALL)
+              # Clean up and escape for JSON
+              body = body.strip()
+              print(body)
+          else:
+              print('Documentation build failed - no body content found')
+              sys.exit(1)
+          ")
+            
+            echo "Updating staging WordPress page ${WP_STAGING_PAGE_ID}..."
+            # Use curl to update the page via REST API
+            RESPONSE=$(curl -s -X PATCH "${WP_STAGING_URL}/pages/${WP_STAGING_PAGE_ID}" \
+              -u "${WP_STAGING_USER}:${WP_STAGING_APP_PASSWORD}" \
+              -H "Content-Type: application/json" \
+              -d "{\"content\":\"${CONTENT}\"}")
+            
+            echo "Response: ${RESPONSE}"
+            
+            # Check if update was successful
+            if echo "${RESPONSE}" | grep -q '"id"'; then
+              echo "✓ Staging documentation page updated successfully!"
             else
-              echo "::warning::${lang} documentation not found at dist_doc/html/${lang}"
+              echo "::error::Failed to update staging documentation page"
+              echo "::error::Response: ${RESPONSE}"
+              exit 1
             fi
-          done
-          echo "✓ All staging documentation deployed successfully!"
-          echo "Staging documentation available at: ${WP_STAGING_BASE_URL}/en/ and ${WP_STAGING_BASE_URL}/fr/"
+          else
+            echo "::error::Documentation not found at dist_doc/html/en/index.html"
+            exit 1
+          fi
 
       - name: Upload Documentation Artifacts
         uses: actions/upload-artifact@v4

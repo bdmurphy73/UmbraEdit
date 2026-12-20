@@ -3812,6 +3812,7 @@ build = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 dev = [
+    { name = "beautifulsoup4" },
     { name = "coverage", version = "7.10.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10'" },
     { name = "coverage", version = "7.16.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.10.*'" },
     { name = "coverage", version = "7.17.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
@@ -3848,6 +3849,7 @@ dev = [
     { name = "uvicorn", version = "0.54.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.10'" },
 ]
 docs = [
+    { name = "beautifulsoup4" },
     { name = "docutils", version = "0.21.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11' and python_full_version < '3.13'" },
     { name = "docutils", version = "0.23", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
@@ -3906,6 +3908,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 build = [{ name = "tzdata", marker = "sys_platform == 'win32'" }]
 dev = [
+    { name = "beautifulsoup4", specifier = ">=4.12.0" },
     { name = "coverage", specifier = ">=7.10.7" },
     { name = "docutils", specifier = ">=0.21.0" },
     { name = "fastapi", specifier = ">=0.115" },
@@ -3926,6 +3929,7 @@ dev = [
     { name = "uvicorn", specifier = ">=0.34" },
 ]
 docs = [
+    { name = "beautifulsoup4", specifier = ">=4.12.0" },
     { name = "docutils", specifier = ">=0.21.0" },
     { name = "pygments", specifier = ">=2.18.0" },
     { name = "sphinx", specifier = ">=7.0.0" },

@@ -169,38 +169,21 @@ jobs:
             exit 1
           fi
           
-          API_URL="${WP_URL}/pages/${WP_PAGE_ID}"
-          echo "Constructing URL: ${API_URL}"
-          
-          # Extract content from the built HTML documentation
-          if [ -f "dist_doc/html/en/index.html" ]; then
-            echo "Extracting documentation content..."
-            JSON_FILE="$(mktemp)"
-            python3 utils/wp_update_page.py "dist_doc/html/en/index.html" "${JSON_FILE}"
-            
-            echo "Updating WordPress page ${WP_PAGE_ID}..."
-            # Use --data-binary with a JSON file to avoid shell escaping issues
-            RESPONSE=$(curl -s -X PATCH "${API_URL}" \
-              -u "${WP_USER}:${WP_PASSWORD}" \
-              -H "Content-Type: application/json" \
-              --data-binary "@${JSON_FILE}")
-            rm -f "${JSON_FILE}"
-            
-            echo "Response: ${RESPONSE}"
-            
-            # Check if update was successful
-            if echo "${RESPONSE}" | grep -q '"id"'; then
-              echo "✓ Documentation page updated successfully!"
-              echo "Page available at: https://umbratools.com/edit/docs"
-            else
-              echo "::error::Failed to update documentation page"
-              echo "::error::Response: ${RESPONSE}"
-              exit 1
-            fi
-          else
+          if [ ! -f "dist_doc/html/en/index.html" ]; then
             echo "::error::Documentation not found at dist_doc/html/en/index.html"
             exit 1
           fi
+          
+          echo "Deploying full documentation tree to WordPress page ${WP_PAGE_ID}..."
+          uv run --no-sync python utils/wp_deploy_docs.py \
+            --source "dist_doc/html/en" \
+            --url "${WP_URL}" \
+            --user "${WP_USER}" \
+            --password "${WP_PASSWORD}" \
+            --root-page-id "${WP_PAGE_ID}"
+          
+          echo "✓ Documentation deployed successfully!"
+          echo "Documentation available at: https://umbratools.com/edit/docs"
 
       - name: Deploy to WordPress (Staging)
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'staging'
@@ -217,54 +200,20 @@ jobs:
             exit 1
           fi
           
-          # Extract content from the built HTML documentation
-          if [ -f "dist_doc/html/en/index.html" ]; then
-            echo "Extracting documentation content for staging..."
-            # Get the main content from index.html (strip HTML tags for WordPress)
-            CONTENT=$(python3 -c "
-          import html
-          import re
-          import sys
-          
-          with open('dist_doc/html/en/index.html', 'r', encoding='utf-8') as f:
-              content = f.read()
-          
-          # Extract body content
-          body_match = re.search(r'<body[^>]*>(.*?)</body>', content, re.DOTALL)
-          if body_match:
-              body = body_match.group(1)
-              # Remove script and style tags
-              body = re.sub(r'<script[^>]*>.*?</script>', '', body, flags=re.DOTALL)
-              body = re.sub(r'<style[^>]*>.*?</style>', '', body, flags=re.DOTALL)
-              # Clean up and escape for JSON
-              body = body.strip()
-              print(body)
-          else:
-              print('Documentation build failed - no body content found')
-              sys.exit(1)
-          ")
-            
-            echo "Updating staging WordPress page ${WP_STAGING_PAGE_ID}..."
-            # Use curl to update the page via REST API
-            RESPONSE=$(curl -s -X PATCH "${WP_STAGING_URL}/pages/${WP_STAGING_PAGE_ID}" \
-              -u "${WP_STAGING_USER}:${WP_STAGING_APP_PASSWORD}" \
-              -H "Content-Type: application/json" \
-              -d "{\"content\":\"${CONTENT}\"}")
-            
-            echo "Response: ${RESPONSE}"
-            
-            # Check if update was successful
-            if echo "${RESPONSE}" | grep -q '"id"'; then
-              echo "✓ Staging documentation page updated successfully!"
-            else
-              echo "::error::Failed to update staging documentation page"
-              echo "::error::Response: ${RESPONSE}"
-              exit 1
-            fi
-          else
+          if [ ! -f "dist_doc/html/en/index.html" ]; then
             echo "::error::Documentation not found at dist_doc/html/en/index.html"
             exit 1
           fi
+          
+          echo "Deploying full documentation tree to staging WordPress page ${WP_STAGING_PAGE_ID}..."
+          uv run --no-sync python utils/wp_deploy_docs.py \
+            --source "dist_doc/html/en" \
+            --url "${WP_STAGING_URL}" \
+            --user "${WP_STAGING_USER}" \
+            --password "${WP_STAGING_APP_PASSWORD}" \
+            --root-page-id "${WP_STAGING_PAGE_ID}"
+          
+          echo "✓ Staging documentation deployed successfully!"
 
       - name: Upload Documentation Artifacts
         uses: actions/upload-artifact@v4

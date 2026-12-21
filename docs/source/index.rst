@@ -3,7 +3,8 @@ User Guide
 ##########
 
 | **Release Version:** |release|
-| **Updated:** |today|
+| **Release Date:** |releaseDate|
+| **Docs Updated:** |today|
 
 UmbraEdit is an open source plain text editor designed for writing novels assembled from
 individual text documents. It uses a minimal formatting syntax inspired by Markdown, and adds a

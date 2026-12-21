@@ -9,6 +9,8 @@ import os
 import sys
 import time
 
+from datetime import datetime
+
 # -- Project Information -----------------------------------------------------
 
 project = "UmbraEdit"
@@ -21,21 +23,36 @@ if override_authors := os.environ.get("SPHINX_I18N_AUTHORS"):
 else:
     author = "B.D. Murphy"
 
+# Read the application version and release date from umbraedit/__init__.py.
+initFile = os.path.join(os.path.dirname(__file__), os.pardir, os.pardir, "umbraedit", "__init__.py")
+appVersion = "unknown"
+appDate = ""
+with open(initFile, encoding="utf-8") as inFile:
+    for aLine in inFile:
+        if aLine.startswith("__version__"):
+            # UmbraEdit versions are already year-based (e.g. 2026.12.002),
+            # so unlike the novelWriter upstream no "20" prefix is added here.
+            appVersion = aLine.split('"')[1].strip()
+        elif aLine.startswith("__date__"):
+            appDate = aLine.split('"')[1].strip()
+        if appVersion != "unknown" and appDate:
+            break
+
 if override_version := os.environ.get("SPHINX_I18N_VERSION"):
     release = override_version
 else:
-    initFile = os.path.join(os.path.dirname(__file__), os.pardir, os.pardir, "umbraedit", "__init__.py")
-    with open(initFile, encoding="utf-8") as inFile:
-        for aLine in inFile:
-            if aLine.startswith("__version__"):
-                # UmbraEdit versions are already year-based (e.g. 2026.12.002),
-                # so unlike the novelWriter upstream no "20" prefix is added here.
-                release = aLine.split('"')[1].strip()
-                break
-        else:
-            release = "unknown"
+    release = appVersion
 
 version = release.partition("-")[0]
+
+# Format the release date (from __date__) for the documentation metadata block.
+# Falls back to the raw ISO date if it cannot be parsed.
+releaseDate = appDate
+if appDate:
+    try:
+        releaseDate = datetime.strptime(appDate, "%Y-%m-%d").strftime("%A, %d %B %Y")
+    except ValueError:
+        releaseDate = appDate
 
 # -- General Configuration ---------------------------------------------------
 
@@ -52,6 +69,13 @@ language = "en"
 locale_dirs = ["locales/"]
 gettext_compact = False
 exclude_patterns = []
+
+# Expose the release date (from umbraedit/__init__.py __date__) as a reusable
+# substitution so the documentation metadata block can show it alongside the
+# built-in |release| and |today| substitutions.
+rst_prolog = f"""
+.. |releaseDate| replace:: {releaseDate}
+"""
 
 # -- Options for HTML Output -------------------------------------------------
 

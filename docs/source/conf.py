@@ -79,7 +79,13 @@ rst_prolog = f"""
 
 # -- Options for HTML Output -------------------------------------------------
 
-html_theme = "sphinx_book_theme"
+# The documentation uses pydata-sphinx-theme directly — the same theme as
+# novelwriter.io. It provides built-in breadcrumbs (the "Home -> section ->
+# page" trail at the top of the article) and a navbar carrying the top-level
+# document links. The previous sphinx_book_theme wrapper overrode the breadcrumb
+# header (article_header_start = toggle-primary-sidebar), which hid them, so we
+# use the base theme directly to get the target layout.
+html_theme = "pydata_sphinx_theme"
 html_title = f"Version {release}"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
@@ -89,16 +95,28 @@ html_theme_options = {
         "image_dark": "_static/umbraedit-dark.png",
     },
     "show_toc_level": 2,
-    "show_navbar_depth": 1,
-    "repository_url": "https://github.com/bdmurphy73/UmbraEdit",
     "navigation_with_keys": True,
-    "use_repository_button": True,
-    "use_issues_button": True,
     "pygments_light_style": "tango",
     "pygments_dark_style": "dracula",
-}
-html_sidebars = {
-    "**": ["navbar-logo", "sidebar-title", "sbt-sidebar-nav"],
+    # Breadcrumbs (Home -> section -> page) are on by default in this theme.
+    # Show more top-level sections in the navbar before the "More" dropdown.
+    "header_links_before_dropdown": 8,
+    # GitHub / issue links as navbar icons (pydata uses icon_links rather than
+    # the sphinx_book_theme use_repository_button / use_issues_button options).
+    "icon_links": [
+        {
+            "name": "GitHub",
+            "url": "https://github.com/bdmurphy73/UmbraEdit",
+            "icon": "fa-brands fa-square-github",
+            "type": "fa",
+        },
+        {
+            "name": "Report an Issue",
+            "url": "https://github.com/bdmurphy73/UmbraEdit/issues",
+            "icon": "fa-solid fa-circle-exclamation",
+            "type": "fa",
+        },
+    ],
 }
 
 # -- Options for LaTeX Output ------------------------------------------------

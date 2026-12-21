@@ -20,14 +20,12 @@ storage for robustness.
 
 * Website: https://umbratools.com/edit
 * Documentation: https://umbratools.com/edit/docs
-* Public Releases: https://github.com/bdmurphy73/UmbraEdit/releases
-* Internationalisation: https://crowdin.com/project/umbraedit
+* Public Releases: https://github.com/bdmurphy73/UmbraEdit
 * Source Code: https://github.com/bdmurphy73/UmbraEdit
-* Source Releases: https://github.com/bdmurphy73/UmbraEdit/releases
-* Issue Tracker: https://github.com/bdmurphy73/UmbraEdit/issues
-* Feature Discussions: https://github.com/bdmurphy73/UmbraEdit/discussions
-* PyPi Project: https://pypi.org/project/UmbraEdit
-* Social Media: https://fosstodon.org/@umbraedit
+* Source Releases: https://github.com/bdmurphy73/UmbraEdit/Releases
+* Issue Tracker: https://github.com/bdmurphy73/UmbraEdit#issues
+* Feature Discussions: https://github.com/bdmurphy73/UmbraEdit#discussions
+* Internationalization: Through Umbra Audio
 
 .. toctree::
    :hidden:

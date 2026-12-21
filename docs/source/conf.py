@@ -28,7 +28,9 @@ else:
     with open(initFile, encoding="utf-8") as inFile:
         for aLine in inFile:
             if aLine.startswith("__version__"):
-                release = "20" + aLine.split('"')[1].strip()
+                # UmbraEdit versions are already year-based (e.g. 2026.12.002),
+                # so unlike the novelWriter upstream no "20" prefix is added here.
+                release = aLine.split('"')[1].strip()
                 break
         else:
             release = "unknown"

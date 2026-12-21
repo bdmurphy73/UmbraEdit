@@ -229,7 +229,13 @@ def splitVersion(version: str) -> tuple[int, int, int]:
 def formatVersion(value: str) -> str:
     """Format a version number into a more human readable form."""
     major, _, version = value.partition(".")
-    prefix = "20" if int(major) >= 20 else ""
+    # UmbraEdit versions carry a four-digit year (e.g. "2026.12.002") and are
+    # already human readable, so they are returned unchanged. The novelWriter
+    # upstream uses a two-digit year (e.g. "26.3"), which is expanded to
+    # "2026.3" with its patch/alpha/beta/rc suffixes spelled out.
+    if major.isdigit() and len(major) == 4:
+        return value
+    prefix = "20" if major.isdigit() and int(major) >= 20 else ""
     if "." in version:
         version = version.replace(".", " Patch ")
     elif "a" in version:

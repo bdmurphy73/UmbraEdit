@@ -70,9 +70,20 @@ class WordPressError(RuntimeError):
 class WordPressClient:
     """Minimal WordPress REST API client with retry and clear errors."""
 
-    def __init__(self, base_url: str, user: str, password: str, timeout: int = 60) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        user: str,
+        password: str,
+        timeout: int = 60,
+        post_type: str = "docs",
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        # REST base for the content type. The UmbraEdit Docs plugin registers a
+        # `docs` custom post type (REST base "docs"); fall back to "pages" for a
+        # plain WordPress-page deployment.
+        self.post_type = post_type
         self.session = requests.Session()
         self.session.auth = (user, password)
         self.session.headers.update({"User-Agent": "UmbraEdit-Docs-Deploy/2.0"})
@@ -114,12 +125,12 @@ class WordPressClient:
                 f"{resp.headers.get('Content-Type', '?')}). The --url is likely wrong."
             ) from exc
 
-    # -- Pages ---------------------------------------------------------------
+    # -- Content posts (docs CPT or pages) ----------------------------------
     def get_page_by_id(self, page_id: int) -> dict:
-        return self._json("GET", f"pages/{page_id}")
+        return self._json("GET", f"{self.post_type}/{page_id}")
 
     def find_page_by_slug(self, slug: str) -> dict | None:
-        result = self._json("GET", "pages", params={"slug": slug, "per_page": 1})
+        result = self._json("GET", self.post_type, params={"slug": slug, "per_page": 1})
         if isinstance(result, list) and result:
             return result[0]
         return None
@@ -133,13 +144,13 @@ class WordPressClient:
         }
         if parent is not None:
             data["parent"] = parent
-        return self._json("POST", "pages", json=data)
+        return self._json("POST", self.post_type, json=data)
 
     def update_page(self, page_id: int, title: str, content: str, slug: str, parent: int | None = None) -> dict:
         data: dict[str, object] = {"title": title, "content": content, "slug": slug}
         if parent is not None:
             data["parent"] = parent
-        return self._json("POST", f"pages/{page_id}", json=data)
+        return self._json("POST", f"{self.post_type}/{page_id}", json=data)
 
     # -- Media ---------------------------------------------------------------
     def find_media_by_filename(self, filename: str) -> dict | None:

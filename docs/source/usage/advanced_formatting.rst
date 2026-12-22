@@ -4,56 +4,42 @@
 Advanced Formatting
 *******************
 
-Standard Markdown formatting is somewhat limited, so UmbraEdit has some additional formatting
-codes for special use cases. These codes are all based on brackets, and some allow an additional
-value to be set after a colon.
+Standard Markdown formatting is limited, so UmbraEdit adds bracket-based shortcodes for special
+cases. Some accept an additional value after a colon.
 
-This section covers all these formatting codes.
+Shortcodes are available from the **Format** menu and editor toolbar (left-most icon in editor
+header).
+
+.. note::
+
+   Shortcodes are processed at **preview** or **manuscript build** time. No live highlighting or
+   validation in the editor — ensure opening/closing markers match.
 
 
 .. _docs_usage_formatting_shortcodes:
 
-Formatting with Shortcodes
-==========================
+Formatting Shortcodes
+=====================
 
-For basic formatting, like emphasis, you should use the standard Markdown style formatting tags
-descried in :ref:`docs_usage_basics_emphasis` whenever possible.
+For basic emphasis, use Markdown (``_italic_``, ``**bold**``) per :ref:`docs_usage_basics_emphasis`.
 
-For additional formatting options, you can use shortcodes. Shortcodes is a form of in-line codes
-that wrap the section of text to be formatted. Shortcodes can be nested to apply multiple formats
-to the same piece of text.
+Shortcodes handle special cases and can be nested:
 
-These shortcodes are intended for special formatting cases, or more complex cases that cannot be
-solved with simple Markdown-like formatting codes. Available shortcodes are listed below.
-
-.. csv-table:: Shortcodes Formats
+.. csv-table:: Formatting Shortcodes
    :header: "Syntax", "Description"
    :widths: 40, 60
    :class: "tight-table"
 
-   "``[b]text[/b]``",     "Text is displayed as bold text."
-   "``[i]text[/i]``",     "Text is displayed as italicised text."
-   "``[s]text[/s]``",     "Text is displayed as strike through text."
-   "``[u]text[/u]``",     "Text is displayed as underlined text."
-   "``[m]text[/m]``",     "Text is displayed as highlighted text."
-   "``[sup]text[/sup]``", "Text is displayed as superscript text."
-   "``[sub]text[/sub]``", "Text is displayed as subscript text."
-   "``[footnote:key]``",  "A reference to a :ref:`footnote comment <docs_usage_comments_footnotes>`."
+   "``[b]text[/b]``",     "Bold"
+   "``[i]text[/i]``",     "Italic"
+   "``[s]text[/s]``",     "Strike-through"
+   "``[u]text[/u]``",     "Underline"
+   "``[m]text[/m]``",     "Highlight (mark)"
+   "``[sup]text[/sup]``", "Superscript"
+   "``[sub]text[/sub]``", "Subscript"
+   "``[footnote:key]``",  "Footnote reference (see :ref:`docs_usage_comments_footnotes`)"
 
-Unlike Markdown style codes, these can be used anywhere within a paragraph. Even in the middle of a
-word if you need to. You can also freely combine them to form more complex formatting.
-
-The shortcodes are available from the **Format** menu and in the editor toolbar, which can be
-activated by clicking the left-most icon button in the editor header.
-
-.. note::
-
-   Shortcodes are not processed until you generate a preview or generate a manuscript document. So
-   there is no highlighting of the text between the formatting markers. There is also no check that
-   your markers make sense. You must ensure that you have both the opening and closing formatting
-   markers where you want them.
-
-.. versionadded:: 2.2
+Shortcodes can be nested and used mid-word.
 
 
 .. _docs_usage_formatting_shortcodes_break:
@@ -61,13 +47,13 @@ activated by clicking the left-most icon button in the editor header.
 Forced Line Break
 -----------------
 
-Inserting ``[br]`` in the text will ensure a line break is always inserted in that place, even if
-you turn off **Preserve Hard Line Breaks** in your **Manuscript Build** settings.
+``[br]`` forces a line break even if **Preserve Hard Line Breaks** is off in Manuscript Build
+settings.
 
-You can add a manual line break after it too, for a better visual representation in the editor, but
-keep in mind that this line break is removed before the text is processed, so the text on either
-side of the ``[br]`` shortcode will be considered as belonging to the same line. This can affect
-how alignment is treated. See :ref:`docs_usage_align_indent_forced` for more details.
+.. note::
+
+   Text on either side of ``[br]`` is treated as the **same logical line** (trailing hard break
+   ignored). This affects alignment. See :ref:`docs_usage_align_indent_forced`.
 
 
 .. _docs_usage_formatting_breaks:
@@ -75,26 +61,18 @@ how alignment is treated. See :ref:`docs_usage_align_indent_forced` for more det
 Vertical Space and Page Breaks
 ==============================
 
-You can apply page breaks to partition, chapter and scene headings for novel documents from the
-**Manuscript Build** tool. If you need to add a page break or additional vertical spacing in other
-places, there are special codes available for this purpose.
+Page breaks for partitions/chapters/scenes are set in **Manuscript Build**. For manual spacing:
 
-Adding more than one line break between paragraphs will **not** increase the space between those
-paragraphs when generating a manuscript document. To add additional space between paragraphs, add
-the text ``[vspace]`` on a line of its own, and the **Manuscript Build** tool will insert a blank
-paragraph in its place.
+``[vspace]``
+   Insert one blank paragraph. Use ``[vspace:N]`` for N blank paragraphs.
 
-If you need multiple blank paragraphs just add a colon and a number to the above code. For
-instance, writing ``[vspace:3]`` will insert three blank paragraphs.
-
-If you need to add a page break somewhere, put the text ``[new page]`` on a line by itself before
-the text you wish to start on a new page.
+``[new page]``
+   On its own line — forces page break before following text (for paginated formats).
 
 .. note::
 
-   The page break code is applied to the text that follows it. It adds a "page break before" mark
-   to the text when exporting to HTML or Open Document. This means that a ``[new page]`` code which
-   has no text following it will not result in a page break.
+   ``[new page]`` applies to the **following** text. A ``[new page]`` with no text after it has no
+   effect.
 
 :bdg-info:`Example`
 
@@ -104,49 +82,155 @@ the text you wish to start on a new page.
 
    [vspace:2]
 
-   This is another text paragraph, but there will be two empty paragraphs
-   between them.
+   This is another text paragraph, with two empty paragraphs between.
 
    [new page]
 
-   This text will start on a new page if the build format supports pages.
+   This text starts on a new page (if format supports pages).
 
 
 .. _docs_usage_formatting_counts:
 
-Inserting Word Counts in the Text
-=================================
+Inserting Word Counts and Statistics
+====================================
 
-The cover page of a manuscript normally has the word count stated on it. Any statistics value
-collected by UmbraEdit can be inserted into any document using a special shortcode. You can
-insert the code for any of the available statistics values from the **Insert** menu under
-**Word/Character Count**.
+Statistics shortcodes insert manuscript-wide counts (populated at build time; show as "0" in
+viewer). Insert via **Insert → Word/Character Count**.
 
-The value inserted is the actual count for your entire manuscript, so it is not populated until you
-run the **Manuscript Build** tool. Until then they will show up as "0" in the viewer panel.
-
-The available codes are:
-
-.. csv-table:: Stats Shortcodes
+.. csv-table:: Statistics Shortcodes
    :header: "Code", "Description"
    :class: "tight-table"
 
-   "``[field:allChars]``",       "Characters"
-   "``[field:textChars]``",      "Characters in Text"
-   "``[field:titleChars]``",     "Characters in Headings"
+   "``[field:allChars]``",       "All characters"
+   "``[field:textChars]``",      "Characters in text"
+   "``[field:titleChars]``",     "Characters in headings"
    "``[field:paragraphCount]``", "Paragraphs"
    "``[field:titleCount]``",     "Headings"
-   "``[field:allWordChars]``",   "Characters, No Spaces"
-   "``[field:textWordChars]``",  "Characters in Text, No Spaces"
-   "``[field:titleWordChars]``", "Characters in Headings, No Spaces"
+   "``[field:allWordChars]``",   "Characters (no spaces)"
+   "``[field:textWordChars]``",  "Characters in text (no spaces)"
+   "``[field:titleWordChars]``", "Characters in headings (no spaces)"
    "``[field:allWords]``",       "Words"
-   "``[field:textWords]``",      "Words in Text"
-   "``[field:titleWords]``",     "Words in Headings"
+   "``[field:textWords]``",      "Words in text"
+   "``[field:titleWords]``",     "Words in headings"
+
+
+.. _docs_usage_formatting_variables:
+
+Template Variables
+==================
+
+Insert manuscript metadata anywhere with ``{{variable}}`` syntax. Resolved at build time from
+book metadata, format settings, and custom fields.
 
 :bdg-info:`Example`
 
-This is an example cover page. A similar page is automatically generated when you create a new
-project.
+.. code-block:: md
+
+   # {{book.title}}
+
+   By {{book.author}}
+
+   ISBN: {{formats.paperback.isbn}}
+
+   Copyright © {{book.copyrightYear}} {{book.copyrightHolder}}
+
+   {{custom.dedicationName}}
+
+Variable paths use dot notation: ``book.title``, ``formats.paperback.isbn``, ``custom.myKey``.
+
+See :ref:`docs_usage_variables` for full reference.
+
+
+.. _docs_usage_formatting_char_tokens:
+
+Character Slot Tokens
+=====================
+
+Reference characters by slot number with ``{charN}`` or ``{charN attr}``. Resolved from the
+character sheet at build time.
+
+:bdg-info:`Example`
+
+.. code-block:: md
+
+   {char1} walked into the room. {char1 fn} smiled.
+   {char2 ln} frowned at {char1 nick}.
+
+Token syntax: ``{charN}`` (full name) or ``{charN attr}`` where ``attr`` is ``fn``, ``mn``,
+``ln``, ``nick``, ``title``, ``suffix``, ``full_name`` (default).
+
+See :ref:`docs_usage_char_tokens`.
+
+
+.. _docs_usage_formatting_shortcodes_break:
+
+Forced Line Break
+-----------------
+
+``[br]`` forces a line break even if **Preserve Hard Line Breaks** is off.
+
+.. note::
+
+   Text on either side of ``[br]`` is the **same logical line**. Affects alignment — see
+   :ref:`docs_usage_align_indent_forced`.
+
+
+.. _docs_usage_formatting_breaks:
+
+Vertical Space and Page Breaks
+==============================
+
+Page breaks for partitions/chapters/scenes set in **Manuscript Build**. Manual options:
+
+``[vspace]`` / ``[vspace:N]``
+   Insert 1 or N blank paragraphs.
+
+``[new page]``
+   On its own line — page break before following text (paginated formats only).
+
+.. note::
+
+   ``[new page]`` applies to **following** text. No text after = no break.
+
+:bdg-info:`Example`
+
+.. code-block:: md
+
+   This is a text paragraph.
+
+   [vspace:2]
+
+   This is another text paragraph, with two empty paragraphs between.
+
+   [new page]
+
+   This text starts on a new page (if format supports pages).
+
+
+.. _docs_usage_formatting_counts:
+
+Inserting Word Counts and Statistics
+====================================
+
+Statistics shortcodes (populated at build; "0" in viewer). Insert via **Insert → Word/Character Count**.
+
+.. csv-table:: Statistics Shortcodes
+   :header: "Code", "Description"
+   :class: "tight-table"
+
+   "``[field:allChars]``",       "All characters"
+   "``[field:textChars]``",      "Characters in text"
+   "``[field:titleChars]``",     "Characters in headings"
+   "``[field:paragraphCount]``", "Paragraphs"
+   "``[field:titleCount]``",     "Headings"
+   "``[field:allWordChars]``",   "Characters (no spaces)"
+   "``[field:textWordChars]``",  "Characters in text (no spaces)"
+   "``[field:titleWordChars]``", "Characters in headings (no spaces)"
+   "``[field:allWords]``",       "Words"
+   "``[field:textWords]``",      "Words in text"
+   "``[field:titleWords]``",     "Words in headings"
+
+:bdg-info:`Cover Page Example`
 
 .. code-block:: md
 
@@ -161,3 +245,11 @@ project.
    >> **By Jane Smith** <<
 
    >> Word Count: [field:textWords] <<
+
+
+Next Steps
+==========
+
+- :ref:`docs_usage_variables` — Template variables reference
+- :ref:`docs_usage_char_tokens` — Character slot tokens
+- :ref:`docs_usage_align_indent` — Alignment and indentation

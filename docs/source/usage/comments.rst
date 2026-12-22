@@ -4,12 +4,12 @@
 Comments and Notes
 ******************
 
-You can add comments to your text that are not a part of the story. Regular comments are intended
-for you to add notes to yourself inside the text, which may be useful when you revise your drafts.
-However, there are several types of comments you can use.
+You can add comments to your text that are not part of the story. Regular comments are intended
+for your own notes inside the text, useful when revising drafts. There are several types of
+comments, each with a specific purpose.
 
-This section covers the basic comment types. There are a couple of advanced features that use
-comment syntax too, but they are covered later.
+This section covers the basic comment types. Advanced comment types (voice lines, paragraph notes
+for translation) are covered in their respective sections.
 
 
 .. _docs_usage_comments_plain:
@@ -17,13 +17,11 @@ comment syntax too, but they are covered later.
 Plain Comments
 ==============
 
-A plain comment is a line or paragraph that starts with the character ``%`` as its first character.
-You can put them wherever you like in your documents, and you can choose to include or exclude them
-from your manuscript.
+A plain comment is a line or paragraph starting with ``%`` as its first character. You can put them
+anywhere in your documents, and choose to include or exclude them from manuscript builds.
 
-For the most part, UmbraEdit completely ignores these comments. They are not included in your
-word or character counts either, and are only displayed in the document viewer panel if you enable
-them.
+UmbraEdit ignores these comments for word/character counts. They are only displayed in the viewer
+if you enable them.
 
 :bdg-info:`Example`
 
@@ -40,25 +38,18 @@ them.
 
 .. _docs_usage_comments_synopsis:
 
-Synopsis or Description Comments
-================================
+Synopsis and Short Description Comments
+=======================================
 
-A special kind of comments are **Synopsis** and **Short Description** comments. They are different
-from plain comments in that they can be displayed alongside other information about a scene or a
-character or other story element described in a note. As with plain comments, they can be included
-in your manuscript, but they are formatted differently than plain comments.
-
-.. note::
-
-   A summary or description comment can be used once, and only once, for each heading as they are
-   considered a description of the content of the text under that heading. If you add two such
-   comments under the same heading, the last one will be used.
-
+**Synopsis** and **Short Description** comments can be displayed alongside scene/chapter info in
+the Novel View and Outline View, and formatted specially in manuscripts. Unlike plain comments,
+they are considered a *description of the content under a heading* — only one per heading is used
+(the last one wins).
 
 Synopsis
 --------
 
-A **Synopsis** comment is intended for adding a summary of your chapters and scenes.
+Intended for summarising chapters and scenes.
 
 :bdg-info:`Example`
 
@@ -70,12 +61,10 @@ A **Synopsis** comment is intended for adding a summary of your chapters and sce
 
    The actual scene text.
 
-
 Short Description
 -----------------
 
-A **Short Description** comment behaves exactly the same as a synopsis comment, but is intended as
-a description of a story element, like a character.
+Behaves identically but intended for story element descriptions (characters, locations, etc.).
 
 :bdg-info:`Example`
 
@@ -89,17 +78,10 @@ a description of a story element, like a character.
 
    Your text about the character.
 
-   ## Luke Skywalker
-
-   %Short: A Jedi. The son of Darth Vader.
-
-   Your text about the character.
-
 .. note::
 
-   The ``%Synopsis:`` and ``%Short:`` comment prefixes are interchangeable, but when you include
-   them in the manuscript, they are labelled based on the prefix, so the latter may make more sense
-   for a Character note than the former.
+   ``%Synopsis:`` and ``%Short:`` are interchangeable, but manuscript output labels them by
+   prefix, so choose the one that makes sense for your context.
 
 
 .. _docs_usage_comments_footnotes:
@@ -107,23 +89,8 @@ a description of a story element, like a character.
 Footnote Comments
 =================
 
-Footnotes are added with a shortcode, paired with a matching comment for the actual footnote text.
-The matching is done with a key that links the two. If you insert a footnote from the **Insert**
-menu, a unique key is generated for you. Shortcodes in general are covered in more detail in
-:ref:`docs_usage_formatting_shortcodes`.
-
-The insert footnote feature will add the footnote shortcode marker at the position of your cursor
-in the editor panel, and create the associated footnote comment right after the paragraph. It will
-then move the cursor there so you can immediately start typing the footnote text.
-
-The footnote comment can be anywhere in the document, so if you wish to move them to, say, the
-bottom of the text, you are free to do so.
-
-Footnote keys are only required to be unique within a document, so if you copy, move or merge text,
-you must make sure the keys are not duplicated. If you use the automatically generated keys from
-the **Insert** menu, they are unique among all indexed documents. They are not guaranteed to be
-unique against footnotes in the **Archive** or **Trash** folder though, but the chance of
-accidentally generating the same key twice in a project is relatively small.
+Footnotes use a shortcode paired with a matching comment, linked by a key. The **Insert → Footnote**
+menu generates a unique key automatically.
 
 :bdg-info:`Example`
 
@@ -135,7 +102,11 @@ accidentally generating the same key twice in a project is relatively small.
 
    %Footnote.fn1: This is the text of the footnote.
 
-.. versionadded:: 2.5
+- Footnote keys must be unique **within a document**.
+- Auto-generated keys from the Insert menu are globally unique (except Archive/Trash).
+- Footnote comments can be anywhere in the document — move them freely.
+
+See :ref:`docs_usage_formatting_shortcodes` for more on shortcodes.
 
 
 .. _docs_usage_comments_ignored:
@@ -143,15 +114,11 @@ accidentally generating the same key twice in a project is relatively small.
 Ignored Text
 ============
 
-If you want to completely ignore some of the text in your documents, but are not ready to delete
-it, you can add ``%~`` before the text paragraph or line. This will cause UmbraEdit to skip the
-text entirely when generating previews or building manuscripts.
+Prefix a paragraph or line with ``%~`` to completely exclude it from previews and manuscript
+builds. This is better than converting to a regular comment if you might want to include comments
+in drafts.
 
-This is a better way of removing text than converting them to regular comments, as you may want to
-include regular comments in your previews or draft manuscript.
-
-You can toggle the ignored text feature on and off for a paragraph by pressing :kbd:`Ctrl+Shift+D`
-on your keyboard with your cursor somewhere in the paragraph.
+Toggle ignored text with :kbd:`Ctrl+Shift+D` on the paragraph.
 
 :bdg-info:`Example`
 
@@ -162,3 +129,64 @@ on your keyboard with your cursor somewhere in the paragraph.
    %~ This text is ignored.
 
    This text is a regular paragraph.
+
+
+.. _docs_usage_comments_voice:
+
+Voice Lines (Audiobook)
+=======================
+
+``%Voice:`` lines are paragraph-level metadata for audiobook production. They specify the speaker,
+tone, narration tone, and language. Covered in detail in :ref:`umbra_names_and_voices_speakers`.
+
+:bdg-info:`Example`
+
+.. code-block:: md
+
+   %Voice: spk=alice tone=calm ntone=neutral
+
+   "I'm not sure about this," Alice said.
+
+
+.. _docs_usage_comments_para:
+
+Paragraph Notes (Translation)
+=============================
+
+``%Para:`` lines are generated by the translation workflow for paragraph-level analysis. They
+contain a paragraph index, content hash, and optional source marker, followed by fields like
+Intent, Subtext, Register, etc. Covered in :ref:`umbra_translation_guide`.
+
+:bdg-info:`Example`
+
+.. code-block:: md
+
+   %Para: 5 h=a1b2c3d4 src=human
+
+   Intent: Show Alice's hesitation.
+   Subtext: She knows the truth.
+   Register: Intimate.
+   Do not translate literally: "cold feet"
+   Cultural: ...
+
+
+Summary of Comment Prefixes
+===========================
+
+| Prefix | Purpose | Included in Manuscript |
+|--------|---------|------------------------|
+| ``%`` | Plain note | Optional (toggle) |
+| ``%Synopsis:`` | Chapter/scene summary | Optional (formatted) |
+| ``%Short:`` | Story element description | Optional (formatted) |
+| ``%Footnote.key:`` | Footnote text | Yes (as footnote) |
+| ``%~`` | Ignored text | **Never** |
+| ``%Voice:`` | Speaker/tone metadata | **Never** (audio only) |
+| ``%Para:`` | Translation analysis | **Never** (translation only) |
+
+
+Next Steps
+==========
+
+- :ref:`docs_usage_formatting_shortcodes` — Footnote and other shortcodes
+- :ref:`umbra_names_and_voices_speakers` — Speaker authoring with %Voice:
+- :ref:`umbra_translation_guide` — Translation workflow with %Para:

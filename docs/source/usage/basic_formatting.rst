@@ -7,7 +7,8 @@ Basic Formatting
 .. _Markdown: https://en.wikipedia.org/wiki/Markdown
 
 The basic text formatting syntax of UmbraEdit is based on Markdown_. It is only a subset of the
-Markdown syntax though. Images are not supported, and list support is limited.
+Markdown syntax though. Images are not supported (use ``[image:assetId|caption]`` instead), and
+list support is limited to single level.
 
 
 .. _docs_usage_basics_paragraphs:
@@ -21,7 +22,7 @@ paragraph.
 
 It is important that you actually follow this rule. You should not, for instance, mimic indented
 paragraphs manually in the editor. This, and a lot of other formatting options that can be
-applied to text paragraphs in the :ref:`Manuscript Tool <docs_ui_manuscript>` depend on paragraphs
+applied to text paragraphs in the :ref:`Manuscript Build <docs_ui_manuscript>` depend on paragraphs
 being separated by blank lines.
 
 :bdg-success:`Correct`
@@ -61,46 +62,32 @@ A minimal set of Markdown text emphasis styles are supported for text paragraphs
    The text is rendered as strongly emphasised text (bold).
 
 ``*text*`` (optional)
-   The text is also rendered as strongly emphasised text (bold).
+   The text is also rendered as strongly emphasised text (bold). This is a common notation in
+   many user interfaces. It can be enabled in **Preferences → Text Editing**. Enabling this will
+   not disable ``**text**`` as bold, but will allow both formats. It will change the format button
+   and :kbd:`Ctrl+B` to use a single asterisk.
 
 ``~~text~~``
    Strike through text.
 
 ``==text==``
-   The text is highlighted.
+   The text is highlighted (mark style).
 
-In Markdown guides it is often recommended to differentiate between strong emphasis and emphasis
-by using ``**`` for strong and ``_`` for emphasis, although Markdown generally also supports ``__``
-for strong and ``*`` for emphasis. However, since the differentiation makes the highlighting and
-conversion significantly simpler and faster, in UmbraEdit this is a rule, not just a
-recommendation.
+In UmbraEdit, the following rules apply:
 
-As of version 2026.1, it is possible to enable ``*text*`` for bold text. This has become a very
-common notation in many user interfaces, and is now also supported by UmbraEdit. It can be
-enabled in **Preferences** in the **Text Editing** section. Enabling this will not disable
-``**text**`` as bold, but will allow both formats. It will, however, change the format button and
-:kbd:`Ctrl+B` to use a single asterisk instead of two.
-
-In general, the following rules apply:
-
-1. The emphasis, strike through and highlight formatting tags do not allow spaces between the words
-   and the tag itself. That is, ``**text**`` is valid, ``**text **`` is not.
-2. More generally, the delimiters must be on the outer edge of words. That is, ``some **text in
-   bold** here`` is valid, ``some** text in bold** here`` is not.
-3. If using both ``**`` and ``_`` to wrap the same text, the underscore must be the **inner**
-   wrapper. This is due to the underscore also being a valid word character, so if they are on the
-   outside, they violate rule 2.
-4. Text emphasis does not span past line breaks. If you need to add emphasis to multiple lines or
-   paragraphs, you must apply it to each of them in turn.
-5. Text emphasis can only be used in comments and paragraphs. Headings and meta data tags don't
-   allow for formatting, and any formatting markup will be displayed as-is.
+1. **No spaces between words and tags.** ``**text**`` is valid, ``**text **`` is not.
+2. **Delimiters on word boundaries.** ``some **text in bold** here`` is valid,
+   ``some** text in bold** here`` is not.
+3. **Underscore inside asterisk.** If using both ``**`` and ``_`` on the same text, the underscore
+   must be the **inner** wrapper (``**_text_**``) because underscore is a valid word character.
+4. **No emphasis across line breaks.** Apply emphasis to each line/paragraph separately.
+5. **Only in paragraphs and comments.** Headings and meta data tags don't allow formatting —
+   markup will display as-is.
 
 .. tip::
 
-   UmbraEdit supports standard escape syntax for the emphasis markup characters in case the
-   editor misunderstands your intended usage of them. That is, ``\*``, ``\_``, ``\#`` and ``\~``
-   will generate a plain ``*``, ``_``, ``#`` and ``~``, respectively, without interpreting them as
-   part of the markup.
+   UmbraEdit supports standard escape syntax: ``\*``, ``\_``, ``\#``, ``\~`` generate plain
+   ``*``, ``_``, ``#``, ``~`` without markup interpretation.
 
 
 .. _docs_usage_basics_links:
@@ -108,11 +95,10 @@ In general, the following rules apply:
 Markdown Links
 ==============
 
-Bare URLs in the text should automatically be highlighted and become clickable. However, only
-URLs starting with "http", "https" or "file" are recognised. In the editor, you must hold down the
-:kbd:`Ctrl` key when clicking a URL to follow it.
+Bare URLs starting with ``http``, ``https``, or ``file`` are automatically highlighted and
+clickable. In the editor, hold :kbd:`Ctrl` and click to follow.
 
-You can also use Markdown URL formatting to make them clickable text.
+You can also use Markdown link syntax for clickable text:
 
 :bdg-info:`Example`
 
@@ -122,11 +108,10 @@ You can also use Markdown URL formatting to make them clickable text.
 
    It can also link to a [local file](file:///path/to/a/file) on your computer.
 
-
 .. note::
 
-   A link can't contain spaces or parentheses. Replace them with ``%20``, ``%28`` and ``%29``. The
-   link dialog from the link button in the format toolbar does this for you.
+   Links cannot contain spaces or parentheses. Replace with ``%20``, ``%28``, ``%29``. The link
+   button in the format toolbar handles this automatically.
 
 
 .. _docs_usage_basics_lists:
@@ -134,16 +119,13 @@ You can also use Markdown URL formatting to make them clickable text.
 Markdown Lists
 ==============
 
-UmbraEdit supports single level lists with either bullet or numbered style. Nested lists are not
-currently supported. The editor will highlight the list marker when it is correctly used. When you
-press :kbd:`Enter` on a list item, the next line gets the same marker. Pressing :kbd:`Enter` on an
-empty item removes the marker and ends the list.
+UmbraEdit supports **single-level** lists with bullet or numbered style. Nested lists are not
+supported.
 
-List items in the same list must be kept together. An empty line closes the list object, so you
-must add a blank line before starting the next text paragraph. A blank line before the list is not
-strictly required, but recommended for clarity.
-
-Numbered lists always start at 1 and count up until the list ends. A new list starts at 1 again.
+- Press :kbd:`Enter` on a list item → next line gets the same marker.
+- Press :kbd:`Enter` on an empty item → ends the list.
+- List items must be consecutive. An empty line closes the list.
+- Numbered lists always start at 1. A new list restarts at 1.
 
 :bdg-info:`Example`
 
@@ -160,3 +142,18 @@ Numbered lists always start at 1 and count up until the list ends. A new list st
    #. List item 1
    #. List item 2
    #. List item 3
+
+
+.. _docs_usage_basics_images:
+
+Images
+======
+
+UmbraEdit does **not** support Markdown image syntax (``![alt](url)``). Instead, images are managed
+through the **Asset Store** and referenced by their content-addressed ID:
+
+.. code-block:: md
+
+   [image:abc12345|A beautiful sunset]
+
+See :ref:`docs_usage_assets` for how to add and manage images.

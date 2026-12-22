@@ -4,23 +4,33 @@
 
 UmbraEdit is under active development. It changes every day. while you can start, edit and use the product it isn't stable enough to commit your book project yet.
 
-UmbraEdit is a plain text editor designed for writing novels assembled from many smaller text documents. It uses a minimal formatting syntax inspired by Markdown, and adds a meta data syntax for comments, synopsis, and cross-referencing. It's designed to be a simple text editor that allows for easy organisation of text and notes, using human readable text files as storage for robustness. The project format is well suited both for version control software and file synchronisation tools.
+UmbraEdit is a plain text editor designed for writing novels assembled from many smaller text documents. It uses a minimal formatting syntax inspired by Markdown, and adds a meta data syntax for comments, synopsis, and cross-referencing. It's designed to be a simple text editor that allows for easy organization of text and notes, using human readable text files as storage for robustness. The project format is well suited both for version control software and file synchronization tools.
 
 UmbraEdit is based on novelWriter 26.3 by Veronica Berglyd Olsen (novelwriter.io) and is licensed under the same GPL v3.0 license.
 
 B.D. Murphy is modifying the original using AI to make it part of his Umbratools publishing system.
 
-The ideas:
+B.D. Murphy's ideas:
 
 1) Write the novel. Make it simple while writing. Formatting is later.
-2) Have the entire project together. Not the novel text here and metadata you need somewhere else. All together. 2.a) ePub, paperback (print pdf), audio all start with the same story text, but each needs something different. Put everything into one project (ISBNs, book blurb, search terms, genere/categories BISAC codes, cover, etc)
+2) Have the entire project together. Not the novel text here and metadata you need somewhere else. All together. 2.a) ePub, paperback (print pdf), audio all start with the same story text, but each needs something different. Put everything into one project (ISBNs, book blurb, search terms, genre/categories BISAC codes, cover, etc)
 3) With everything together formatting and publishing is simpler
 4) The goal is to write (human written) a novel, then use AI to help with everything else. At the end of the process there will be ePub, Paperback/Hard cover, audio versions in 10 languages.
 
+##Update 12/22/2026
+The basic structure and documentation exists - with many holes and issues - at [https://umbratools.com/edit/docs](https://umbratools.com/edit/docs). I have updated the metadata section to be more complete. The more I check/look/research the more things I find. This isn't about MY books now it is about authors using the tool for their books. Today I added illustrations as an image type. It could be a drawing, a map, a doodle. There are books that need them. I also added the basics for versioning of the book. When the user saves or does a backup and version is created. Work to do to make this complete - show versions, allow roll backs etc. I added a tag type @speaker so I can identify the speakers in a scene to help with audio book creation. 
+
+Things left to do
+1) Testing everything and fixing issues <<--- This one is constant
+2) Import of a book
+3) Export of a book
+4) Editing with import/export. Most editors want to use word with revision tracking. I need to have the ability to export to word, with revision tracking (who) and then import back the changed document. No random network sharing location.
+5) Producing the formatted output Manuscript (that was already there), ePub, PDF. With proper formatting, with images, etc.
+
+Note about me. I'm in the middle of writing (first draft) of a new novel. Over 65,000 words so far. I'm using word and will continue with word to completion (current plan). The next novel will be created/started in UmbraEdit. I already have pages of research notes to put in for the next one.
+
 ##UPDATE 12/18/2026
 I needed to add book metadata and I wanted to align front matter and back matter. This turned into a bigger project. I put the basic Level-1.txt doc into the documents folder. I want to have the entire book project in one spot. Not multiple files to make a book. Front matter items are obvious, but what about what isn't inside. The cover image, the blurb, the Amazon search terms, BISAC genre codes, etc. This update is trying to enhance the top level what is available. After this is built I have to test all the features. Yes the AI will build and run its tests. Then I will try them, find the issues and have the AI fix them. At some point, when I'm not making big changes and big fixes I will being putting every issue into GitHub. 
-
-Not being an expert on everything can be mitigated with AI (IN SOME CASES). I didn't know about the GitHub actions to create releases. I was pleased when it started, made the release packages so I could try them. I found issues. My frustration is when multiple systems need to be in sync and each uses different words/statements to describe their version. Documentation isn't up to date, so what I search for doesn't match. What I need to do is showing the old version. Action secrets, variables, environment variables. I know what each is, but getting each detailed variable setup by the AI on the mac, to Github, to then updated the website through an action. I'm the broken part in the middle.
 
 For more details, and how to install and use UmbraEdit, please see the main website and documentation. [UmbraTools](https://umbratools.com) 
 B.D. Murphy's website is [authorbdmurphy](https://authorbdmurphy.com)

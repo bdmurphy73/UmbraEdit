@@ -6,11 +6,11 @@ Tips & Tricks
 
 .. _Discussions Page: https://github.com/bdmurphy73/UmbraEdit/discussions
 
-This is a list of hopefully helpful little tips on how to get the most out of UmbraEdit.
+This is a growing list of helpful tips for getting the most out of UmbraEdit.
 
 .. note::
-   This section will be expanded over time. If you would like to have something added, feel free to
-   contribute, or start a discussion on the project's `Discussions Page`_.
+
+   This section will be expanded over time. Contributions welcome — see `Discussions Page`_.
 
 
 Your Project
@@ -19,67 +19,44 @@ Your Project
 .. dropdown:: How do I create a project from a template?
    :animate: fade-in-slide-down
 
-   On the Welcome dialog's **Create New Project** form, you can select to "Prefill Project" from
-   the content of a different project. This feature is most useful if you copy a project you have
-   dedicated to be a template project. If you have a structure and settings you want to use for
-   every new project, this is the best solution.
+   On the Welcome dialog's **Create New Project** form, select **"Prefill Project"** from the
+   content of a different project. This is most useful if you have a dedicated template project
+   with your preferred structure and settings.
 
 .. dropdown:: How do I merge multiple documents into one?
    :animate: fade-in-slide-down
 
-   If you need to merge a selection of documents in your project into a single document, you can
-   achieve this by first making a new folder for just that purpose, and drag all the documents you
-   want merged into this folder. Then you can right click the folder, select :guilabel:`Transform`
-   and :guilabel:`Merge Documents in Folder`.
+   Create a new folder, drag the documents to merge into it, right-click the folder → **Transform**
+   → **Merge Documents in Folder**. The dialog lets you reorder before merging.
+   See :ref:`docs_ui_split_merge`.
 
-   In the dialog that pops up, the documents will be in the same order as in the folder, but you
-   can rearrange them here of you wish. See :ref:`docs_ui_split_merge` for more details.
-
-.. dropdown:: How do I share status or importance labels between projects?
+.. dropdown:: How do I share status/importance labels between projects?
    :animate: fade-in-slide-down
 
-   The status or importance labels you have defined in a project can be exported from **Project
-   Settings** from the respective configuration tabs. You can then import these labels in another
-   project.
+   Export labels from **Project Settings → Labels** (Status or Importance tab), then import them
+   in another project.
 
 .. dropdown:: How do I add introductory text to chapters?
    :animate: fade-in-slide-down
 
-   Sometimes chapters have a short preface, like a brief piece of text or a quote to set the stage
-   before the first scene begins.
+   Add text directly in the chapter document (level-2 heading) before the first scene (level-3
+   heading). This works perfectly when you keep chapters and scenes as separate documents with
+   scenes as children of the chapter in the project tree.
 
-   If you add separate files for chapters and scenes, the chapter file is the perfect place to add
-   such text. Separating chapter and scene files also allows you to make scene files child
-   documents of the chapter.
-
-.. dropdown:: How do I distinguishing between soft and hard scene breaks?
+.. dropdown:: How do I distinguish soft vs. hard scene breaks?
    :animate: fade-in-slide-down
 
-   Depending on your writing style, you may need to separate between soft and hard scene breaks
-   within chapters. Like for instance if you switch point-of-view character often.
+   Use ``### Scene Title`` for hard breaks (location/time jump) and ``###! Scene Title`` for soft
+   breaks (POV shift, time passes). The **Manuscript Build** tool lets you format them differently
+   (e.g., ``* * *`` for hard, blank paragraph for soft).
+   See :ref:`docs_ui_manuscript_formatting_head_hard_soft`.
 
-   In such cases you may want to use different scene headings for hard and soft scene breaks. The
-   **Manuscript Build** tool will let you define a different format for scenes using the ``###``
-   and ``###!`` heading codes when you generate your manuscript. You can for instance add the
-   common "``* * *``" for hard breaks and select to hide soft scene breaks, which will just insert
-   an empty paragraph in their place. See :ref:`docs_ui_manuscript_settings` for more details.
-
-   .. versionadded:: 2.4
-
-.. dropdown:: How can I set the language for my manuscript?
+.. dropdown:: How do I set the manuscript language?
    :animate: fade-in-slide-down
 
-   The language set for manuscript documents like Open Document and Word Document is taken from
-   your project language setting in **Project Settings**. Only some languages are available here,
-   but you can override the language information by setting the "Override Document Language" value
-   in your Manuscript Build settings to a valid language code. The code uses the
-   `IETF BCP 47 language tag <https://en.wikipedia.org/wiki/IETF_language_tag>`__ format.
-
-   Examples: ``en`` for English, ``de`` for German, etc.
-
-   If you want to help add new languages to UmbraEdit, see: :ref:`docs_contributing`.
-
-   .. versionadded:: 2.8
+   Set the project language in **Project Settings**. Override per-build with "Override Document
+   Language" in Manuscript Build settings (BCP 47 codes: ``en``, ``de``, ``zh-Hans``, etc.).
+   See :ref:`docs_contributing` to add languages.
 
 
 The Application
@@ -88,10 +65,8 @@ The Application
 .. dropdown:: How can I increase the line height?
    :animate: fade-in-slide-down
 
-   Unfortunately, in this case, UmbraEdit uses the plain text editor component of the underlying
-   framework (called Qt) which doesn't support changing the line height. However, you can choose an
-   editor font with larger leading (the spacing between the lines). A good font for this case is
-   `Noto <https://fonts.google.com/noto>`__, which comes in both Sans-Serif and Serif.
+   The Qt plain text editor doesn't support line height directly. Choose a font with larger leading
+   (e.g., `Noto Sans <https://fonts.google.com/noto>`__ or `Noto Serif`).
 
 
 Layout Tricks
@@ -100,43 +75,78 @@ Layout Tricks
 .. dropdown:: How do I create a table?
    :animate: fade-in-slide-down
 
-   The formatting tools available in UmbraEdit don't allow for complex structures like tables.
-   However, the editor does render tabs in a similar way that regular word processors do. You can
-   set the width of a tab in **Preferences**.
+   No native table support. Use tabs for column alignment — set tab width in **Preferences**.
+   Editor and viewer tabs align. Best for notes; export fidelity not guaranteed.
 
-   The tab key should have the same distance in the editor as in the viewer, so you can align text
-   in columns using the tab key, and it should look the same when viewed next to the editor.
-
-   This is most suitable for your notes, as the result in exported documents cannot be guaranteed
-   to match. Especially if you don't use the same font in your manuscript as in the editor.
-
-.. dropdown:: How do I force a line break when line breaks are ignored in my manuscript?
+.. dropdown:: How do I force a line break when line breaks are ignored?
    :animate: fade-in-slide-down
 
-   In the **Manuscript Build Settings** you can choose to ignore line breaks within paragraphs in
-   your text. However, some times you still need those breaks. Like for instance on the cover page
-   where you may need to add your name and address. In such cases, you can add ``[br]`` where you
-   want line breaks. These breaks cannot be ignored by any settings and will always be respected.
+   In **Manuscript Build Settings**, disable **Preserve Hard Line Breaks**, then insert ``[br]``
+   where you need forced breaks (e.g., cover page address lines). These are never ignored.
 
-   .. versionadded:: 2.6
-
-.. dropdown:: How do I turn off first line indent for a specific paragraph?
+.. dropdown:: How do I turn off first-line indent for a specific paragraph?
    :animate: fade-in-slide-down
 
-   If you have first line indent enabled, but have a specific paragraph that you don't want
-   indented, you can disable the indentation by explicitly adding text alignment. For instance by
-   adding ``<<`` to the end to left-align it. Aligned paragraphs are not indented.
+   Add explicit alignment (e.g., ``<<`` at end for left-align). Aligned paragraphs skip first-line
+   indent. See :ref:`docs_usage_align_indent`.
 
-   See :ref:`docs_usage_align_indent` for more details.
+
+UmbraEdit-Specific Tips
+=======================
+
+.. dropdown:: How do I quickly assign a speaker to dialogue?
+   :animate: fade-in-slide-down
+
+   Enable **Annotate Mode** (:kbd:`Alt+Shift+A`). Click the gutter chip on a dialogue paragraph,
+   or press :kbd:`Alt+S` to open the speaker picker. Press :kbd:`Enter` at paragraph end for
+   automatic alternation/unclosed-quote proposals.
+
+.. dropdown:: How do I create a character token in my text?
+   :animate: fade-in-slide-down
+
+   Type ``{char1}`` for the character in slot 1. Use ``{char1 fn}`` for first name, ``{char1 ln}``
+   for last name, etc. Slots are assigned in **Character Sheets** (``@tag`` with ``slot`` attr).
+
+.. dropdown:: How do I insert a manuscript variable?
+   :animate: fade-in-slide-down
+
+   Type ``{{book.title}}``, ``{{formats.paperback.isbn}}``, ``{{custom.myKey}}``. Insert via
+   **Insert → Variable**. Resolved at manuscript build from metadata.
+
+.. dropdown:: How do I add an image to my manuscript?
+   :animate: fade-in-slide-down
+
+   1. **Tools → Asset Manager** → **Add Asset** (role: Figure).
+   2. Note the asset ID (e.g., ``abc12345``).
+   3. In text: ``[image:abc12345|Caption text]``.
+   4. Images are content-addressed (SHA-256), deduplicated, stored in ``umbra/assets/``.
+
+.. dropdown:: How do I create an edition for translation?
+   :animate: fade-in-slide-down
+
+   **Tools → Translation → Create Edition**. Enter edition ID (e.g., ``zh-Hans``) and language.
+   Creates a sibling project folder (``MyBook-ed-zh-Hans/``) with paragraph alignment, glossary,
+   and translation prompt template.
+
+.. dropdown:: How do I import a Word manuscript?
+   :animate: fade-in-slide-down
+
+   **Tools → Import Manuscript (DOCX)...** → Select .docx file. Review the generated plan
+   (headings, scenes, characters, metadata, page types), then commit. Creates undo record.
+
+.. dropdown:: How do I run quality checks before publishing?
+   :animate: fade-in-slide-down
+
+   **Tools → Run Checks** (or **Manuscript Build → Run Gates**). Checks: missing covers, invalid
+   assets, unresolved tokens, open review notes, speaker assignments, etc. Gates can block
+   publish/audio builds.
 
 
 Other Tools
 ===========
 
-.. dropdown:: How do I convert my project to/from the yWriter format?
+.. dropdown:: How do I convert to/from yWriter format?
    :animate: fade-in-slide-down
 
-   There is a tool available that lets you convert a `yWriter <http://spacejock.com/yWriter7.html>`_
-   project to a UmbraEdit project, and vice versa.
-
-   The tool is available at `peter88213.github.io/yw2nw <https://peter88213.github.io/yw2nw/>`__
+   Use the web tool at `peter88213.github.io/yw2nw <https://peter88213.github.io/yw2nw/>`__ for
+   converting between yWriter and UmbraEdit projects.

@@ -4,21 +4,21 @@
 Organising Your Project
 ***********************
 
-Your project is organised into a set of top level folders called "Root Folders", which each have
-specific meaning in the project. Your project documents and notes are stored under these root
-folders. All the content of your project is available in the **Project Content** panel on the left
-side of the main window.
+Your project is organised into a set of top-level folders called **Root Folders**, each with a specific
+purpose. Your project documents and notes are stored under these root folders. All the content of
+your project is available in the **Project Tree** panel on the left side of the main window.
 
 .. figure:: images/fig_project_tree.png
 
-   The **Project Content** tree populated with example documents.
+   The **Project Tree** populated with example documents.
 
-Each line in the project tree shows the name of each item, its word count (or alternatively
-character count), an icon for :ref:`docs_usage_project_active`, and a custom icon for
-:ref:`docs_usage_project_status` of each item. These latter two are covered later in this section.
+Each line in the project tree shows the name of each item, its word count (or alternatively character
+count), an icon for the document's :ref:`active status <docs_usage_project_active>`, and a custom
+icon for the document's :ref:`importance/status label <docs_usage_project_status>`. These are
+covered later in this section.
 
-You can add, view and edit documents in the project tree by right-clicking on them. Some features
-are also located in the buttons along the top, next to the **Project Content** label.
+You can add, view, and edit documents in the project tree by right-clicking on them. Some features
+are also available in the toolbar above the tree.
 
 
 .. _docs_usage_project_roots:
@@ -26,20 +26,21 @@ are also located in the buttons along the top, next to the **Project Content** l
 How Root Folders Work
 =====================
 
-Projects are structured into a set of top level folders called "Root Folders". They are visible in
-the project tree at the left side of the main window. Each type of root folder has a distinct icon.
+Projects are structured into a set of top-level folders called **Root Folders**. They are visible in
+the project tree at the left side of the main window. Each type of root folder has a distinct icon
+and purpose.
 
-The documents that make up your story go into a root folder of type **Novel**. Your notes go into
-the other root folders. These other root folder types are separated into types depending on what
-kind of notes go into them. This is not only for organisation. It also matters to how you can
-reference these notes later. We will come back to this in the :ref:`docs_usage_tags_refs` section.
+The documents that make up your story go into a root folder of type **Novel**. Your notes and
+reference material go into the other root folders. The separation isn't just for organisation — it
+also determines how you can reference these notes later using tags and cross-references (see
+:ref:`docs_usage_tags_refs`).
 
-A new project may not have all of the root folders present, but you can add the ones you want from
-the project tree tool bar.
+A new project may not have all root folders present, but you can add the ones you need from the
+project tree toolbar.
 
 The intended usage of each type of root folder is listed below. However, aside from the **Novel**
-folder, no restrictions are applied by UmbraEdit on what you put in them. You can use them
-however you want.
+folder, no restrictions are enforced by UmbraEdit on what you put in them — you can adapt them to
+your workflow.
 
 
 Root Folder Types
@@ -47,65 +48,77 @@ Root Folder Types
 
 **Novel** (Story)
    This is where you put the documents that are part of your story. You can create multiple Novel
-   folders if you wish, but various parts of the application assumes each Novel folder belongs to
-   only one novel.
+   folders if you wish (e.g., for multiple books in a series), but various parts of the application
+   assume each Novel folder belongs to only one novel.
 
-   The Novel folder is somewhat special in that it can contain documents for chapters, scenes and
-   story partitions. How this is indicated is covered in the section :ref:`docs_usage_headings`.
+   The Novel folder can contain documents for chapters, scenes, and story partitions. How this is
+   indicated via headings is covered in :ref:`docs_usage_headings`.
 
 **Plot** (Notes)
-   This is where you can keep notes and outlines of your story plots. Such notes can be
-   particularly useful if you have outlines for sub plot. You can make references to these subplots
-   from the scene documents, which makes it easier to track story progress.
+   Keep notes and outlines of your story plots here. This is particularly useful if you have outlines
+   for subplots. You can make references to these subplot notes from your scene documents using
+   ``@plot:`` tags.
 
 **Characters** (Notes)
-   Character notes go in this root folder type. For your main characters, you may want to make one
-   document for each character. For smaller characters you can put multiple into the same document.
-   In your chapters and scenes you can reference these character notes as point-of-view or focus
-   characters.
+   Character notes go here. For your main characters, you may want one document per character.
+   For smaller characters you can put multiple into the same document. In your chapters and scenes
+   you can reference these as point-of-view or focus characters using ``@pov:`` and ``@char:`` tags.
 
 **Locations** (Notes)
-   The locations where your story takes place can be documented here. This, together with Plot and
-   Characters are the key story elements to track, and to reference from your chapter and scene
-   documents.
+   Document the locations where your story takes place here. Reference them from chapters and scenes
+   with ``@setting:`` tags.
 
 **Timeline** (Notes)
-   If the story has multiple plot timelines or jumps in time within the same plot, this folder type
-   can be used to track this.
+   If your story has multiple plot timelines or jumps in time within the same plot, use this folder
+   type to track them. Reference with ``@time:`` tags.
 
 **Objects** (Notes)
-   Important objects in the story, for instance physical objects that change hands often, can be
-   tracked here.
+   Important objects in your story (e.g., a magical artifact that changes hands) can be tracked here.
+   Reference with ``@object:`` tags.
 
 **Entities** (Notes)
-   Does your plot have many powerful organisations or companies? Or other entities that are part of
-   the plot? They can be organised here.
+   Organisations, companies, factions, or other groups that are part of the plot. Reference with
+   ``@entity:`` tags.
 
 **Custom** (Notes)
-   The custom root folder type can be used for tracking anything else not covered by the above
-   options.
+   Use this for anything not covered by the above categories. You can add multiple Custom folders
+   and rename them to suit your needs.
+
+**Research** (Notes)
+   A dedicated folder for research materials, reference images, interview notes, and background
+   reading. Documents here are excluded from tag scanning and manuscript builds by default, making
+   it a safe place for raw research material.
+
+**Translation Guide** (Guide)
+   This folder holds **Guide** documents used by the translation workflow: analysis (intent,
+   subtext, register), style guides, glossaries, and language-specific guidance. See
+   :ref:`umbra_translation_guide` for details.
+
+**Front Matter** (Front Matter)
+   Holds page-type instances for the front of your book: title page, copyright, dedication,
+   table of contents, foreword, etc. These are created via the **Pages** system — see
+   :ref:`docs_usage_front_back_matter`.
+
+**Back Matter** (Back Matter)
+   Holds page-type instances for the back of your book: epilogue, acknowledgments, about the
+   author, appendices, etc. Created via the **Pages** system.
 
 **Templates**
-   Any document added under this root folder will be made available as template options when
-   creating new documents. See :ref:`docs_usage_project_documents_templates` for more details.
+   Any document added under this root folder becomes available as a template when creating new
+   documents. See :ref:`docs_usage_project_documents_templates`.
 
 **Archive**
-   If you don't want to delete a document, or put it in the **Trash** folder where it may be
-   deleted, but still want it out of your main project, you can put it in this folder. The contents
-   of the document will be ignored by the scanner that looks for tags, and it will be ignored in
-   any outline view and in your manuscript.
+   For documents you want out of your main project but don't want to delete. Contents are ignored
+   by the tag scanner, outline views, and manuscript builds.
 
 **Trash**
-   This folder behaves like you expect. Anything dropped in here can be deleted permanently from
-   the project, and the content doesn't show up anywhere else in UmbraEdit.
-
-The root folder types are closely tied to the tags and reference system. Each folder type for novel
-and notes corresponds to one or more categories of tags that can be used to reference the content
-in them. See :ref:`docs_usage_tags_refs` for more details.
+   Standard trash folder. Items here can be permanently deleted. Content doesn't appear anywhere
+   else in UmbraEdit.
 
 .. tip::
 
-   The root folders have standard names, but you can rename them to whatever you want.
+   Root folders have standard names, but you can **rename them** to whatever you want via the
+   right-click context menu. The type (and its behaviour) stays the same.
 
 
 .. _docs_usage_project_folders:
@@ -113,12 +126,11 @@ in them. See :ref:`docs_usage_tags_refs` for more details.
 Regular Folders
 ===============
 
-You can add regular folders anywhere you want in the project. The folders are there purely as a way
-for you to organise the documents in meaningful sections and to be able to collapse and hide them
-in the project tree when you're not working on those documents.
+You can add regular folders anywhere in the project tree. They are purely for organising documents
+into meaningful sections and can be collapsed/hidden when not needed.
 
-When UmbraEdit is processing the documents in a project, like for instance when you create a
-manuscript from it, these folders are ignored. Only the order of the documents themselves matter.
+When UmbraEdit processes your project (e.g., building a manuscript), **folders are ignored** — only
+the order of the documents themselves matters. Use folders freely for visual organisation.
 
 
 .. _docs_usage_project_documents:
@@ -126,34 +138,29 @@ manuscript from it, these folders are ignored. Only the order of the documents t
 Documents
 =========
 
-You can add documents anywhere you want in your project structure. You can even add documents as
-child items of other documents, just as if they were folders. This makes it easy to associate a set
-of scenes with their chapter. You can also do this in your notes, where you for instance may have a
-hierarchy of your locations.
+You can add documents anywhere in the project tree. Documents can be children of other documents,
+making it easy to associate scenes with their chapter, or organise hierarchical notes.
 
-The name on a document in the project tree is not linked to any headings in the document text.
-Think of the document name as a file name. You can rename a document, or any other item in the
-project, at any time.
+The name shown in the project tree is a **label** — it's not linked to any heading in the document
+text. Think of it as a file name. You can rename any item at any time.
 
 Documents come in two types:
 
 **Novel Documents**
-   These are the documents that make up your story or novel. They can only be added under a root
-   folder of type **Novel**. You can technically also add them under **Archive**. See
-   :ref:`docs_usage_headings` for more details on how these documents are handled by UmbraEdit.
+   These make up your story. They can only be added under a **Novel** type root folder (or
+   **Archive**). Their heading structure (``#``, ``##``, ``###``) determines chapters, scenes, and
+   partitions. See :ref:`docs_usage_headings`.
 
 **Project Notes**
-   These are the documents where you keep your notes. You can add them anywhere in your project,
-   including under **Novel** type folders. If you do add them there, they are not treated as a part
-   of the story by default.
+   Notes, research, character sketches, outlines, etc. Can be added anywhere, including under
+   **Novel** folders. If placed under a Novel folder, they are not treated as part of the story by
+   default (their class is "Note", not "Novel").
 
-You can convert between the two types of documents where both types are allowed. You can also
-convert folders into documents, which may sometimes be convenient too.
+You can convert between the two types where both are allowed (right-click → **Convert To**). You
+can also convert folders into documents.
 
-Another convenient feature is that documents can be split into sub-documents by its headings, or
-multiple documents merged into one. This is particularly useful if you start out with larger
-structural documents, like one containing all chapters and scenes in an act, and then split those
-when you start writing. See :ref:`docs_ui_split_merge` for more details.
+Documents can be **split** by headings or **merged** together — useful for starting with large
+structural documents and splitting them as you write. See :ref:`docs_ui_split_merge`.
 
 
 .. _docs_usage_project_documents_templates:
@@ -161,15 +168,14 @@ when you start writing. See :ref:`docs_ui_split_merge` for more details.
 Document Templates
 ------------------
 
-If you wish to create template documents to be used when creating new documents, like for instance
-a character note template, you can add a **Templates** root folder to your project. Any document
-added to this root folder will show up in the **Add Item** menu in the project tree toolbar. When
-selected, a new document is created with its content copied from the chosen template.
+To create a template (e.g., a character note template):
 
-If the first line of the template file is a title line, the title text will be replaced with the
-text of the document label when it is first created.
+1. Add a **Templates** root folder (right-click project root → **Add Root Folder → Templates**).
+2. Create a document inside it with your desired boilerplate.
+3. If the template's first line is a title (``# Title``), the title text will be replaced with the
+   new document's label when created.
 
-.. versionadded:: 2.3
+The template will appear in the **Add Item** menu in the project tree toolbar.
 
 
 .. _docs_usage_project_active:
@@ -177,29 +183,38 @@ text of the document label when it is first created.
 Active and Inactive Documents
 =============================
 
-A document can be set as "Active" or "Inactive", which alters the icon in the third column of the
-project tree. These are mostly intended for your convenience as they will indicate whether the
-document is meant to be included in the manuscript or not. You can think of an inactive status as a
-whole-document out-take. It allows you to take it out without moving it to **Archive**.
+A document can be set **Active** or **Inactive** (right-click → **Active** / **Inactive**). This
+changes the icon in the project tree's status column.
 
-Inactive documents are by default excluded from your manuscript, but you can override this if you
-wish. See :ref:`docs_ui_manuscript_selection` for more details.
+- **Active** (default) — Included in manuscript builds.
+- **Inactive** — Excluded from manuscript builds by default. Think of it as a whole-document
+  "out-take" — you keep it in place without moving it to Archive.
+
+You can override the exclusion at build time. See :ref:`docs_ui_manuscript_selection`.
 
 
 .. _docs_usage_project_status:
 
-Importance and Status
-=====================
+Importance and Status Labels
+============================
 
-Each document or folder in your project can have either a "Status" or "Importance" label set. These
-are labels and icons that you control and define yourself, and UmbraEdit doesn't use them for
-anything. You can modify these labels in **Project Settings**.
-See :ref:`docs_ui_projects_settings_status` for more details.
+Each document or folder can have a **Status** label (for Novel documents) or **Importance** label
+(for Notes). These are custom labels with icons that you define in **Project Settings → Labels**.
+UmbraEdit doesn't use them for any logic — they're purely for your organisation.
 
-The "Status" labels are intended to tag a novel document as for instance a draft or as completed,
-and the "Importance" labels are intended to tag character notes, or other project notes, as for
-instance a main, major, or minor character or story element.
+- **Status** (Novel folders): e.g., *Draft*, *Revised*, *Final*, *Published*
+- **Importance** (Notes folders): e.g., *Main Character*, *Major*, *Minor*, *Background*
 
-Whether a document uses a "Status" or "Importance" label depends on which root folder it lives in.
-If it's in a **Novel** type folder, it uses the "Status" label, otherwise it uses an "Importance"
-label.
+Whether a document uses Status or Importance depends on its root folder type: Novel-type folders
+use Status; all others use Importance.
+
+Configure your labels in **Project Settings → Labels** (see :ref:`docs_ui_projects_settings_labels`).
+
+
+Next Steps
+==========
+
+- :ref:`docs_usage_headings` — How headings create chapters, scenes, and partitions
+- :ref:`docs_usage_tags_refs` — Tagging and cross-referencing system
+- :ref:`docs_ui_split_merge` — Splitting and merging documents
+- :ref:`docs_ui_manuscript_selection` — Manuscript build options

@@ -6,7 +6,7 @@ A quick walkthrough of the UmbraEdit main window.
 Main Window Layout
 ------------------
 
-.. figure:: images/screenshot_multi.png
+.. figure:: images/Main_scrn_Scene1.png
    :class: dark-light
    :align: center
    :width: 700

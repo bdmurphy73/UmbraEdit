@@ -12,7 +12,7 @@ meta data syntax for comments, synopsis, and cross-referencing. It is designed t
 editor that allows for easy organisation of text and notes, using human readable text files as
 storage for robustness.
 
-.. figure:: images/screenshot_multi.png
+.. figure:: images/Main_scrn_Scene1.png
    :class: dark-light
    :align: center
    :width: 500

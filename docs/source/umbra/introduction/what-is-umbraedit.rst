@@ -5,7 +5,7 @@ UmbraEdit is a **plain text editor designed for writing novels** assembled from 
 
 UmbraEdit is a **fork of novelWriter** (by Veronica Berglyd Olsen) that adds audiobook production capabilities, translation workflows, and a modernised codebase.
 
-.. figure:: images/screenshot_multi.png
+.. figure:: images/Main_scrn_Scene1.png
    :class: dark-light
    :align: center
    :width: 500

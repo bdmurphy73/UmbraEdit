@@ -3,7 +3,7 @@
  * Plugin Name:       UmbraEdit Docs
  * Plugin URI:        https://github.com/bdmurphy73/UmbraEdit
  * Description:       WordPress-native documentation system for UmbraEdit. Registers a `docs` custom post type and renders documentation pages with a novelwriter.io-style layout (top navbar, left navigation tree, breadcrumbs, content). Designed to coexist with any theme (e.g. Frost) — only documentation pages use this layout.
- * Version:           1.0.1
+ * Version:           1.1.0
  * Author:            B.D. Murphy / UmbraEdit contributors
  * License:           GPL-3.0-or-later
  * Text Domain:       umbraedit-docs
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-define( 'UMBRAEDIT_DOCS_VERSION', '1.0.1' );
+define( 'UMBRAEDIT_DOCS_VERSION', '1.1.0' );
 define( 'UMBRAEDIT_DOCS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'UMBRAEDIT_DOCS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -41,7 +41,10 @@ function umbraedit_docs_register_post_type() {
 		'not_found'     => __( 'No doc pages found', 'umbraedit-docs' ),
 	);
 
-	$rewrite_slug = defined( 'UMBRAEDIT_DOCS_SLUG' ) ? UMBRAEDIT_DOCS_SLUG : 'docs';
+	// Documentation lives under the site's /edit/docs URL (the legacy
+	// page deployment is replaced by this post type). Override with the
+	// UMBRAEDIT_DOCS_SLUG constant if the docs ever move elsewhere.
+	$rewrite_slug = defined( 'UMBRAEDIT_DOCS_SLUG' ) ? UMBRAEDIT_DOCS_SLUG : 'edit/docs';
 
 	register_post_type(
 		'docs',
@@ -161,6 +164,25 @@ function umbraedit_docs_template( $template ) {
 	return $template;
 }
 add_filter( 'template_include', 'umbraedit_docs_template' );
+
+/**
+ * Redirect the docs archive to the documentation home page.
+ *
+ * The first top-level docs page (the "User Guide" overview) is the docs
+ * home; the raw post type archive is not part of the documentation layout,
+ * so it redirects there instead of rendering a theme-styled post list.
+ */
+function umbraedit_docs_archive_redirect() {
+	if ( ! is_post_type_archive( 'docs' ) ) {
+		return;
+	}
+	$roots = umbraedit_docs_root_pages();
+	if ( $roots ) {
+		wp_redirect( get_permalink( $roots[0]->ID ), 302 );
+		exit;
+	}
+}
+add_action( 'template_redirect', 'umbraedit_docs_archive_redirect' );
 
 /**
  * Body class hook so the docs layout can opt out of theme wrappers if needed.

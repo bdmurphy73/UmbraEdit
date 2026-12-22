@@ -34,7 +34,9 @@ their own layout, so the rest of the site (Frost) is untouched.
 1. In the WordPress admin, go to **Plugins → Add New → Upload Plugin**.
 2. Upload `umbraedit-docs.zip` and click **Install Now**, then **Activate**.
 3. Go to **Settings → Permalinks** and click **Save Changes** once (this flushes
-   the rewrite rules so `/docs/...` URLs resolve).
+   the rewrite rules so `/edit/docs/...` URLs resolve). Note: replacing an
+   already-installed version does *not* re-run activation, so always save
+   permalinks after uploading a new version that changes the slug.
 
 After activation, a **Documentation** menu appears in the admin sidebar.
 
@@ -53,24 +55,32 @@ umbraedit-docs/
 ## Deploying documentation
 
 Documentation content is pushed from the Sphinx build using
-`utils/wp_deploy_docs.py`, which creates/updates `docs` posts over the REST API.
+`utils/wp_deploy_docs.py`, which recreates the docs tree (parsed from the RST
+toctrees) as `docs` posts over the REST API: one post per page, parent/child
+sections forming the sidebar tree, `menu_order` preserving the toctree order.
 Run it **after** this plugin is active (the `docs` post type must exist):
 
 ```bash
-uv run --no-sync utils/wp_deploy_docs.py \
+.venv/bin/python utils/wp_deploy_docs.py \
   --source dist_doc/html/en \
+  --source-rst docs/source \
   --url https://umbratools.com/wp-json/wp/v2 \
   --user <wp-user> \
- --password <application-password> \
-  --root-page-id <docs-root-id>
+  --password <application-password> \
+  [--dry-run] [--prune]
 ```
+
+- `--dry-run` prints the tree that would be deployed without calling the API.
+- `--prune` trashes `docs` posts that are no longer part of the built tree
+  (renamed/moved pages from earlier deployments).
 
 ## Configuration (optional)
 
 Define these constants in `wp-config.php` (before the "that's all, stop editing"
 line), or via a must-use plugin:
 
-- `UMBRAEDIT_DOCS_SLUG` — the URL slug for the docs post type (default `docs`).
+- `UMBRAEDIT_DOCS_SLUG` — the URL slug for the docs post type (default `edit/docs`,
+  so documentation is served at `/edit/docs/...`).
 - `UMBRAEDIT_DOCS_GITHUB_URL` — the GitHub link shown in the navbar.
 
 ## Hooks

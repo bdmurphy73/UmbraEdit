@@ -30,6 +30,40 @@ function umbraedit_docs_root_pages() {
 }
 
 /**
+ * Return the documentation home post id (first top-level docs page).
+ *
+ * The docs home is the "User Guide" overview post (ordered by menu_order).
+ * It is the target of the navbar brand and the "Docs" breadcrumb, so it is
+ * deliberately omitted from the sidebar tree. Returns 0 when no docs exist.
+ *
+ * @return int
+ */
+function umbraedit_docs_home_id() {
+	$roots = umbraedit_docs_root_pages();
+	return $roots ? $roots[0]->ID : 0;
+}
+
+/**
+ * Return the documentation home URL.
+ *
+ * Falls back to the post type archive, then the site home, so the navbar
+ * brand and breadcrumbs always have a target.
+ *
+ * @return string
+ */
+function umbraedit_docs_home_url() {
+	$home_id = umbraedit_docs_home_id();
+	if ( $home_id ) {
+		return get_permalink( $home_id );
+	}
+	$archive = get_post_type_archive_link( 'docs' );
+	if ( $archive ) {
+		return $archive;
+	}
+	return home_url( '/' );
+}
+
+/**
  * Return the child docs of a given parent id.
  *
  * @param int $parent_id Parent post id.
@@ -61,8 +95,16 @@ function umbraedit_docs_render_nav( $parent_id = 0, $current_id = 0, $depth = 0 
 		return '';
 	}
 
+	// The docs home post is omitted from the sidebar: it is reachable via
+	// the navbar brand and the "Docs" breadcrumb instead, keeping the tree
+	// focused on the content sections.
+	$hidden_id = ( 0 === (int) $depth ) ? umbraedit_docs_home_id() : 0;
+
 	$out  = '<ul class="umbra-docs-nav-list umbra-docs-nav-depth-' . esc_attr( $depth ) . '">';
 	foreach ( $children as $child ) {
+		if ( $hidden_id && (int) $child->ID === (int) $hidden_id ) {
+			continue;
+		}
 		$grandchildren = umbraedit_docs_children( $child->ID );
 		$is_active     = ( $child->ID === $current_id );
 		$in_branch     = umbraedit_docs_is_ancestor( $current_id, $child->ID );
@@ -117,12 +159,8 @@ function umbraedit_docs_is_ancestor( $descendant_id, $ancestor_id ) {
 function umbraedit_docs_breadcrumbs() {
 	$crumbs = array();
 
-	// Docs home.
-	$home_url = get_post_type_archive_link( 'docs' );
-	if ( ! $home_url ) {
-		$roots = umbraedit_docs_root_pages();
-		$home_url = $roots ? get_permalink( $roots[0]->ID ) : home_url( '/' );
-	}
+	// Docs home (first top-level docs page).
+	$home_url = umbraedit_docs_home_url();
 	$crumbs[] = array(
 		'label' => __( 'Docs', 'umbraedit-docs' ),
 		'url'   => $home_url,

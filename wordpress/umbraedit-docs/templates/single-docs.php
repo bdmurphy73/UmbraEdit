@@ -29,11 +29,7 @@ while ( have_posts() ) {
 $crumbs   = umbraedit_docs_breadcrumbs();
 $nav_html = umbraedit_docs_render_nav( 0, $current_id );
 
-$docs_home_url = get_post_type_archive_link( 'docs' );
-if ( ! $docs_home_url ) {
-	$roots = umbraedit_docs_root_pages();
-	$docs_home_url = $roots ? get_permalink( $roots[0]->ID ) : home_url( '/' );
-}
+$docs_home_url = umbraedit_docs_home_url();
 
 $github_url = defined( 'UMBRAEDIT_DOCS_GITHUB_URL' ) ? UMBRAEDIT_DOCS_GITHUB_URL : 'https://github.com/bdmurphy73/UmbraEdit';
 ?>

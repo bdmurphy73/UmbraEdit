@@ -21,7 +21,7 @@ function umbraedit_docs_root_pages() {
 	return get_posts(
 		array(
 			'post_type'      => 'docs',
-			'parent'         => 0,
+			'post_parent'    => 0,
 			'posts_per_page' => -1,
 			'orderby'        => 'menu_order title',
 			'order'          => 'ASC',
@@ -39,7 +39,7 @@ function umbraedit_docs_children( $parent_id ) {
 	return get_posts(
 		array(
 			'post_type'      => 'docs',
-			'parent'         => $parent_id,
+			'post_parent'    => $parent_id,
 			'posts_per_page' => -1,
 			'orderby'        => 'menu_order title',
 			'order'          => 'ASC',

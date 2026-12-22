@@ -127,8 +127,8 @@ $github_url = defined( 'UMBRAEDIT_DOCS_GITHUB_URL' ) ? UMBRAEDIT_DOCS_GITHUB_URL
 			<!-- Prev / next navigation -->
 			<nav class="umbra-docs-prevnext" aria-label="<?php esc_attr_e( 'Previous and next', 'umbraedit-docs' ); ?>">
 				<?php
-				$prev_link = get_previous_post_link( '%link', '&laquo; %title', true, '', $current_id );
-				$next_link = get_next_post_link( '%link', '%title &raquo;', true, '', $current_id );
+				$prev_link = get_previous_post_link( '%link', '&laquo; %title' );
+				$next_link = get_next_post_link( '%link', '%title &raquo;' );
 				if ( $prev_link ) {
 					echo '<span class="umbra-docs-prev">' . wp_kses_post( $prev_link ) . '</span>';
 				}

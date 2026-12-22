@@ -409,7 +409,8 @@ class _OpenProjectPage(QWidget):
                 # Project is in project folder and recent list - offer three choices
                 text = self.tr(
                     "How would you like to remove '{0}'?\n\n"
-                    "'Remove from list' - removes from recent list only\n"
+                    "'Remove from list' - removes from recent list but keeps in project folder\n"
+                    "'Remove completely' - removes from list entirely\n"
                     "'Remove and delete' - removes from list and deletes project files"
                 ).format(entry.title)
 
@@ -418,6 +419,9 @@ class _OpenProjectPage(QWidget):
                 msgBox.setText(text)
                 msgBox.setIcon(QMessageBox.Icon.Question)
                 btnRemoveFromList = msgBox.addButton(self.tr("Remove from list"), QMessageBox.ButtonRole.AcceptRole)
+                btnRemoveCompletely = msgBox.addButton(
+                    self.tr("Remove completely"), QMessageBox.ButtonRole.DestructiveRole
+                )
                 btnRemoveAndDelete = msgBox.addButton(
                     self.tr("Remove and delete"), QMessageBox.ButtonRole.DestructiveRole
                 )
@@ -425,11 +429,15 @@ class _OpenProjectPage(QWidget):
                 msgBox.exec()
 
                 if msgBox.clickedButton() == btnRemoveFromList:
-                    self.listModel.removeEntry(sel[0])
+                    # Remove from recent cache only, keep in list (recent=False)
+                    self.listModel.removeEntry(sel[0], force=False)
+                elif msgBox.clickedButton() == btnRemoveCompletely:
+                    # Remove completely from list and recent cache
+                    self.listModel.removeEntry(sel[0], force=True)
                 elif msgBox.clickedButton() == btnRemoveAndDelete:
                     try:
                         shutil.rmtree(entry.path)
-                        self.listModel.removeEntry(sel[0])
+                        self.listModel.removeEntry(sel[0], force=True)
                     except OSError as exc:
                         SHARED.error(self.tr("Could not delete the project."), exc=exc)
             else:
@@ -438,7 +446,7 @@ class _OpenProjectPage(QWidget):
                     "Remove '{0}' from the recent projects list? The project files will not be deleted."
                 ).format(entry.title)
                 if SHARED.question(text):
-                    self.listModel.removeEntry(sel[0])
+                    self.listModel.removeEntry(sel[0], force=True)
 
             self._selectFirstItem()
 
@@ -656,8 +664,16 @@ class _ProjectListModel(QAbstractListModel):
                 return entry.accessible
         return None
 
-    def removeEntry(self, index: QModelIndex) -> bool:
-        """Remove an entry from the recent projects list."""
+    def removeEntry(self, index: QModelIndex, force: bool = False) -> bool:
+        """Remove an entry from the recent projects list.
+
+        Args:
+            index: The model index of the entry to remove.
+            force: If True, completely remove the entry from the model even if
+                   the project is still in the project folder. If False (default),
+                   only remove from recent cache and keep in list with recent=False
+                   when the project is still in the project folder.
+        """
         if entry := self.entry(index):
             if not entry.recent:
                 return False
@@ -667,7 +683,7 @@ class _ProjectListModel(QAbstractListModel):
                 if _projectPathKey(path) == pathKey:
                     CONFIG.recentProjects.remove(path)
 
-            if entry.scanned:
+            if entry.scanned and not force:
                 # The project is still in the project folder, so keep it in
                 # the list and show its folder details instead
                 try:

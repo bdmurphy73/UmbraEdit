@@ -362,14 +362,32 @@ class SharedData(QObject):
         return Path(selected) if selected else None
 
     def getProjectFolder(self, parent: QWidget, path: Union[str, Optional[Path]] = None) -> Optional[Path]:
-        """Open the folder dialog and select a project folder."""
-        location = QFileDialog.getExistingDirectory(
+        """Open the file/folder dialog and select a project folder or project file.
+
+        If a .UEx project file is selected, its parent directory is returned
+        as the project folder.
+        """
+        # Allow selecting either a folder or a .UEx project file
+        fFilter = formatFileFilter([
+            (self.tr("UmbraEdit Project Folder"), ""),
+            (self.tr("UmbraEdit Project File"), nwFiles.PROJ_FILE),
+            ("*", "*"),
+        ])
+        location, _ = QFileDialog.getOpenFileName(
             parent,
-            self.tr("Select Project Folder"),
-            str(path),
-            options=QFileDialog.Option.ShowDirsOnly,
+            self.tr("Select Project Folder or File"),
+            str(path or ""),
+            filter=fFilter,
+            options=QFileDialog.Option.DontConfirmOverwrite,
         )
-        return Path(location) if location else None
+        if not location:
+            return None
+
+        path = Path(location)
+        # If a .UEx file is selected, return its parent directory as the project folder
+        if path.suffix.lower() == nwFiles.PROJ_FILE.lstrip("*"):
+            return path.parent
+        return path
 
     def getFont(self, current: QFont, native: bool) -> tuple[QFont, bool]:
         """Open the font dialog and select a font."""

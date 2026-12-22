@@ -1,0 +1,50 @@
+{
+  "regions": [
+    {
+      "type": "rect",
+      "x": 100,
+      "y": 50,
+      "w": 600,
+      "h": 1450,
+      "label": "①",
+      "color": "red",
+      "width": 3,
+      "font_size": 28
+    },
+    {
+      "type": "rect",
+      "x": 750,
+      "y": 50,
+      "w": 1600,
+      "h": 900,
+      "label": "②",
+      "color": "blue",
+      "width": 3,
+      "font_size": 28
+    },
+    {
+      "type": "rect",
+      "x": 750,
+      "y": 1000,
+      "w": 1600,
+      "h": 500,
+      "label": "③",
+      "color": "green",
+      "width": 3,
+      "font_size": 28
+    },
+    {
+      "type": "rect",
+      "x": 2400,
+      "y": 50,
+      "w": 700,
+      "h": 1450,
+      "label": "④",
+      "color": "orange",
+      "width": 3,
+      "font_size": 28
+    }
+  ],
+  "label_offset": [10, -10],
+  "background": "rgba(0,0,0,0.7)"
+}

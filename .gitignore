@@ -85,3 +85,9 @@ UmbraEdit_Projects/
 Inner_Demon_1.2a.docm
 requirements.txt
 UmbraEdit_deb_Build_Script.txt
+
+# Documentation build artifacts (synced from Images/ at build time)
+docs/source/images/*
+!docs/source/images/.gitkeep
+docs/source/_static/shots/*
+!docs/source/_static/shots/.gitkeep

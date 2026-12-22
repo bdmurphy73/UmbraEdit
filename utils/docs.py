@@ -42,6 +42,56 @@ except ImportError:
 from utils.common import ROOT_DIR, extractVersion, formatVersion, log, splitVersion, systemCall
 from utils.manual import validate_manual_pdf
 
+# Images folder sync
+def sync_images_folder() -> None:
+    """Sync /Volumes/1TB_APL_Storage/UmbraEdit/Images/ into docs/source/images/.
+
+    This ensures the latest screenshots/logos from the source Images folder
+    are available to the Sphinx build. Runs before every docs build.
+
+    Also creates light/dark variants in _static/shots/ for the umbra-shot
+    directive, which expects {name}-light.png and {name}-dark.png.
+    """
+    images_src = Path("/Volumes/1TB_APL_Storage/UmbraEdit/Images")
+    images_dst = ROOT_DIR / "docs" / "source" / "images"
+    shots_dst = ROOT_DIR / "docs" / "source" / "_static" / "shots"
+    images_dst.mkdir(exist_ok=True, parents=True)
+    shots_dst.mkdir(exist_ok=True, parents=True)
+
+    if not images_src.is_dir():
+        log(f"[cy]WARNING:[e] Images source folder not found: {images_src}")
+        return
+
+    copied = 0
+    for src in images_src.iterdir():
+        if src.name == ".DS_Store":
+            continue
+        dst = images_dst / src.name
+        try:
+            if not dst.exists() or src.stat().st_mtime > dst.stat().st_mtime:
+                shutil.copy2(src, dst)
+                log(f"  synced: {src.name}")
+                copied += 1
+        except (OSError, PermissionError) as exc:
+            log(f"  ::warning::failed to copy {src.name}: {exc}")
+
+    # Create light/dark variants for annotated screenshots (files ending in _annotated)
+    annotated = list(images_dst.glob("*_annotated.*"))
+    for src in annotated:
+        for variant in ("-light", "-dark"):
+            dst = shots_dst / f"{src.stem}{variant}{src.suffix}"
+            try:
+                if not dst.exists() or src.stat().st_mtime > dst.stat().st_mtime:
+                    shutil.copy2(src, dst)
+                    log(f"  shot variant: {dst.name}")
+            except (OSError, PermissionError) as exc:
+                log(f"  ::warning::failed to create shot variant {dst.name}: {exc}")
+
+    if copied:
+        log(f"  [cg]Synced {copied} image(s)[e]")
+    else:
+        log("  [cg]Images folder up to date[e]")
+
 
 def updateDocsTranslationSources(args: argparse.Namespace) -> None:
     """Build the documentation .po files."""
@@ -156,6 +206,9 @@ def buildDocs(args: argparse.Namespace | None = None, *, pdf: bool = False) -> N
         build = ["en"] + [i.stem for i in locsDir.iterdir() if i.is_dir()]
     else:
         build = lang
+
+    # Sync Images/ folder before building any language.
+    sync_images_folder()
 
     for code in build:
         outDir = bldRoot / code

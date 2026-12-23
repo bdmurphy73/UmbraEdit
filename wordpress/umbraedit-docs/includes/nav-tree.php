@@ -84,12 +84,25 @@ function umbraedit_docs_children( $parent_id ) {
 /**
  * Render one level of the navigation tree as nested <ul> markup.
  *
+ * Uses a transient cache to avoid repeated database queries for the nav tree.
+ * The cache is keyed by the current page ID and depth, and is invalidated
+ * when a docs post is created, updated, or deleted.
+ *
  * @param int $parent_id     Parent id (0 for top level).
  * @param int $current_id    The currently viewed doc id, to mark the active branch.
  * @param int $depth         Current recursion depth (for indentation/limits).
  * @return string HTML.
  */
 function umbraedit_docs_render_nav( $parent_id = 0, $current_id = 0, $depth = 0 ) {
+	// Generate a cache key based on the current page and depth.
+	// The cache is invalidated when any docs post changes.
+	$cache_key = 'umbraedit_docs_nav_' . $current_id . '_' . $depth;
+	$cached    = get_transient( $cache_key );
+
+	if ( false !== $cached ) {
+		return $cached;
+	}
+
 	$children = umbraedit_docs_children( $parent_id );
 	if ( empty( $children ) ) {
 		return '';
@@ -130,6 +143,10 @@ function umbraedit_docs_render_nav( $parent_id = 0, $current_id = 0, $depth = 0 
 		$out .= '</li>';
 	}
 	$out .= '</ul>';
+
+	// Cache for 1 hour. Invalidated by umbraedit_docs_invalidate_nav_cache().
+	set_transient( $cache_key, $out, HOUR_IN_SECONDS );
+
 	return $out;
 }
 
@@ -183,3 +200,22 @@ function umbraedit_docs_breadcrumbs() {
 
 	return $crumbs;
 }
+
+/**
+ * Invalidate the nav tree cache when a docs post is created, updated, or deleted.
+ *
+ * Hooked to 'save_post', 'delete_post', and 'trashed_post' for the 'docs' post type.
+ */
+function umbraedit_docs_invalidate_nav_cache( $post_id, $post, $update ) {
+	if ( $post->post_type !== 'docs' ) {
+		return;
+	}
+
+	// Delete all possible cache keys (for all possible current_id and depth combinations).
+	// We use a pattern-based approach by flushing all transients with the prefix.
+	global $wpdb;
+	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_umbraedit_docs_nav_%' OR option_name LIKE '_transient_timeout_umbraedit_docs_nav_%'" );
+}
+add_action( 'save_post', 'umbraedit_docs_invalidate_nav_cache', 10, 3 );
+add_action( 'delete_post', 'umbraedit_docs_invalidate_nav_cache' );
+add_action( 'trashed_post', 'umbraedit_docs_invalidate_nav_cache' );

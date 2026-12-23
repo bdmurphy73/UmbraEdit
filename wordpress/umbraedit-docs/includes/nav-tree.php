@@ -13,23 +13,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Return the top-level docs (no parent), ordered by menu_order then title.
- *
- * @return WP_Post[]
- */
-function umbraedit_docs_root_pages() {
-	return get_posts(
-		array(
-			'post_type'      => 'docs',
-			'post_parent'    => 0,
-			'posts_per_page' => -1,
-			'orderby'        => 'menu_order title',
-			'order'          => 'ASC',
-		)
-	);
-}
-
-/**
  * Return the documentation home post id (first top-level docs page).
  *
  * The docs home is the "User Guide" overview post (ordered by menu_order).
@@ -64,21 +47,61 @@ function umbraedit_docs_home_url() {
 }
 
 /**
- * Return the child docs of a given parent id.
+ * Fetch all docs posts in a single query and build a children map.
  *
- * @param int $parent_id Parent post id.
- * @return WP_Post[]
+ * This replaces multiple get_posts() calls with a single query, dramatically
+ * reducing database queries for the nav tree generation.
+ *
+ * @return array Map of parent_id => array of child WP_Post objects.
  */
-function umbraedit_docs_children( $parent_id ) {
-	return get_posts(
+function umbraedit_docs_get_children_map() {
+	$cache_key = 'umbraedit_docs_children_map';
+	$cached    = get_transient( $cache_key );
+
+	if ( false !== $cached ) {
+		return $cached;
+	}
+
+	$all_docs = get_posts(
 		array(
 			'post_type'      => 'docs',
-			'post_parent'    => $parent_id,
 			'posts_per_page' => -1,
 			'orderby'        => 'menu_order title',
 			'order'          => 'ASC',
 		)
 	);
+
+	$children_map = array();
+	foreach ( $all_docs as $doc ) {
+		$parent_id = (int) $doc->post_parent;
+		if ( ! isset( $children_map[ $parent_id ] ) ) {
+			$children_map[ $parent_id ] = array();
+		}
+		$children_map[ $parent_id ][] = $doc;
+	}
+
+	set_transient( $cache_key, $children_map, HOUR_IN_SECONDS );
+	return $children_map;
+}
+
+/**
+ * Get the children map, clearing cache if needed.
+ *
+ * @return array
+ */
+function umbraedit_docs_get_children_map_cached() {
+	return umbraedit_docs_get_children_map();
+}
+
+/**
+ * Return the child docs of a given parent id from the cached children map.
+ *
+ * @param int $parent_id Parent post id.
+ * @return WP_Post[]
+ */
+function umbraedit_docs_children( $parent_id ) {
+	$children_map = umbraedit_docs_get_children_map_cached();
+	return $children_map[ (int) $parent_id ] ?? array();
 }
 
 /**
@@ -215,6 +238,9 @@ function umbraedit_docs_invalidate_nav_cache( $post_id, $post, $update ) {
 	// We use a pattern-based approach by flushing all transients with the prefix.
 	global $wpdb;
 	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_umbraedit_docs_nav_%' OR option_name LIKE '_transient_timeout_umbraedit_docs_nav_%'" );
+
+	// Also invalidate the children map cache.
+	delete_transient( 'umbraedit_docs_children_map' );
 }
 add_action( 'save_post', 'umbraedit_docs_invalidate_nav_cache', 10, 3 );
 add_action( 'delete_post', 'umbraedit_docs_invalidate_nav_cache' );

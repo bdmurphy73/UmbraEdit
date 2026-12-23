@@ -3,7 +3,7 @@
  * Plugin Name:       UmbraEdit Docs
  * Plugin URI:        https://github.com/bdmurphy73/UmbraEdit
  * Description:       WordPress-native documentation system for UmbraEdit. Registers a `docs` custom post type and renders documentation pages with a novelwriter.io-style layout (top navbar, left navigation tree, breadcrumbs, content). Designed to coexist with any theme (e.g. Frost) — only documentation pages use this layout.
- * Version:           1.2.0
+ * Version:           1.3.0
  * Author:            B.D. Murphy / UmbraEdit contributors
  * License:           GPL-3.0-or-later
  * Text Domain:       umbraedit-docs
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-define( 'UMBRAEDIT_DOCS_VERSION', '1.2.0' );
+define( 'UMBRAEDIT_DOCS_VERSION', '1.3.0' );
 define( 'UMBRAEDIT_DOCS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'UMBRAEDIT_DOCS_URL', plugin_dir_url( __FILE__ ) );
 

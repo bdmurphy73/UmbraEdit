@@ -29,7 +29,6 @@ UmbraEdit Manual
    :maxdepth: 3
    :caption: Writing
 
-   writing/editor
    writing/formatting
    writing/chapters-and-scenes
    writing/tags

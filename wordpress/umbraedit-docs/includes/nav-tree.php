@@ -13,6 +13,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Return the top-level docs (no parent), ordered by menu_order then title.
+ *
+ * Uses the cached children map so this shares the single nav-tree query.
+ *
+ * @return WP_Post[]
+ */
+function umbraedit_docs_root_pages() {
+	$children_map = umbraedit_docs_get_children_map();
+	return $children_map[0] ?? array();
+}
+
+/**
  * Return the documentation home post id (first top-level docs page).
  *
  * The docs home is the "User Guide" overview post (ordered by menu_order).
@@ -228,20 +240,27 @@ function umbraedit_docs_breadcrumbs() {
  * Invalidate the nav tree cache when a docs post is created, updated, or deleted.
  *
  * Hooked to 'save_post', 'delete_post', and 'trashed_post' for the 'docs' post type.
+ *
+ * @param int          $post_id Post id.
+ * @param WP_Post|null $post    Post object when supplied by the hook.
  */
-function umbraedit_docs_invalidate_nav_cache( $post_id, $post, $update ) {
-	if ( $post->post_type !== 'docs' ) {
+function umbraedit_docs_invalidate_nav_cache( $post_id, $post = null ) {
+	if ( ! $post instanceof WP_Post ) {
+		$post = get_post( $post_id );
+	}
+	if ( ! $post || 'docs' !== $post->post_type ) {
 		return;
 	}
 
-	// Delete all possible cache keys (for all possible current_id and depth combinations).
-	// We use a pattern-based approach by flushing all transients with the prefix.
+	// Delete every cached nav fragment (current_id/depth combinations), plus
+	// the cached children map.
 	global $wpdb;
-	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_umbraedit_docs_nav_%' OR option_name LIKE '_transient_timeout_umbraedit_docs_nav_%'" );
+	$prefix      = $wpdb->esc_like( '_transient_umbraedit_docs_nav_' );
+	$timeout     = $wpdb->esc_like( '_transient_timeout_umbraedit_docs_nav_' );
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $prefix . '%', $timeout . '%' ) );
 
-	// Also invalidate the children map cache.
 	delete_transient( 'umbraedit_docs_children_map' );
 }
 add_action( 'save_post', 'umbraedit_docs_invalidate_nav_cache', 10, 3 );
-add_action( 'delete_post', 'umbraedit_docs_invalidate_nav_cache' );
-add_action( 'trashed_post', 'umbraedit_docs_invalidate_nav_cache' );
+add_action( 'delete_post', 'umbraedit_docs_invalidate_nav_cache', 10, 1 );
+add_action( 'trashed_post', 'umbraedit_docs_invalidate_nav_cache', 10, 1 );

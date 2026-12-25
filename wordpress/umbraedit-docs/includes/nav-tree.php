@@ -120,8 +120,8 @@ function umbraedit_docs_children( $parent_id ) {
  * Render one level of the navigation tree as nested <ul> markup.
  *
  * Uses a transient cache to avoid repeated database queries for the nav tree.
- * The cache is keyed by the current page ID and depth, and is invalidated
- * when a docs post is created, updated, or deleted.
+ * The cache is keyed by the parent, current page ID and depth, and is
+ * invalidated when a docs post is created, updated, or deleted.
  *
  * @param int $parent_id     Parent id (0 for top level).
  * @param int $current_id    The currently viewed doc id, to mark the active branch.
@@ -129,9 +129,9 @@ function umbraedit_docs_children( $parent_id ) {
  * @return string HTML.
  */
 function umbraedit_docs_render_nav( $parent_id = 0, $current_id = 0, $depth = 0 ) {
-	// Generate a cache key based on the current page and depth.
-	// The cache is invalidated when any docs post changes.
-	$cache_key = 'umbraedit_docs_nav_' . $current_id . '_' . $depth;
+	// Cache key must include the parent: each branch at the same depth has
+	// different children and must not share cached markup.
+	$cache_key = 'umbraedit_docs_nav_' . (int) $parent_id . '_' . (int) $current_id . '_' . (int) $depth;
 	$cached    = get_transient( $cache_key );
 
 	if ( false !== $cached ) {
